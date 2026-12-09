@@ -1,0 +1,46 @@
+@model SmartPoultry.Web.Controllers.FarmDetailsVm
+@{ViewData["Title"]=Model.Farm.Name;}
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div><a asp-action="Index" class="small">&lsaquo; Farms</a><h1 class="h2 mt-2">@Model.Farm.Name</h1><p class="text-secondary mb-0">@Model.Farm.Location</p></div>
+    <div class="d-flex gap-2">
+        @if(User.IsInRole("FarmOwner")){<a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.Farm.Id">Edit</a><form asp-action="Archive" asp-route-id="@Model.Farm.Id" method="post" onsubmit="return confirm('Archive this farm? Its sheds will also be archived. Active batches must be completed first.')">@Html.AntiForgeryToken()<button class="btn btn-outline-danger">Archive</button></form>}
+    </div>
+</div>
+@if(TempData["Success"] is string ok){<div class="alert alert-success">@ok</div>}
+@if(TempData["Error"] is string error){<div class="alert alert-danger">@error</div>}
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center"><h2 class="h5 mb-0">Sheds</h2>@if(User.IsInRole("FarmOwner")){<a asp-controller="Sheds" asp-action="Create" asp-route-farmId="@Model.Farm.Id" class="btn btn-sm btn-success">Add shed</a>}</div>
+            <div class="list-group list-group-flush">@if(Model.Sheds.Count==0){<div class="p-4 text-secondary">No sheds added yet.</div>}else foreach(var shed in Model.Sheds){<a asp-controller="Sheds" asp-action="Details" asp-route-id="@shed.Id" class="list-group-item list-group-item-action d-flex justify-content-between"><span>@shed.Name <small class="text-secondary">&middot; capacity @shed.Capacity</small></span><span class="badge text-bg-light">@shed.Status</span></a>}</div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white"><h2 class="h5 mb-0">Batches</h2></div>
+            <div class="list-group list-group-flush">@if(Model.Batches.Count==0){<div class="p-4 text-secondary">No batches yet.</div>}else foreach(var batch in Model.Batches){<a class="list-group-item list-group-item-action d-flex justify-content-between" asp-controller="Batches" asp-action="Details" asp-route-id="@batch.Id"><span>@batch.BatchCode <small class="text-secondary">&middot; @batch.Breed</small></span><span class="badge text-bg-light">@batch.Status</span></a>}</div>
+        </div>
+    </div>
+</div>
+
+@{
+    var activity = new List<(DateTime At, string Detail)> { (Model.Farm.UpdatedAt, $"Farm record: {Model.Farm.Name}") };
+    activity.AddRange(Model.Sheds.Select(s => (s.UpdatedAt, $"Shed {s.Name} ({s.Status})")));
+    activity.AddRange(Model.Batches.Select(b => (b.UpdatedAt, $"Batch {b.BatchCode} ({b.Status})")));
+    activity.AddRange(Model.Managers.Select(m => (m.AssignedAt, $"Team assignment: {m.FullName}")));
+}
+<section class="card mt-3">
+    <div class="card-header"><h2 class="h5 mb-0">Recent farm activity</h2></div>
+    <ul class="list-group list-group-flush">
+        @foreach (var item in activity.Where(x => x.At > DateTime.UnixEpoch).OrderByDescending(x => x.At).Take(10)) {
+            <li class="list-group-item d-flex justify-content-between gap-2"><span>@item.Detail</span><small>@item.At.ToUniversalTime().ToString("dd MMM yyyy HH:mm") UTC</small></li>
+        }
+    </ul>
+</section>
+
+@await Html.PartialAsync("_FarmTeam", new SmartPoultry.Web.Controllers.FarmTeamVm(Model.Farm, Model.Managers))
+<div class="card border-0 shadow-sm mt-3"><div class="card-body"><div class="small text-secondary">Farm owner</div>@if (User.IsInRole("SuperAdmin")) {
+    <a asp-controller="Users" asp-action="Inspect" asp-route-id="@Model.Farm.OwnerId">Inspect owner account</a>
+} else { <code>@Model.Farm.OwnerId</code> }</div></div>
+

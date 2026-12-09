@@ -1,0 +1,7 @@
+@{ViewData["Title"]="Add farm";}
+<h1 class="h2 mb-4">Add farm</h1><form asp-action="Create" method="post" class="card border-0 shadow-sm"><div class="card-body p-4"><div asp-validation-summary="ModelOnly" class="text-danger"></div>
+@if (User.IsInRole("SuperAdmin")) {
+<div class="mb-3"><label class="form-label" for="ownerId">Owner account UID</label><input class="form-control" name="ownerId" id="ownerId" required maxlength="128"/><div class="form-text">Use the UID of an active Farm Owner account provisioned in Firebase.</div></div>
+}
+<div class="mb-3"><label class="form-label" for="name">Farm name</label><input class="form-control" name="name" id="name" required maxlength="100"/></div><div class="mb-3"><label class="form-label" for="location">Location</label><input class="form-control" name="location" id="location" required maxlength="200"/></div><div class="mb-3"><label class="form-label" for="description">Description</label><textarea class="form-control" name="description" id="description" maxlength="1000" rows="3"></textarea></div>
+<button class="btn btn-success">Create farm</button> <a asp-action="Index" class="btn btn-link">Cancel</a></div></form>

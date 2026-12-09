@@ -1,0 +1,25 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/coverage/
+**/.next/
+**/.dart_tool/
+**/build/
+**/android/.gradle/
+**/local.properties
+**/google-services.json
+**/GoogleService-Info.plist
+**/*.p12
+**/*.pem
+**/service-account*.json
+.env
+.env.*
+!.env.example
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Local runtime output and development secrets
+*.log
+**/appsettings.Development.json
+

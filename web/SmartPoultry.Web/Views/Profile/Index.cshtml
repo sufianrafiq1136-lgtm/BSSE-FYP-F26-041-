@@ -1,0 +1,10 @@
+@model SmartPoultry.Web.Services.UserDto
+@{ViewData["Title"]="My profile";}
+<div class="d-flex justify-content-between align-items-center mb-4"><h1 class="h2 mb-0">My profile</h1><a asp-action="ChangePassword" class="btn btn-outline-success">Change password</a></div>@if(TempData["Success"] is string ok){<div class="alert alert-success">@ok</div>}@if(TempData["Error"] is string error){<div class="alert alert-danger">@error</div>}
+<form asp-action="Update" method="post" class="card border-0 shadow-sm"><div class="card-body p-4"><div class="mb-3"><label class="form-label" for="fullName">Full name</label><input class="form-control" id="fullName" name="fullName" value="@Model.FullName" maxlength="120" required/></div><div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" value="@Model.Email" disabled/><div class="form-text">Email and role are managed by an administrator.</div></div><div class="mb-3"><label class="form-label" for="phoneNumber">Phone</label><input class="form-control" id="phoneNumber" name="phoneNumber" value="@Model.PhoneNumber" maxlength="40"/></div><div class="mb-3"><label class="form-label" for="preferredLanguage">Preferred language</label><select class="form-select" id="preferredLanguage" name="preferredLanguage"><option value="en" selected="@(Model.PreferredLanguage=="en")">English</option><option value="ur" selected="@(Model.PreferredLanguage=="ur")">Urdu</option></select></div><button class="btn btn-success">Save profile</button></div></form>
+@if (User.IsInRole("FarmOwner") || User.IsInRole("SuperAdmin")) {
+    <div class="d-flex gap-2 mt-3">
+        @if (User.IsInRole("FarmOwner")) { <a asp-controller="Farms" asp-action="Create" class="btn btn-success">Add farm</a> }
+        <a asp-controller="Farms" asp-action="Index" class="btn btn-outline-secondary">View farms</a>
+    </div>
+}

@@ -1,0 +1,9 @@
+@baseUrl = https://localhost:7141
+
+### Search Pakistan cities (requires an authenticated web session)
+GET {{baseUrl}}/weather/search-cities?query=Lahore
+Accept: application/json
+
+### Get current weather for Lahore (requires an authenticated web session)
+GET {{baseUrl}}/weather/current?latitude=31.5204&longitude=74.3587
+Accept: application/json

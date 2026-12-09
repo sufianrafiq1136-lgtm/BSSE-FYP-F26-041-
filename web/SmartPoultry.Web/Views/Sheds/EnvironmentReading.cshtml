@@ -1,0 +1,21 @@
+@model SmartPoultry.Web.Services.ShedDto
+@{ ViewData["Title"] = "Record shed conditions"; }
+<div class="view-heading"><div><h1>Record shed conditions</h1><p class="view-subtitle">@Model.Name</p></div></div>
+<form asp-action="EnvironmentReading" asp-route-id="@Model.Id" method="post" class="card card-body">
+    <p>Enter the measurements you took now. Leave unmeasured values blank.</p>
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <div class="row g-3">
+        @foreach (var field in new[] {
+            ("TemperatureC", "Temperature (°C)", "-273.15", ""), ("HumidityPercent", "Relative humidity (%)", "0", "100"),
+            ("AmmoniaPpm", "Ammonia (ppm)", "0", "1000000"), ("CarbonDioxidePpm", "Carbon dioxide (ppm)", "0", "1000000"),
+            ("AirSpeedMps", "Air speed (m/s)", "0", ""), ("LightLux", "Light (lux)", "0", "") })
+        {
+            <div class="col-sm-6 col-lg-4">
+                <label class="form-label" for="@field.Item1">@field.Item2</label>
+                <input class="form-control" type="number" step="any" min="@field.Item3" max="@(field.Item4.Length > 0 ? field.Item4 : null)"
+                       id="@field.Item1" name="@field.Item1" value="@ViewData.ModelState[field.Item1]?.AttemptedValue" />
+            </div>
+        }
+    </div>
+    <div class="mt-3"><button class="btn btn-success">Save measurements</button></div>
+</form>

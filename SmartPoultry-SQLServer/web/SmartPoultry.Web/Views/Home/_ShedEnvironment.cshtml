@@ -1,0 +1,34 @@
+@model IReadOnlyList<SmartPoultry.Web.Services.ShedEnvironmentDto>
+@{
+    var canRecord = User.IsInRole("FarmOwner") || User.IsInRole("FarmManager");
+    string Metric(double? value) => value?.ToString("0.##") ?? "—";
+}
+<section class="section-card mb-3" aria-labelledby="shed-conditions">
+    <div class="section-card-head"><h2 id="shed-conditions">Shed environment</h2></div>
+    @if (Model.Count == 0)
+    {
+        <p class="p-3 mb-0 text-secondary">@(ViewData["ApiError"] != null ? "Shed conditions could not be loaded." : "Conditions appear here once you have an active shed.")</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Shed / farm</th><th>Temperature (°C)</th><th>Humidity (%)</th><th>Ammonia (ppm)</th><th>CO₂ (ppm)</th><th>Air speed (m/s)</th><th>Light (lux)</th><th>Last recorded (UTC)</th>@if (canRecord) { <th>Action</th> }</tr></thead>
+                <tbody>
+                    @foreach (var shed in Model)
+                    {
+                        var values = shed.Reading?.Values;
+                        <tr>
+                            <th scope="row">@shed.ShedName<small class="d-block text-secondary">@shed.FarmName</small></th>
+                            <td>@Metric(values?.TemperatureC)</td><td>@Metric(values?.HumidityPercent)</td>
+                            <td>@Metric(values?.AmmoniaPpm)</td><td>@Metric(values?.CarbonDioxidePpm)</td>
+                            <td>@Metric(values?.AirSpeedMps)</td><td>@Metric(values?.LightLux)</td>
+                            <td>@(shed.Reading?.RecordedAt.ToUniversalTime().ToString("dd MMM yyyy HH:mm") ?? "No readings yet")</td>
+                            @if (canRecord) { <td><a asp-controller="Sheds" asp-action="EnvironmentReading" asp-route-id="@shed.ShedId">Record conditions</a></td> }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

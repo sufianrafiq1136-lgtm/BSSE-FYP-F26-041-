@@ -1,0 +1,85 @@
+@model SmartPoultry.Web.Controllers.FarmTeamVm
+@{
+    var inspecting = User.IsInRole("SuperAdmin") && !Model.FromTeam;
+    var canManage = Model.FromTeam && (User.IsInRole("FarmOwner") || User.IsInRole("SuperAdmin"));
+    var canAdd = Model.Farm.IsActive && canManage;
+}
+<div class="card border-0 shadow-sm mt-3">
+    <div class="card-header bg-white"><h2 class="h5 mb-0">Farm team</h2></div>
+    <div class="list-group list-group-flush">
+        @if(Model.Members.Count==0){<div class="p-3 text-secondary">No team members yet.</div>}
+        else foreach(var manager in Model.Members){
+            <div class="list-group-item d-flex justify-content-between align-items-center gap-3">
+                <div><strong>@manager.FullName</strong><span class="badge text-bg-light ms-2">@manager.Role</span><span class="d-block small text-secondary">@manager.Email &middot; @manager.PhoneNumber</span></div>
+                @if (inspecting) {
+                    <a asp-controller="Users" asp-action="Inspect" asp-route-id="@manager.ManagerUid">Inspect account</a>
+                }
+                @if(canManage){<form asp-controller="Farms" asp-route-fromTeam="@Model.FromTeam" asp-action="RemoveManager" asp-route-id="@Model.Farm.Id" method="post" onsubmit="return confirm('Remove this member from the farm?')">@Html.AntiForgeryToken()<input type="hidden" name="managerUid" value="@manager.ManagerUid"/><button class="btn btn-sm btn-outline-danger">Remove</button></form>}
+            </div>
+        }
+    </div>
+    @if(canAdd){
+        <form id="team-member-form" asp-controller="Farms" asp-route-fromTeam="@Model.FromTeam" asp-action="AddTeamMember" method="post" class="card-body border-top">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="idToken" id="team-member-token"/>
+            <h3 class="h6">Add a team member</h3>
+            <p class="small text-secondary">Choose the farm and role for this member.</p>
+            <div class="alert alert-info py-2 small">Initial password for new team members: <code>farm1234</code>. Ask them to change it after signing in.</div>
+            <div id="team-member-error" class="alert alert-danger d-none" role="alert"></div>
+            <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label" for="assignment-farm">Assign to farm</label>
+                    <select class="form-select" id="assignment-farm" name="id" required>
+                        <option value="">Choose a farm</option>
+                        @foreach (var farm in Model.AssignableFarms!)
+                        {
+                            <option value="@farm.Id">@farm.Name · @farm.Location</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4"><label class="form-label" for="fullName">Full name</label><input class="form-control" id="fullName" name="fullName" maxlength="120" required/></div>
+                <div class="col-md-4"><label class="form-label" for="email">Email</label><input class="form-control" id="email" name="email" type="email" maxlength="254" required/></div>
+                <div class="col-md-4"><label class="form-label" for="phoneNumber">Unique phone number</label><input class="form-control" id="phoneNumber" name="phoneNumber" type="tel" pattern="^\+[1-9][0-9]{7,14}$" placeholder="+923001234567" maxlength="16" required/><div class="form-text">Use international format; each account needs a different number.</div></div>
+                <div class="col-md-4"><label class="form-label" for="role">Team role</label><select class="form-select" id="role" name="role" required><option value="FarmManager">Farm Manager</option><option value="FarmStaff">Farm Staff</option></select><div class="form-text">Managers can update farm records. Staff can view records.</div></div>
+                <div class="col-md-4"><button id="add-team-member" disabled class="btn btn-success w-100">Create team account</button></div>
+            </div>
+        </form>
+    }
+    @if(canAdd && User.IsInRole("SuperAdmin")){
+        <form asp-controller="Farms" asp-route-fromTeam="@Model.FromTeam" asp-action="AssignManager" asp-route-id="@Model.Farm.Id" method="post" class="card-body border-top">
+            @Html.AntiForgeryToken()<label class="form-label" for="managerUid">Assign an existing Farm Manager by UID</label><div class="input-group"><input class="form-control" name="managerUid" id="managerUid" required maxlength="128"/><button class="btn btn-outline-success">Assign</button></div>
+        </form>
+    }
+</div>
+@if(canAdd){
+<script type="module">
+const form=document.getElementById('team-member-form'), errorBox=document.getElementById('team-member-error'), button=document.getElementById('add-team-member');
+try {
+ const config=await (await fetch('/Auth/FirebaseConfig',{credentials:'same-origin'})).json();
+ const [{initializeApp},authSdk]=await Promise.all([import('https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js')]);
+ const app=initializeApp(config), auth=authSdk.getAuth(app); await authSdk.setPersistence(auth,authSdk.inMemoryPersistence);
+ if(config.useEmulator)authSdk.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});
+ button.disabled=false;
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();errorBox.classList.add('d-none');
+  const email=document.getElementById('email').value.trim(), password='farm1234';
+  button.disabled=true;button.textContent='Creating account…';
+  try {
+   let credential;
+   try { credential=await authSdk.createUserWithEmailAndPassword(auth,email,password); }
+   catch(error) {
+    if(error?.code!=='auth/email-already-in-use')throw error;
+    try { credential=await authSdk.signInWithEmailAndPassword(auth,email,password); }
+    catch { throw new Error('That email is already in use. Choose a new email for the team member.'); }
+   }
+   document.getElementById('team-member-token').value=await credential.user.getIdToken(true);
+   HTMLFormElement.prototype.submit.call(form);
+  } catch(error) {
+   const code=String(error?.code??'unknown'), message=String(error?.message??'Could not create the account.').replace(/^Firebase:\s*/,'').slice(0,240);
+   errorBox.textContent=config.debugAuthErrors?`Team account setup failed (${code}): ${message}`:message;
+   errorBox.classList.remove('d-none');button.disabled=false;button.textContent='Create team account';
+  }
+ });
+} catch(_) {errorBox.textContent='Authentication is not configured. Set the public Firebase web configuration.';errorBox.classList.remove('d-none');}
+</script>
+}

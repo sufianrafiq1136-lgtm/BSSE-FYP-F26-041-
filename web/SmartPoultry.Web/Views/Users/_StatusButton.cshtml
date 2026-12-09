@@ -1,0 +1,12 @@
+﻿@model SmartPoultry.Web.Services.UserDto
+@{
+    var action = Model.IsActive ? "Disable" : "Enable";
+    var fromList = ViewContext.RouteData.Values["action"]?.ToString() == "Index";
+}
+<form asp-action="SetStatus" method="post" onsubmit="return confirm(this.dataset.confirm)"
+      data-confirm="@action access to all farms for @Model.Email?">
+    <input type="hidden" name="uid" value="@Model.Uid"/>
+    <input type="hidden" name="isActive" value="@(Model.IsActive ? "false" : "true")"/>
+    <input type="hidden" name="fromList" value="@(fromList ? "true" : "false")"/>
+    <button class="btn btn-sm @(Model.IsActive ? "btn-outline-danger" : "btn-outline-success")" aria-label="@action account for @Model.Email">@action account</button>
+</form>

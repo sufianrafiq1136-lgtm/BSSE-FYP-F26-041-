@@ -1,0 +1,331 @@
+@model SmartPoultry.Web.Controllers.HomeDashboardVm
+@{ ViewData["Title"] = "Overview"; }
+
+<div class="dashboard-heading">
+    <div><p class="eyebrow">FARM OPERATIONS</p><h1>Your farm at a glance</h1><p class="view-subtitle">A clear view of the people, places and flocks in your care.</p></div>
+    <span class="role-chip"><span class="status-dot"></span>@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</span>
+</div>
+
+@if (ViewData["ApiError"] is string message)
+{
+    <div class="alert alert-warning" role="alert">@message</div>
+}
+@if (TempData["Success"] is string success){<div class="alert alert-success" role="status">@success</div>}
+@if (User.FindFirst("mustChangePassword")?.Value == "true")
+{
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2" role="status">
+        <span>This team account still uses its initial password. Change it to a password only you know.</span>
+        <a asp-controller="Profile" asp-action="ChangePassword" class="btn btn-sm btn-outline-dark">Change password</a>
+    </div>
+}
+
+<section class="hero-panel" aria-label="Farm operations welcome">
+    <div class="hero-copy"><p class="eyebrow">WELCOME TO YOUR WORKSPACE</p><h2>Healthy flocks begin with thoughtful everyday care.</h2><p>Keep the details close, and spend more time where it matters.</p></div>
+    <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid meet">
+            <circle cx="252" cy="48" r="25" fill="#f2bd22" opacity=".82"/>
+            <path d="M10 165c46-31 94-31 144-2 45-24 98-25 156 3v34H10z" fill="#ffe79a"/>
+            <path d="M0 177c54-29 101-22 151 2 48-22 103-25 169-1v22H0z" fill="#f0bd3c"/>
+            <path d="M74 139c0-28 23-50 51-50 8 0 16 2 22 6 7-13 21-20 36-17 19 4 29 24 21 42 13 8 20 20 21 35H108c-19 0-34-7-34-16Z" fill="#ffffff"/>
+            <path d="M142 89c-2-11 5-19 15-20 7-1 13 3 16 9" fill="none" stroke="#d8a000" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="184" cy="110" r="3.5" fill="#30291b"/>
+            <path d="m203 116 19 6-19 6m-89 25-3 16m44-16-2 16" fill="none" stroke="#d8a000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M36 169c10-13 17-17 27-20m195 17c10-10 17-13 28-15" fill="none" stroke="#b68100" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+    </div>
+</section>
+
+<section class="stats-grid" aria-label="Farm statistics">
+    @foreach (var stat in new[] {
+        ("Farms", Model.Summary.FarmCount, "⌂", "Farms"),
+        ("Sheds", Model.Summary.ShedCount, "▦", "Sheds"),
+        ("Active sheds", Model.Summary.ActiveShedCount, "✓", "Sheds"),
+        ("Active batches", Model.Summary.ActiveBatchCount, "◉", "Batches"),
+        ("Birds placed", Model.Summary.InitiallyPlacedBirdCount, "♧", "Batches")
+    })
+    {
+        <a class="stat-card stat-card-link" asp-controller="@stat.Item4" asp-action="Index" aria-label="@stat.Item1: view details">
+            <div class="stat-top"><span class="stat-label">@stat.Item1</span><span class="stat-icon" aria-hidden="true">@stat.Item3</span></div>
+            <div class="stat-value">@stat.Item2.ToString("N0")</div>
+        </a>
+    }
+</section>
+
+@if (!User.IsInRole("SuperAdmin"))
+{
+<details class="weather-disclosure">
+    <summary class="weather-band">
+        <span class="weather-band-title">Outdoor environment <span aria-hidden="true">·</span> Pakistan</span>
+        <span id="weather-band-summary" class="weather-band-summary">Loading current temperature and humidity…</span>
+        <span class="weather-band-chevron" aria-hidden="true"></span>
+    </summary>
+    <section class="weather-panel" aria-labelledby="outdoor-weather-heading">
+        <div class="weather-panel-heading">
+            <div>
+                <p class="eyebrow">CURRENT CONDITIONS</p>
+                <h2 id="outdoor-weather-heading">Weather outside</h2>
+            </div>
+            <span id="weather-updated" class="weather-updated" aria-live="polite"></span>
+        </div>
+        <div class="weather-controls">
+            <div>
+                <label class="form-label" for="weather-farm-location">Saved farm location</label>
+                <select id="weather-farm-location" class="form-select">
+                    @{
+                        var savedLocations = Model.Farms
+                            .Select(farm => farm.Location)
+                            .Where(location => !string.IsNullOrWhiteSpace(location))
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .ToArray();
+                    }
+                    @if (savedLocations.Length == 0)
+                    {
+                        <option value="">No saved farm locations</option>
+                    }
+                    else
+                    {
+                        foreach (var location in savedLocations)
+                        {
+                            <option value="@location">@location</option>
+                        }
+                        <option value="">Choose a saved farm location</option>
+                    }
+                </select>
+            </div>
+            <div class="weather-city-search">
+                <label class="form-label" for="weather-city-query">Search another city</label>
+                <input id="weather-city-query" class="form-control" type="search" autocomplete="off" placeholder="Type a Pakistan city, e.g. Lahore" aria-describedby="weather-search-help" />
+                <small id="weather-search-help" class="weather-help">Choose a result to see its current weather.</small>
+                <div id="weather-city-results" class="weather-city-results" role="listbox" aria-label="City search results" hidden></div>
+            </div>
+        </div>
+        <div id="weather-status" class="weather-status" role="status" aria-live="polite">Loading outdoor weather…</div>
+        <div id="weather-details" class="weather-details" hidden>
+            <div class="weather-primary">
+                <div>
+                    <p id="weather-city" class="weather-city"></p>
+                    <p id="weather-condition" class="weather-condition"></p>
+                </div>
+                <div class="weather-reading">
+                    <span id="weather-temperature" class="weather-temperature"></span>
+                    <span id="weather-humidity" class="weather-humidity"></span>
+                </div>
+            </div>
+            <dl class="weather-extra">
+                <div><dt>Feels like</dt><dd id="weather-feels-like"></dd></div>
+                <div><dt>Current min/max</dt><dd id="weather-range"></dd></div>
+                <div><dt>Wind</dt><dd id="weather-wind"></dd></div>
+                <div><dt>Pressure</dt><dd id="weather-pressure"></dd></div>
+                <div><dt>Cloud cover</dt><dd id="weather-cloud-cover"></dd></div>
+                <div><dt>Visibility</dt><dd id="weather-visibility"></dd></div>
+                <div><dt>Sunrise</dt><dd id="weather-sunrise"></dd></div>
+                <div><dt>Sunset</dt><dd id="weather-sunset"></dd></div>
+            </dl>
+        </div>
+    </section>
+</details>
+}
+
+@if (!User.IsInRole("SuperAdmin"))
+{
+    @await Html.PartialAsync("_ShedEnvironment", Model.Summary.Environment ?? Array.Empty<SmartPoultry.Web.Services.ShedEnvironmentDto>())
+}
+
+<div class="dashboard-columns">
+    <section class="section-card">
+        <div class="section-card-head"><h2>Recent batches</h2><a asp-controller="Batches" asp-action="Index">See all batches <span aria-hidden="true">→</span></a></div>
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Batch</th><th>Breed</th><th>Placed</th><th>Birds</th><th>Status</th></tr></thead><tbody>
+        @if (Model.Summary.RecentBatches.Count == 0)
+        {
+            <tr><td colspan="5" class="text-center text-secondary py-5">No batches yet. New batches will appear here.</td></tr>
+        }
+        else
+        {
+            foreach (var item in Model.Summary.RecentBatches)
+            {
+                <tr><td><a asp-controller="Batches" asp-action="Details" asp-route-id="@item.Id">@item.BatchCode</a></td><td>@item.Breed</td><td>@item.PlacementDate.ToString("dd MMM yyyy")</td><td>@item.InitialBirdCount.ToString("N0")</td><td><span class="badge text-bg-@(item.Status == "Active" ? "success" : "secondary")">@item.Status</span></td></tr>
+            }
+        }
+        </tbody></table></div>
+    </section>
+
+    <section class="section-card">
+        <div class="section-card-head"><h2>Farm overview</h2><a asp-controller="Farms" asp-action="Index">All farms <span aria-hidden="true">→</span></a></div>
+        @if (Model.Farms.Count == 0)
+        {
+            <div class="p-4 text-secondary small">No authorized farms are available yet.</div>
+        }
+        else
+        {
+            foreach (var farm in Model.Farms)
+            {
+                <a class="farm-row" asp-controller="Farms" asp-action="Details" asp-route-id="@farm.Id">
+                    <span class="farm-row-main"><span class="farm-symbol" aria-hidden="true">⌂</span><span><span class="farm-row-name d-block">@farm.Name</span><span class="farm-row-location d-block">@farm.Location</span></span></span>
+                    <span class="badge text-bg-@(farm.IsActive ? "success" : "secondary")">@(farm.IsActive ? "Active" : "Archived")</span>
+                </a>
+            }
+        }
+    </section>
+</div>
+
+@section Scripts {
+    @if (!User.IsInRole("SuperAdmin"))
+    {
+    <script>
+        (() => {
+            const locationSelect = document.getElementById("weather-farm-location");
+            const cityQuery = document.getElementById("weather-city-query");
+            const cityResults = document.getElementById("weather-city-results");
+            const weatherStatus = document.getElementById("weather-status");
+            const weatherDetails = document.getElementById("weather-details");
+            const updated = document.getElementById("weather-updated");
+            const weatherBandSummary = document.getElementById("weather-band-summary");
+            let searchTimer;
+            let activeRequest;
+
+            async function getJson(url) {
+                const response = await fetch(url, { headers: { "Accept": "application/json" } });
+                const body = await response.json();
+                if (!response.ok) {
+                    throw new Error(body.detail || body.title || "Weather data is temporarily unavailable.");
+                }
+                return body;
+            }
+
+            function showStatus(message) {
+                weatherDetails.hidden = true;
+                weatherStatus.textContent = message;
+                weatherStatus.hidden = false;
+                updated.textContent = "";
+                weatherBandSummary.textContent = message;
+            }
+
+            function setText(id, value) {
+                document.getElementById(id).textContent = value || "—";
+            }
+
+            function formatTemperature(value) {
+                return `${Math.round(value)}°C`;
+            }
+
+            function formatLocalTime(value) {
+                return value ? new Date(value).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "—";
+            }
+
+            function showWeather(data) {
+                setText("weather-city", [data.city, data.country].filter(Boolean).join(", "));
+                setText("weather-condition", data.description || data.condition);
+                setText("weather-temperature", formatTemperature(data.temperatureC));
+                setText("weather-humidity", `${data.humidityPercent}% humidity`);
+                setText("weather-feels-like", formatTemperature(data.feelsLikeC));
+                setText("weather-range", `${formatTemperature(data.minimumTemperatureC)} – ${formatTemperature(data.maximumTemperatureC)}`);
+                setText("weather-wind", data.windSpeedMetersPerSecond == null ? "—" : `${data.windSpeedMetersPerSecond} m/s`);
+                setText("weather-pressure", data.pressureHpa == null ? "—" : `${data.pressureHpa} hPa`);
+                setText("weather-cloud-cover", data.cloudCoverPercent == null ? "—" : `${data.cloudCoverPercent}%`);
+                setText("weather-visibility", data.visibilityMeters == null ? "—" : `${(data.visibilityMeters / 1000).toFixed(1)} km`);
+                setText("weather-sunrise", formatLocalTime(data.sunriseLocal));
+                setText("weather-sunset", formatLocalTime(data.sunsetLocal));
+                weatherStatus.hidden = true;
+                weatherDetails.hidden = false;
+                weatherBandSummary.textContent = `${data.city} · ${formatTemperature(data.temperatureC)} · ${data.humidityPercent}% humidity`;
+                updated.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+            }
+
+            async function loadWeather(latitude, longitude) {
+                if (activeRequest) activeRequest.abort();
+                activeRequest = new AbortController();
+                showStatus("Loading outdoor weather…");
+                try {
+                    const params = new URLSearchParams({ latitude, longitude });
+                    const response = await fetch(`/weather/current?${params}`, {
+                        signal: activeRequest.signal,
+                        headers: { "Accept": "application/json" }
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.detail || data.title || "Weather data is temporarily unavailable.");
+                    showWeather(data);
+                } catch (error) {
+                    if (error.name !== "AbortError") showStatus(error.message);
+                }
+            }
+
+            async function chooseLocation(query) {
+                if (!query || query.trim().length < 2) {
+                    showStatus("Choose a saved farm location or search for a Pakistan city.");
+                    return;
+                }
+                showStatus("Finding city…");
+                cityResults.hidden = true;
+                try {
+                    const cities = await getJson(`/weather/search-cities?query=${encodeURIComponent(query.trim())}`);
+                    if (cities.length === 0) {
+                        showStatus("No matching Pakistan city was found. Try a nearby city name.");
+                        return;
+                    }
+                    await loadWeather(cities[0].latitude, cities[0].longitude);
+                } catch (error) {
+                    showStatus(error.message);
+                }
+            }
+
+            cityQuery.addEventListener("input", () => {
+                window.clearTimeout(searchTimer);
+                const query = cityQuery.value.trim();
+                if (query.length < 2) {
+                    cityResults.replaceChildren();
+                    cityResults.hidden = true;
+                    return;
+                }
+                searchTimer = window.setTimeout(async () => {
+                    try {
+                        const cities = await getJson(`/weather/search-cities?query=${encodeURIComponent(query)}`);
+                        if (cityQuery.value.trim() !== query) return;
+                        cityResults.replaceChildren();
+                        for (const city of cities) {
+                            const button = document.createElement("button");
+                            button.type = "button";
+                            button.className = "weather-city-option";
+                            button.setAttribute("role", "option");
+                            button.textContent = [city.name, city.state, city.country].filter(Boolean).join(", ");
+                            button.addEventListener("click", () => {
+                                cityQuery.value = button.textContent;
+                                locationSelect.value = "";
+                                cityResults.hidden = true;
+                                loadWeather(city.latitude, city.longitude);
+                            });
+                            cityResults.append(button);
+                        }
+                        cityResults.hidden = cities.length === 0;
+                    } catch (error) {
+                        cityResults.replaceChildren();
+                        cityResults.hidden = true;
+                        showStatus(error.message);
+                    }
+                }, 300);
+            });
+
+            locationSelect.addEventListener("change", () => {
+                cityQuery.value = "";
+                cityResults.replaceChildren();
+                cityResults.hidden = true;
+                chooseLocation(locationSelect.value);
+            });
+            cityQuery.addEventListener("keydown", event => {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    chooseLocation(cityQuery.value);
+                } else if (event.key === "Escape") {
+                    cityResults.hidden = true;
+                }
+            });
+
+            const initialLocation = locationSelect.options[locationSelect.selectedIndex];
+            if (initialLocation && initialLocation.value) {
+                chooseLocation(initialLocation.value);
+            } else {
+                showStatus("Choose a saved farm location or search for a Pakistan city.");
+            }
+        })();
+    </script>
+    }
+}

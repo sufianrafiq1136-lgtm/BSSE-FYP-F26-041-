@@ -1,0 +1,246 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function farmPath(farmId) { return /databases/$(database)/documents/farms/$(farmId); }
+    function shedPath(shedId) { return /databases/$(database)/documents/sheds/$(shedId); }
+    function assignmentPath(farmId, uid) {
+      return /databases/$(database)/documents/farmManagerAssignments/$(farmId + '_' + uid);
+    }
+    function profileExists() { return signedIn() && exists(userPath(request.auth.uid)); }
+    function activeUser() {
+      return profileExists() && get(userPath(request.auth.uid)).data.isActive == true;
+    }
+    function role() { return get(userPath(request.auth.uid)).data.role; }
+    function isSuperAdmin() { return activeUser() && role() == 'SuperAdmin'; }
+    function isFarmOwner(farmId) {
+      return activeUser() && exists(farmPath(farmId)) &&
+        get(farmPath(farmId)).data.ownerId == request.auth.uid;
+    }
+    function isAssigned(farmId) {
+      return activeUser() && exists(assignmentPath(farmId, request.auth.uid)) &&
+        get(assignmentPath(farmId, request.auth.uid)).data.isActive == true;
+    }
+    function canViewFarm(farmId) {
+      return isSuperAdmin() || isFarmOwner(farmId) || isAssigned(farmId);
+    }
+    function canManageBatches(farmId) {
+      return farmActive(farmId) && (isSuperAdmin() || isFarmOwner(farmId) ||
+        (activeUser() && role() == 'FarmManager' && isAssigned(farmId)));
+    }
+    function validText(value, maxLength) {
+      return value is string && value.size() > 0 && value.size() <= maxLength;
+    }
+    function validPhone(value) {
+      return value is string && (value == '' || value.matches('^\\+[1-9][0-9]{7,14}$'));
+    }
+    function farmActive(farmId) {
+      return exists(farmPath(farmId)) && get(farmPath(farmId)).data.isActive == true;
+    }
+    function canReadShed(shedId) {
+      return exists(shedPath(shedId)) && canViewFarm(get(shedPath(shedId)).data.farmId);
+    }
+    function profileFieldsValid(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'phoneNumber', 'role', 'preferredLanguage', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.uid is string && validText(data.fullName, 120) && validText(data.email, 254) &&
+        validPhone(data.phoneNumber) && data.preferredLanguage in ['en', 'ur'] && data.isActive is bool;
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && (
+        uid == request.auth.uid || isSuperAdmin() ||
+        (resource.data.keys().hasAny(['farmId']) && isFarmOwner(resource.data.farmId))
+      );
+      allow list: if isSuperAdmin();
+
+      // Owners can register before adding any farms. Older clients may include a first farm.
+      allow create: if signedIn() && uid == request.auth.uid &&
+        profileFieldsValid(request.resource.data) &&
+        request.resource.data.email == request.auth.token.email &&
+        request.resource.data.role == 'FarmOwner' &&
+        request.resource.data.isActive == true &&
+        (!('farmId' in request.resource.data) ||
+          getAfter(farmPath(request.resource.data.farmId)).data.ownerId == uid);
+
+      // Invited team accounts claim their own invitation while creating their
+      // profile, farm assignment, and unique phone reservation atomically.
+      allow create: if signedIn() && uid == request.auth.uid &&
+        profileFieldsValid(request.resource.data) &&
+        request.resource.data.email == request.auth.token.email &&
+        request.resource.data.role in ['FarmManager', 'FarmStaff'] &&
+        request.resource.data.mustChangePassword == true &&
+        request.resource.data.farmId is string &&
+        request.resource.data.teamInviteId is string &&
+        exists(/databases/$(database)/documents/teamInvites/$(request.resource.data.teamInviteId)) &&
+        get(/databases/$(database)/documents/teamInvites/$(request.resource.data.teamInviteId)).data.email == request.auth.token.email &&
+        get(/databases/$(database)/documents/teamInvites/$(request.resource.data.teamInviteId)).data.farmId == request.resource.data.farmId &&
+        get(/databases/$(database)/documents/teamInvites/$(request.resource.data.teamInviteId)).data.role == request.resource.data.role &&
+        get(/databases/$(database)/documents/teamInvites/$(request.resource.data.teamInviteId)).data.phoneNumber == request.resource.data.phoneNumber;
+
+      // A Super Admin may provision non-admin application accounts. The
+      // account can authenticate, but inactive profiles cannot access data.
+      allow create: if isSuperAdmin() && uid != request.auth.uid &&
+        profileFieldsValid(request.resource.data) &&
+        request.resource.data.role in ['FarmOwner', 'FarmManager'] &&
+        request.resource.data.isActive == true;
+
+      allow update: if activeUser() && uid == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'fullName', 'phoneNumber', 'preferredLanguage', 'mustChangePassword', 'updatedAt'
+        ]) && validText(request.resource.data.fullName, 120) &&
+        validPhone(request.resource.data.phoneNumber) &&
+        request.resource.data.preferredLanguage in ['en', 'ur'] &&
+        request.resource.data.isActive == resource.data.isActive &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.email == resource.data.email;
+      allow update: if isSuperAdmin() && uid != request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isActive', 'updatedAt']) &&
+        request.resource.data.isActive is bool;
+      allow delete: if false;
+    }
+
+    match /farms/{farmId} {
+      allow get: if canViewFarm(farmId);
+      allow list: if isSuperAdmin() ||
+        (activeUser() && role() == 'FarmOwner' && resource.data.ownerId == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.id == farmId &&
+        request.resource.data.keys().hasAll(['id', 'name', 'location', 'ownerId', 'description', 'isActive', 'createdAt', 'updatedAt']) &&
+        validText(request.resource.data.name, 120) && validText(request.resource.data.location, 200) &&
+        request.resource.data.description is string && request.resource.data.isActive == true &&
+        ((request.resource.data.ownerId == request.auth.uid &&
+          getAfter(userPath(request.auth.uid)).data.role == 'FarmOwner' &&
+          getAfter(userPath(request.auth.uid)).data.isActive == true) ||
+         (isSuperAdmin() && get(userPath(request.resource.data.ownerId)).data.role == 'FarmOwner' &&
+          get(userPath(request.resource.data.ownerId)).data.isActive == true));
+      allow update: if (isSuperAdmin() || isFarmOwner(farmId)) &&
+        ((resource.data.isActive == true && request.resource.data.isActive == true &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'location', 'description', 'updatedAt']) &&
+          validText(request.resource.data.name, 120) && validText(request.resource.data.location, 200) &&
+          request.resource.data.description is string) ||
+         (resource.data.isActive == true && request.resource.data.isActive == false &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isActive', 'updatedAt'])));
+      allow delete: if false;
+    }
+
+    match /sheds/{shedId} {
+      allow get, list: if canViewFarm(resource.data.farmId);
+      allow create: if signedIn() &&
+        request.resource.data.id == shedId && request.resource.data.status == 'Active' &&
+        request.resource.data.capacity is int && request.resource.data.capacity > 0 &&
+        validText(request.resource.data.name, 120) &&
+        (isSuperAdmin() || isFarmOwner(request.resource.data.farmId)) &&
+        farmActive(request.resource.data.farmId);
+      allow update: if (isSuperAdmin() || isFarmOwner(resource.data.farmId)) &&
+        request.resource.data.farmId == resource.data.farmId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'capacity', 'status', 'updatedAt']) &&
+        validText(request.resource.data.name, 120) && request.resource.data.capacity is int &&
+        request.resource.data.capacity > 0 &&
+        (request.resource.data.status == resource.data.status ||
+          (resource.data.status == 'Active' && request.resource.data.status == 'Archived' &&
+           !exists(/databases/$(database)/documents/activeBatches/$(shedId))));
+      allow delete: if false;
+    }
+
+    match /batches/{batchId} {
+      allow get, list: if canReadShed(resource.data.shedId);
+      allow create: if signedIn() && request.resource.data.id == batchId &&
+        request.resource.data.status == 'Active' && request.resource.data.completionDate == '' &&
+        validText(request.resource.data.batchCode, 80) && validText(request.resource.data.breed, 40) &&
+        request.resource.data.initialBirdCount is int && request.resource.data.initialBirdCount > 0 &&
+        exists(shedPath(request.resource.data.shedId)) &&
+        get(shedPath(request.resource.data.shedId)).data.status == 'Active' &&
+        canManageBatches(get(shedPath(request.resource.data.shedId)).data.farmId) &&
+        !exists(/databases/$(database)/documents/activeBatches/$(request.resource.data.shedId)) &&
+        getAfter(/databases/$(database)/documents/activeBatches/$(request.resource.data.shedId)).data.batchId == batchId;
+      allow update: if signedIn() &&
+        canReadShed(resource.data.shedId) &&
+        canManageBatches(get(shedPath(resource.data.shedId)).data.farmId) &&
+        request.resource.data.shedId == resource.data.shedId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['batchCode', 'breed', 'placementDate', 'initialBirdCount', 'status', 'completionDate', 'updatedAt']) &&
+        ((resource.data.status == 'Active' && request.resource.data.status == 'Active' &&
+          exists(/databases/$(database)/documents/activeBatches/$(resource.data.shedId)) &&
+          get(/databases/$(database)/documents/activeBatches/$(resource.data.shedId)).data.batchId == batchId) ||
+         (resource.data.status == 'Active' && request.resource.data.status == 'Completed' &&
+          request.resource.data.completionDate is string &&
+          !existsAfter(/databases/$(database)/documents/activeBatches/$(resource.data.shedId))));
+      allow delete: if false;
+    }
+
+    match /activeBatches/{shedId} {
+      allow get: if canReadShed(shedId);
+      allow list: if false;
+      allow create: if signedIn() &&
+        !exists(/databases/$(database)/documents/activeBatches/$(shedId)) &&
+        existsAfter(/databases/$(database)/documents/batches/$(request.resource.data.batchId)) &&
+        getAfter(/databases/$(database)/documents/batches/$(request.resource.data.batchId)).data.shedId == shedId &&
+        getAfter(/databases/$(database)/documents/batches/$(request.resource.data.batchId)).data.status == 'Active' &&
+        canManageBatches(get(shedPath(shedId)).data.farmId);
+      allow delete: if signedIn() && resource.data.batchId is string &&
+        getAfter(/databases/$(database)/documents/batches/$(resource.data.batchId)).data.status == 'Completed' &&
+        canManageBatches(get(shedPath(shedId)).data.farmId);
+      allow update: if false;
+    }
+
+    match /farmManagerAssignments/{assignmentId} {
+      allow get, list: if isSuperAdmin() || isFarmOwner(resource.data.farmId) ||
+        (activeUser() && resource.data.managerUid == request.auth.uid && resource.data.isActive == true);
+      allow create: if signedIn() && request.resource.data.id == assignmentId &&
+        assignmentId == request.resource.data.farmId + '_' + request.resource.data.managerUid &&
+        request.resource.data.isActive == true &&
+        (((isSuperAdmin() || isFarmOwner(request.resource.data.farmId)) &&
+          exists(userPath(request.resource.data.managerUid)) &&
+          get(userPath(request.resource.data.managerUid)).data.isActive == true &&
+          get(userPath(request.resource.data.managerUid)).data.role == 'FarmManager') ||
+        (!exists(userPath(request.auth.uid)) && request.auth.uid == request.resource.data.managerUid &&
+          getAfter(userPath(request.auth.uid)).data.farmId == request.resource.data.farmId &&
+          getAfter(userPath(request.auth.uid)).data.teamInviteId is string &&
+          getAfter(userPath(request.auth.uid)).data.role in ['FarmManager', 'FarmStaff'] &&
+          request.resource.data.role == getAfter(userPath(request.auth.uid)).data.role &&
+          request.resource.data.fullName == getAfter(userPath(request.auth.uid)).data.fullName &&
+          request.resource.data.email == getAfter(userPath(request.auth.uid)).data.email &&
+          request.resource.data.phoneNumber == getAfter(userPath(request.auth.uid)).data.phoneNumber));
+      allow update: if (isSuperAdmin() || isFarmOwner(resource.data.farmId)) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isActive']) &&
+        request.resource.data.isActive is bool;
+      allow delete: if false;
+    }
+
+    match /teamInvites/{inviteId} {
+      allow get: if signedIn() && (isSuperAdmin() || request.auth.token.email == resource.data.email || isFarmOwner(resource.data.farmId));
+      allow list: if false;
+      allow create: if signedIn() && (isSuperAdmin() || isFarmOwner(request.resource.data.farmId)) &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.role in ['FarmManager', 'FarmStaff'] &&
+        validText(request.resource.data.fullName, 120) &&
+        request.resource.data.email is string && request.resource.data.email.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$') &&
+        validPhone(request.resource.data.phoneNumber) && request.resource.data.phoneNumber != '' &&
+        farmActive(request.resource.data.farmId);
+      allow delete: if signedIn() && request.auth.token.email == resource.data.email &&
+        getAfter(userPath(request.auth.uid)).data.teamInviteId == inviteId &&
+        getAfter(userPath(request.auth.uid)).data.farmId == resource.data.farmId;
+      allow update: if false;
+    }
+
+    match /uniquePhoneNumbers/{phone} {
+      allow get: if signedIn() && (
+        !exists(/databases/$(database)/documents/uniquePhoneNumbers/$(phone)) ||
+        resource.data.uid == request.auth.uid || isSuperAdmin()
+      );
+      allow list: if false;
+      allow create: if signedIn() && request.resource.data.phoneNumber == phone &&
+        ((request.resource.data.uid == request.auth.uid &&
+          getAfter(userPath(request.auth.uid)).data.phoneNumber == phone) ||
+         (isSuperAdmin() &&
+          getAfter(userPath(request.resource.data.uid)).data.phoneNumber == phone));
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Internal indexes and all unknown collections are closed by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

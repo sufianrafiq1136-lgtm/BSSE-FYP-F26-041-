@@ -1,0 +1,61 @@
+@model SmartPoultry.Web.Controllers.FarmDetailsVm
+@{ ViewData["Title"] = "Manage data"; }
+<a asp-action="Manage">&lsaquo; Choose another farm</a>
+<div class="view-heading mt-2">
+    <div><p class="eyebrow">Manage data</p><h1>@Model.Farm.Name</h1><p class="view-subtitle">@Model.Farm.Location · @(Model.Farm.IsActive ? "Active" : "Archived")</p></div>
+    @if (Model.Farm.IsActive)
+    {
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Farm.Id" class="btn btn-outline-secondary">Edit farm</a>
+            <form asp-action="Archive" asp-route-id="@Model.Farm.Id" method="post" onsubmit="return confirm('Archive this farm and its sheds?')">
+                <button class="btn btn-outline-danger">Archive farm</button>
+            </form>
+        </div>
+    }
+</div>
+<section class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Sheds</h2>
+        @if (Model.Farm.IsActive) { <a asp-controller="Sheds" asp-action="Create" asp-route-farmId="@Model.Farm.Id" class="btn btn-sm btn-success">Add shed</a> }
+    </div>
+    <ul class="list-group list-group-flush">
+        @if (Model.Sheds.Count == 0) { <li class="list-group-item text-secondary">No sheds yet.</li> }
+        @foreach (var shed in Model.Sheds)
+        {
+            <li class="list-group-item d-flex flex-wrap gap-2 align-items-center">
+                <span class="me-auto">@shed.Name · @shed.Status</span>
+                @if (Model.Farm.IsActive && shed.Status == "Active")
+                {
+                    <a asp-controller="Sheds" asp-action="EnvironmentReading" asp-route-id="@shed.Id" class="btn btn-sm btn-outline-success">Record conditions</a>
+                    <a asp-controller="Sheds" asp-action="Edit" asp-route-id="@shed.Id" class="btn btn-sm btn-outline-secondary">Edit shed</a>
+                    @if (!Model.Batches.Any(b => b.ShedId == shed.Id && b.Status == "Active"))
+                    {
+                        <a asp-controller="Batches" asp-action="Create" asp-route-shedId="@shed.Id" class="btn btn-sm btn-outline-success">Add batch</a>
+                        <form asp-controller="Sheds" asp-action="Archive" asp-route-id="@shed.Id" method="post" onsubmit="return confirm('Archive this shed?')">
+                            <input type="hidden" name="farmId" value="@Model.Farm.Id"/><button class="btn btn-sm btn-outline-danger">Archive shed</button>
+                        </form>
+                    }
+                }
+            </li>
+        }
+    </ul>
+</section>
+<section class="card">
+    <div class="card-header"><h2 class="h5 mb-0">Batches</h2></div>
+    <ul class="list-group list-group-flush">
+        @if (Model.Batches.Count == 0) { <li class="list-group-item text-secondary">No batches yet.</li> }
+        @foreach (var batch in Model.Batches)
+        {
+            <li class="list-group-item d-flex flex-wrap gap-2 align-items-center">
+                <span class="me-auto">@batch.BatchCode · @batch.Status</span>
+                @if (Model.Farm.IsActive && batch.Status == "Active")
+                {
+                    <a asp-controller="Batches" asp-action="Edit" asp-route-id="@batch.Id" class="btn btn-sm btn-outline-secondary">Edit batch</a>
+                    <form asp-controller="Batches" asp-action="Complete" asp-route-id="@batch.Id" method="post" onsubmit="return confirm('Complete this batch today?')">
+                        <button class="btn btn-sm btn-outline-success">Complete batch</button>
+                    </form>
+                }
+            </li>
+        }
+    </ul>
+</section>

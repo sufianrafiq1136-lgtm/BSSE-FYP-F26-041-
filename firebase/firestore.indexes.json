@@ -1,0 +1,31 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "farmManagerAssignments",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "managerUid", "order": "ASCENDING" },
+        { "fieldPath": "isActive", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "farmManagerAssignments",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "farmId", "order": "ASCENDING" },
+        { "fieldPath": "isActive", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "sheds",
+      "queryScope": "COLLECTION",
+      "fields": [ { "fieldPath": "farmId", "order": "ASCENDING" } ]
+    },
+    {
+      "collectionGroup": "batches",
+      "queryScope": "COLLECTION",
+      "fields": [ { "fieldPath": "shedId", "order": "ASCENDING" } ]
+    }
+  ],
+  "fieldOverrides": []
+}

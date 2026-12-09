@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · SmartPoultry</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/SmartPoultry.Web.styles.css" asp-append-version="true" />
+</head>
+<body>
+    @{
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+        var managingData = User.IsInRole("SuperAdmin") && (currentController is "Farms" or "Sheds" or "Batches") &&
+            (currentAction is "Manage" or "ManageFarm" or "Edit" or "Create");
+    }
+    <div class="app-shell">
+        <aside class="app-sidebar">
+            <a class="brand-lockup" asp-controller="Home" asp-action="Index" aria-label="SmartPoultry home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 48 48" role="img"><path d="M10 31c0-8 6-14 14-14 2 0 4 .4 5.8 1.2A8 8 0 0 1 39 26c0 5-4 9-9 9H18a8 8 0 0 1-8-4Z"/><path d="M17 17c0-3 2-5 5-5 1 0 2 .4 3 1.2M13 35l-2 4m11-4-1 4m14-14 5 1-5 2"/></svg>
+                </span>
+                <span class="brand-name">Smart<span>Poultry</span><small>FARM OPERATIONS</small></span>
+            </a>
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div class="sidebar-label">WORKSPACE</div>
+                <nav class="side-nav" aria-label="Main navigation">
+                    <a class="side-link @(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Overview</span></a>
+                    <a class="side-link @(currentController == "Farms" && !managingData ? "active" : "")" asp-controller="Farms" asp-action="Index"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></svg><span>Farms</span></a>
+                    <a class="side-link @(currentController == "Sheds" && !managingData ? "active" : "")" asp-controller="Sheds" asp-action="Index"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12M8 20v-6h8v6M8 10h.01M12 10h.01M16 10h.01"/></svg><span>Sheds</span></a>
+                    <a class="side-link @(currentController == "Batches" && !managingData ? "active" : "")" asp-controller="Batches" asp-action="Index"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg><span>Batches</span></a>
+                    @if (User.IsInRole("SuperAdmin") || User.IsInRole("FarmOwner"))
+                    {
+                        <a class="side-link @(currentController == "Team" ? "active" : "")" asp-controller="Team" asp-action="Index"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-14a3 3 0 0 1 0 6m2 2a5 5 0 0 1 3 5"/></svg><span>Team</span></a>
+                    }
+                    @if (User.IsInRole("SuperAdmin"))
+                    {
+                        <div class="sidebar-label sidebar-label-spaced">ADMINISTRATION</div>
+                        <a class="side-link @(managingData ? "active" : "")" asp-controller="Farms" asp-action="Manage"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4"/></svg><span>Manage data</span></a>
+                        <a class="side-link @(currentController == "Users" ? "active" : "")" asp-controller="Users" asp-action="Index"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20v-1.5a5.5 5.5 0 0 1 11 0V20M16 5.5a3.2 3.2 0 0 1 0 6.2m2 2a4.7 4.7 0 0 1 2.5 4.2V20"/></svg><span>Users</span></a>
+                    }
+                    <a class="side-link @(currentController == "Profile" ? "active" : "")" asp-controller="Profile" asp-action="Index"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>My profile</span></a>
+                </nav>
+                <div class="sidebar-bottom">
+                    <div class="sidebar-status"><span class="status-dot"></span><span><b>System ready</b><small>Operations workspace</small></span></div>
+                    <form asp-controller="Auth" asp-action="Logout" method="post" class="logout-form">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="side-link logout-link"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10m4-12 4 4-4 4m4-4H9"/></svg><span>Log out</span></button>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <div class="sidebar-welcome">
+                    <span class="sidebar-eyebrow">SMART FARM MANAGEMENT</span>
+                    <h2>Better care starts with a clearer view.</h2>
+                    <p>Keep farms, sheds and flocks organized in one calm workspace.</p>
+                    <div class="sidebar-art" aria-hidden="true">
+                        <svg viewBox="0 0 260 190">
+                            <circle cx="188" cy="48" r="25" fill="#f2bd22"/>
+                            <path d="M0 147c40-26 74-23 113-2 42-24 92-24 147-2v47H0Z" fill="#efb91e"/>
+                            <path d="M0 165c50-25 91-18 131 1 40-19 85-23 129-2v26H0Z" fill="#ffdd78"/>
+                            <path d="M61 126c0-27 22-49 49-49 8 0 16 2 22 6 9-14 29-18 42-8 13 9 16 28 7 41 11 10 16 22 16 35H91c-17 0-30-11-30-25Z" fill="#ffffff"/>
+                            <circle cx="157" cy="99" r="3" fill="#30291b"/>
+                            <path d="m180 104 19 6-19 6m-80 30-4 18m41-18-3 18" stroke="#d8a000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                            <path d="M126 78c0-11 8-17 17-17 6 0 10 3 13 8" fill="none" stroke="#d8a000" stroke-width="7" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                </div>
+            }
+            <div class="sidebar-version">SMARTPOULTRY <span>PHASE 1</span></div>
+        </aside>
+
+        <div class="app-content">
+            <header class="app-topbar">
+                <div class="mobile-brand">
+                    <span class="brand-mark small-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M10 31c0-8 6-14 14-14 2 0 4 .4 5.8 1.2A8 8 0 0 1 39 26c0 5-4 9-9 9H18a8 8 0 0 1-8-4Z"/><path d="M17 17c0-3 2-5 5-5 1 0 2 .4 3 1.2M13 35l-2 4m11-4-1 4m14-14 5 1-5 2"/></svg></span>
+                    <strong>SmartPoultry</strong>
+                </div>
+                <div class="topbar-caption"><span class="status-dot"></span> Operations workspace <span class="crumb-separator">/</span> @ViewData["Title"]</div>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <details class="mobile-nav">
+                        <summary>Menu</summary>
+                        <nav class="mobile-nav-popover" aria-label="Mobile navigation">
+                            <a class="mobile-nav-link @(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">Overview</a>
+                            <a class="mobile-nav-link @(currentController == "Farms" && !managingData ? "active" : "")" asp-controller="Farms" asp-action="Index">Farms</a>
+                            <a class="mobile-nav-link @(currentController == "Sheds" && !managingData ? "active" : "")" asp-controller="Sheds" asp-action="Index">Sheds</a>
+                            <a class="mobile-nav-link @(currentController == "Batches" && !managingData ? "active" : "")" asp-controller="Batches" asp-action="Index">Batches</a>
+                            @if (User.IsInRole("SuperAdmin") || User.IsInRole("FarmOwner"))
+                            {
+                                <a class="mobile-nav-link @(currentController == "Team" ? "active" : "")" asp-controller="Team" asp-action="Index">Team</a>
+                            }
+                            @if (User.IsInRole("SuperAdmin"))
+                            {
+                                <a class="mobile-nav-link @(managingData ? "active" : "")" asp-controller="Farms" asp-action="Manage">Manage data</a>
+                                <a class="mobile-nav-link @(currentController == "Users" ? "active" : "")" asp-controller="Users" asp-action="Index">Users</a>
+                            }
+                            <a class="mobile-nav-link @(currentController == "Profile" ? "active" : "")" asp-controller="Profile" asp-action="Index">My profile</a>
+                            <form asp-controller="Auth" asp-action="Logout" method="post" class="mobile-logout">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="mobile-nav-link">Log out</button>
+                            </form>
+                        </nav>
+                    </details>
+                    <div class="topbar-user">
+                        <span class="user-avatar" aria-hidden="true">@(User.Identity.Name?.Length > 0 ? User.Identity.Name.Substring(0, 1).ToUpperInvariant() : "S")</span>
+                        <span class="user-meta"><b>@User.Identity.Name</b><small>@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</small></span>
+                    </div>
+                }
+                else if (currentController != "Auth" || currentAction != "Login")
+                {
+                    <a asp-controller="Auth" asp-action="Login" class="btn btn-success topbar-signin">Sign in <span aria-hidden="true">→</span></a>
+                }
+            </header>
+
+            <main class="page-shell" role="main">@RenderBody()</main>
+            <footer class="app-footer"><span>© 2026 SmartPoultry</span><span>Thoughtful tools for healthier flocks</span></footer>
+        </div>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

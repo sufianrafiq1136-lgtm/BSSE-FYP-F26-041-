@@ -1,0 +1,6 @@
+@SmartPoultry.Api_HostAddress = http://localhost:5080
+
+GET {{SmartPoultry.Api_HostAddress}}/health
+Accept: application/json
+
+###
