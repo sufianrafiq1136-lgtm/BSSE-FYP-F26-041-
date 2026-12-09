@@ -1,5 +1,5 @@
 name: first_app
-description: "A new Flutter project."
+description: "SmartPoultry Phase 1 farm, shed and batch management application."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -39,6 +39,7 @@ dependencies:
   firebase_core: ^3.0.0
   cloud_firestore: ^5.0.0
   firebase_auth: ^5.0.0
+  http: ^1.6.0
   firebase_storage: ^12.0.0
   
   # State management & providers

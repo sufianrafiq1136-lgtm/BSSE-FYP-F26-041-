@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:first_app/screens/splash/splash_screen.dart';
+import '../lib/screens/splash/splash_screen.dart';
 
 void main() {
   testWidgets('Splash shows app branding', (WidgetTester tester) async {

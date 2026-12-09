@@ -16,11 +16,11 @@ import 'screens/home/home_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Initialize Firebase
   await FirebaseService.initialize();
   await NotificationService.initialize();
-  
+
   runApp(const PoultryFarmApp());
 }
 
@@ -30,9 +30,7 @@ class PoultryFarmApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-      ],
+      providers: [ChangeNotifierProvider(create: (_) => AuthProvider())],
       child: MaterialApp(
         title: 'Poultry Farm Management',
         debugShowCheckedModeBanner: false,

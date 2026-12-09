@@ -488,6 +488,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // Retained for the legacy home screen's later feature rollout.
+  // ignore: unused_element
   Widget _buildFeatureShortcuts() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
