@@ -14,7 +14,7 @@ public sealed class AccountsController(IAccountService accounts,IConfiguration c
     {
         if(input.Password!=input.ConfirmPassword)return BadRequest(new{error="password_mismatch",message="The passwords do not match."});
         try{var user=await accounts.RegisterOwnerAsync(input.FullName,input.Email,input.PhoneNumber,input.Password,environment.IsDevelopment()&&configuration.GetValue<bool>("Authentication:BootstrapFirstAccountAsAdmin"),ct);return Ok(Session(user));}
-        catch(DomainRuleException ex) when(ex.Code=="account_exists"){return Conflict(new{error=ex.Code,message=ex.Message});}
+        catch(DomainRuleException ex) when(ex.Code is "account_exists" or "phone_exists"){return Conflict(new{error=ex.Code,message=ex.Message});}
         catch(DomainRuleException ex){return BadRequest(new{error=ex.Code,message=ex.Message});}
     }
     [AllowAnonymous][HttpPost("login")]

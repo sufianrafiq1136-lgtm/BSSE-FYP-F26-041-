@@ -25,7 +25,7 @@ public sealed class AuthController(PlatformApiClient api):Controller
     {
         if(password!=confirmPassword){TempData["Error"]="The passwords do not match.";return RedirectToAction(nameof(SignUp));}
         try{var session=await api.SendPublicAsync<AuthSessionDto>("api/v1/auth/register",new{fullName,email,phoneNumber,password,confirmPassword},ct);if(session is null)throw new HttpRequestException();await CreateSession(session,ct);return RedirectToAction("Index","Profile");}
-        catch(HttpRequestException ex){TempData["Error"]=ex.StatusCode switch{System.Net.HttpStatusCode.Conflict=>"An account with that email already exists. Sign in instead.",System.Net.HttpStatusCode.BadRequest=>ex.Message,_=>"Account creation is unavailable. Check the details and try again."};return RedirectToAction(nameof(SignUp));}
+        catch(HttpRequestException ex){TempData["Error"]=ex.StatusCode switch{System.Net.HttpStatusCode.Conflict=>ex.Message,System.Net.HttpStatusCode.BadRequest=>ex.Message,_=>"Account creation is unavailable. Check the details and try again."};return RedirectToAction(nameof(SignUp));}
     }
 
     private async Task CreateSession(AuthSessionDto session,CancellationToken ct)

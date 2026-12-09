@@ -29,7 +29,7 @@
             {
                 <div class="sidebar-label">WORKSPACE</div>
                 <nav class="side-nav" aria-label="Main navigation">
-                    <a class="side-link @(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Overview</span></a>
+                    <a class="side-link @(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Dashboard</span></a>
                     <a class="side-link @(currentController == "Farms" && !managingData ? "active" : "")" asp-controller="Farms" asp-action="Index"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></svg><span>Farms</span></a>
                     <a class="side-link @(currentController == "Sheds" && !managingData ? "active" : "")" asp-controller="Sheds" asp-action="Index"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12M8 20v-6h8v6M8 10h.01M12 10h.01M16 10h.01"/></svg><span>Sheds</span></a>
                     <a class="side-link @(currentController == "Batches" && !managingData ? "active" : "")" asp-controller="Batches" asp-action="Index"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg><span>Batches</span></a>
@@ -87,7 +87,7 @@
                     <details class="mobile-nav">
                         <summary>Menu</summary>
                         <nav class="mobile-nav-popover" aria-label="Mobile navigation">
-                            <a class="mobile-nav-link @(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">Overview</a>
+                            <a class="mobile-nav-link @(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">Dashboard</a>
                             <a class="mobile-nav-link @(currentController == "Farms" && !managingData ? "active" : "")" asp-controller="Farms" asp-action="Index">Farms</a>
                             <a class="mobile-nav-link @(currentController == "Sheds" && !managingData ? "active" : "")" asp-controller="Sheds" asp-action="Index">Sheds</a>
                             <a class="mobile-nav-link @(currentController == "Batches" && !managingData ? "active" : "")" asp-controller="Batches" asp-action="Index">Batches</a>
