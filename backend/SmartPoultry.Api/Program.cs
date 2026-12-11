@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using System.Threading.RateLimiting;
 using System.Text.Json.Serialization;
 using SmartPoultry.Api;
 using SmartPoultry.Application;
@@ -14,16 +16,24 @@ if(string.IsNullOrWhiteSpace(signingKey)||System.Text.Encoding.UTF8.GetByteCount
 builder.Services.AddDbContext<SqlPlatformDbContext>(options=>options.UseSqlServer(connection));
 builder.Services.AddScoped<IPlatformRepository,SqlServerPlatformRepository>();
 builder.Services.AddScoped<IAccountService,SqlAccountService>();
+builder.Services.AddScoped<IPasswordResetService,SqlPasswordResetService>();
 builder.Services.AddScoped<IAccessPolicy,AccessPolicy>();
 builder.Services.AddAuthentication("PlatformBearer").AddScheme<AuthenticationSchemeOptions,PlatformBearerHandler>("PlatformBearer",_=>{});
 builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options=>
+{
+    options.RejectionStatusCode=StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth",context=>RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString()??"unknown",
+        _=>new FixedWindowRateLimiterOptions{PermitLimit=10,Window=TimeSpan.FromMinutes(1),QueueLimit=0,AutoReplenishment=true}));
+});
 builder.Services.AddControllers().AddJsonOptions(options=>options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 var app=builder.Build();
 await using(var scope=app.Services.CreateAsyncScope())
 {
     var db=scope.ServiceProvider.GetRequiredService<SqlPlatformDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    await SafeSqlMigrationRunner.MigrateAsync(db);
     var adminEmail=app.Configuration["InitialAdmin:Email"]??Environment.GetEnvironmentVariable("SMARTPOULTRY_INITIAL_ADMIN_EMAIL");
     var adminPassword=app.Configuration["InitialAdmin:Password"]??Environment.GetEnvironmentVariable("SMARTPOULTRY_INITIAL_ADMIN_PASSWORD");
     if(!string.IsNullOrWhiteSpace(adminEmail)&&!string.IsNullOrWhiteSpace(adminPassword)&&!await db.Users.AnyAsync(x=>x.NormalizedEmail==adminEmail.Trim().ToUpperInvariant()))
@@ -35,5 +45,5 @@ await using(var scope=app.Services.CreateAsyncScope())
 }
 app.UseExceptionHandler(errorApp=>errorApp.Run(async context=>{var feature=context.Features.Get<IExceptionHandlerFeature>();var log=context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("UnhandledApiException");if(feature?.Error is not OperationCanceledException)log.LogError(feature?.Error,"Unhandled API error for {Path}.",context.Request.Path);context.Response.StatusCode=500;context.Response.ContentType="application/problem+json";await context.Response.WriteAsJsonAsync(new{title="An unexpected server error occurred.",status=500});}));
 if(app.Environment.IsDevelopment())app.MapOpenApi();
-app.UseHttpsRedirection();app.UseAuthentication();app.UseAuthorization();app.MapGet("/health",()=>Results.Ok(new{status="ok"})).AllowAnonymous();app.MapControllers();app.Run();
+app.UseHttpsRedirection();app.UseRateLimiter();app.UseAuthentication();app.UseAuthorization();app.MapGet("/health",()=>Results.Ok(new{status="ok"})).AllowAnonymous();app.MapControllers();app.Run();
 public partial class Program{}

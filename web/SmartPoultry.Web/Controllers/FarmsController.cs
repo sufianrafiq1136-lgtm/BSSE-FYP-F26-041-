@@ -29,8 +29,8 @@ public sealed class FarmsController(PlatformApiClient api):Controller
     [Authorize(Roles="SuperAdmin,FarmOwner")]
     public IActionResult Create()=>View();
     [HttpPost][ValidateAntiForgeryToken][Authorize(Roles="SuperAdmin,FarmOwner")]
-    public async Task<IActionResult> Create(string? ownerId,string name,string location,string? description,CancellationToken ct)
-    {try{await api.SendAsync<FarmDto>(HttpMethod.Post,"api/v1/farms",new{ownerId,farm=new{name,location,description}},ct);TempData["Success"]="Farm created.";return RedirectToAction(nameof(Index));}catch(HttpRequestException){ModelState.AddModelError("","Farm could not be created. Check the owner and try again.");return View();}}
+    public async Task<IActionResult> Create(string? ownerId,string name,string location,string city,string farmType,string? contactNumber,string? description,CancellationToken ct)
+    {try{await api.SendAsync<FarmDto>(HttpMethod.Post,"api/v1/farms",new{ownerId,farm=new{name,location,city,farmType,contactNumber,description}},ct);TempData["Success"]="Farm created.";return RedirectToAction(nameof(Index));}catch(HttpRequestException ex){ModelState.AddModelError("",ex.Message);return View();}}
     public Task<IActionResult> Details(string id, CancellationToken ct) => FarmPage(id, "Details", ct);
 
     [Authorize(Roles = "SuperAdmin")]
@@ -53,9 +53,11 @@ public sealed class FarmsController(PlatformApiClient api):Controller
     [Authorize(Roles="SuperAdmin,FarmOwner")]
     public async Task<IActionResult> Edit(string id,CancellationToken ct){try{var farm=await api.GetAsync<FarmDto>($"api/v1/farms/{id}",ct);return farm is null?NotFound():View(farm);}catch(HttpRequestException){return NotFound();}}
     [HttpPost][ValidateAntiForgeryToken][Authorize(Roles="SuperAdmin,FarmOwner")]
-    public async Task<IActionResult> Edit(string id,string name,string location,string? description,CancellationToken ct){try{await api.SendAsync<FarmDto>(HttpMethod.Put,$"api/v1/farms/{id}",new{name,location,description},ct);TempData["Success"]="Farm updated.";return RedirectToAction(nameof(Details),new{id});}catch(HttpRequestException){ModelState.AddModelError("","Farm could not be updated.");return await Edit(id,ct);}}
+    public async Task<IActionResult> Edit(string id,string name,string location,string city,string farmType,string? contactNumber,string? description,string? ownerId,CancellationToken ct){try{await api.SendAsync<FarmDto>(HttpMethod.Put,$"api/v1/farms/{id}",new{name,location,city,farmType,contactNumber,description,ownerId},ct);TempData["Success"]="Farm updated.";return RedirectToAction(nameof(Details),new{id});}catch(HttpRequestException ex){ModelState.AddModelError("",ex.Message);return await Edit(id,ct);}}
     [HttpPost][ValidateAntiForgeryToken][Authorize(Roles="SuperAdmin,FarmOwner")]
     public async Task<IActionResult> Archive(string id,CancellationToken ct){try{await api.SendNoContentAsync(HttpMethod.Post,$"api/v1/farms/{id}/archive",ct:ct);TempData["Success"]="Farm archived.";}catch(HttpRequestException){TempData["Error"]="Farm could not be archived. Complete active batches first.";}return RedirectToAction(nameof(Index));}
+    [HttpPost][ValidateAntiForgeryToken][Authorize(Roles="SuperAdmin,FarmOwner")]
+    public async Task<IActionResult> Activate(string id,CancellationToken ct){try{await api.SendNoContentAsync(HttpMethod.Post,$"api/v1/farms/{id}/activate",ct:ct);TempData["Success"]="Farm activated. Archived sheds remain archived until individually restored.";}catch(HttpRequestException ex){TempData["Error"]=ex.Message;}return RedirectToAction(nameof(Index));}
     [HttpPost][ValidateAntiForgeryToken][Authorize(Roles="SuperAdmin,FarmOwner")]
     public async Task<IActionResult> AssignManager(string id,string managerUid,CancellationToken ct, bool fromTeam = false){try{await api.SendNoContentAsync(HttpMethod.Post,$"api/v1/farms/{id}/managers",new{managerUid},ct);TempData["Success"]="Manager assigned.";}catch(HttpRequestException){TempData["Error"]="Manager assignment failed. Enter an active Farm Manager UID.";}return TeamDestination(id, fromTeam);}
     [HttpPost][ValidateAntiForgeryToken][Authorize(Roles="SuperAdmin,FarmOwner")]

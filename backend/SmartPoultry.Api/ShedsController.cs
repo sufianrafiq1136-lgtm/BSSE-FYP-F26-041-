@@ -36,5 +36,7 @@ public sealed class ShedsController(IPlatformRepository repository, IAccessPolic
     {try{InputRules.ValidateShed(input);var shed=await RequireShedAsync(id,ct);if(shed.FarmId!=input.FarmId)return BadRequest(new{error="invalid_farm",message="A shed cannot be moved to another farm."});if(Role==UserRole.FarmManager)return Forbid();return Ok(await Repository.UpdateShedAsync(shed,input,ct));}catch(DomainRuleException e){return Rule(e);}}
     [HttpPost("sheds/{id}/archive")][Authorize(Roles="SuperAdmin,FarmOwner")]
     public async Task<IActionResult> Archive(string id,CancellationToken ct){try{var shed=await RequireShedAsync(id,ct);if(Role==UserRole.FarmManager)return Forbid();await Repository.ArchiveShedAsync(shed,ct);return NoContent();}catch(DomainRuleException e){return Rule(e);}}
+    [HttpPost("sheds/{id}/activate")][Authorize(Roles="SuperAdmin,FarmOwner")]
+    public async Task<IActionResult> Activate(string id,CancellationToken ct){try{var shed=await RequireShedAsync(id,ct,requireActive:false);if(Role==UserRole.FarmManager)return Forbid();await Repository.ActivateShedAsync(shed,ct);return NoContent();}catch(DomainRuleException e){return Rule(e);}}
 }
 

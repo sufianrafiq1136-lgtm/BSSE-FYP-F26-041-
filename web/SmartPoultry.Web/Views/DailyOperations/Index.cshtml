@@ -1,0 +1,9 @@
+@model SmartPoultry.Web.Controllers.DailyOperationsVm
+@{ ViewData["Title"] = "Daily Operations"; var batches=Model.Batches.ToDictionary(x=>x.Id); }
+<div class="view-heading"><div><p class="eyebrow">FLOCK RECORDS</p><h1>Daily Operations</h1><p class="view-subtitle">Track bird movements, feed, water and environment.</p></div><a class="btn btn-success" asp-action="Create">Add daily record</a></div>
+@if(TempData["Success"] is string success){<div class="alert alert-success" role="status">@success</div>}
+@if(ViewData["LoadError"] is string error){<div class="alert alert-warning" role="alert">@error</div>}
+<div class="table-card"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Date</th><th>Batch</th><th>Opening</th><th>Received</th><th>Mortality</th><th>Culling</th><th>Dispatched</th><th>Closing</th><th>Feed kg</th><th>Weight kg</th></tr></thead><tbody>
+@if(Model.Records.Count==0){<tr><td colspan="10" class="text-center text-secondary py-5">No daily records yet. Add a record for an active batch.</td></tr>}
+@foreach(var record in Model.Records){<tr><td>@record.RecordDate.ToString("dd MMM yyyy")</td><td>@(batches.TryGetValue(record.BatchId,out var batch)?batch.BatchCode:record.BatchId)</td><td>@record.OpeningBirdCount.ToString("N0")</td><td>@record.BirdsReceived.ToString("N0")</td><td>@record.Mortality.ToString("N0")</td><td>@record.Culling.ToString("N0")</td><td>@record.BirdsDispatched.ToString("N0")</td><td><strong>@record.ClosingBirdCount.ToString("N0")</strong></td><td>@(record.FeedKg?.ToString("N2") ?? "—")</td><td>@(record.AverageWeightKg?.ToString("N3") ?? "—")</td></tr>}
+</tbody></table></div></div>

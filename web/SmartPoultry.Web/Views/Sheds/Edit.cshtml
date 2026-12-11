@@ -1,3 +1,8 @@
 @model SmartPoultry.Web.Services.ShedDto
-@{ViewData["Title"]="Edit shed";}
-<h1 class="h2 mb-4">Edit @Model.Name</h1><form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="card border-0 shadow-sm"><div class="card-body p-4"><input type="hidden" name="farmId" value="@Model.FarmId"/><div class="mb-3"><label class="form-label" for="name">Shed name</label><input class="form-control" id="name" name="name" value="@Model.Name" maxlength="100" required/></div><div class="mb-3"><label class="form-label" for="capacity">Capacity</label><input class="form-control" id="capacity" name="capacity" type="number" min="1" max="1000000" value="@Model.Capacity" required/></div><button class="btn btn-success">Save changes</button></div></form>
+@{ ViewData["Title"]="Edit shed"; }
+<div class="view-heading"><div><p class="eyebrow">FARM SETUP</p><h1>Edit @Model.Name</h1></div></div>
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="card border-0"><div class="card-body"><input type="hidden" name="farmId" value="@Model.FarmId"/>
+<div class="mb-3"><label class="form-label" for="name">Shed name / number</label><input class="form-control" id="name" name="name" value="@Model.Name" maxlength="100" required/></div>
+<div class="mb-3"><label class="form-label" for="shedType">Shed type</label><input class="form-control" id="shedType" name="shedType" value="@Model.ShedType" maxlength="40" required/></div>
+<div class="mb-3"><label class="form-label" for="capacity">Bird capacity</label><input class="form-control" id="capacity" name="capacity" type="number" min="1" max="1000000" value="@Model.Capacity" required/></div>
+<button class="btn btn-success">Save changes</button></div></form>

@@ -11,6 +11,8 @@ public sealed class AuthController(PlatformApiClient api):Controller
 {
     [AllowAnonymous][HttpGet] public IActionResult Login(string? returnUrl=null){ViewData["ReturnUrl"]=returnUrl;return View();}
     [AllowAnonymous][HttpGet] public IActionResult SignUp()=>View();
+    [AllowAnonymous][HttpGet] public IActionResult ForgotPassword()=>View();
+    [AllowAnonymous][HttpGet] public IActionResult ResetPassword(string email,string token){return View(new ResetPasswordVm(email,token));}
     [AllowAnonymous][HttpGet] public IActionResult AccessDenied()=>View();
 
     [AllowAnonymous][HttpPost][ValidateAntiForgeryToken]
@@ -28,6 +30,21 @@ public sealed class AuthController(PlatformApiClient api):Controller
         catch(HttpRequestException ex){TempData["Error"]=ex.StatusCode switch{System.Net.HttpStatusCode.Conflict=>ex.Message,System.Net.HttpStatusCode.BadRequest=>ex.Message,_=>"Account creation is unavailable. Check the details and try again."};return RedirectToAction(nameof(SignUp));}
     }
 
+    [AllowAnonymous][HttpPost][ValidateAntiForgeryToken]
+    public async Task<IActionResult> ForgotPassword([FromForm]string email,CancellationToken ct)
+    {
+        try{await api.SendPublicAsync<PasswordResetResponseDto>("api/v1/auth/forgot-password",new{email},ct);TempData["ResetNotice"]="If the account is active and password reset email is configured, instructions will arrive shortly.";return RedirectToAction(nameof(ForgotPassword));}
+        catch(HttpRequestException){TempData["Error"]="Password reset is temporarily unavailable. Try again shortly.";return View();}
+    }
+
+    [AllowAnonymous][HttpPost][ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(ResetPasswordVm form,CancellationToken ct)
+    {
+        if(form.NewPassword!=form.ConfirmPassword){TempData["Error"]="The passwords do not match.";return View(form);}
+        try{await api.SendPublicAsync<PasswordResetResponseDto>("api/v1/auth/reset-password",new{email=form.Email,token=form.Token,newPassword=form.NewPassword},ct);TempData["ResetNotice"]="Password updated. Sign in with your new password.";return RedirectToAction(nameof(Login));}
+        catch(HttpRequestException ex){TempData["Error"]=ex.Message;return View(form);}
+    }
+
     private async Task CreateSession(AuthSessionDto session,CancellationToken ct)
     {
         var user=session.User;var claims=new[]{new Claim(ClaimTypes.NameIdentifier,user.Uid),new Claim(ClaimTypes.Name,user.FullName),new Claim(ClaimTypes.Email,user.Email),new Claim(ClaimTypes.Role,user.Role),new Claim("mustChangePassword",user.MustChangePassword.ToString().ToLowerInvariant())};
@@ -38,3 +55,5 @@ public sealed class AuthController(PlatformApiClient api):Controller
     [Authorize][HttpPost][ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout(){await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);return RedirectToAction(nameof(Login));}
 }
+public sealed record ResetPasswordVm(string Email,string Token,string NewPassword="",string ConfirmPassword="");
+public sealed record PasswordResetResponseDto(string Message);

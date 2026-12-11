@@ -6,7 +6,7 @@ namespace SmartPoultry.Tests;
 
 public sealed class AccessPolicyTests
 {
-    private static readonly Farm Farm = new("farm-a", "North", "Lahore", "owner-a", "", true, DateTime.UtcNow, DateTime.UtcNow);
+    private static readonly Farm Farm = new("farm-a", "North", "Canal Road", "Lahore", null, "Broiler", "owner-a", "", true, DateTime.UtcNow, DateTime.UtcNow);
 
     [Theory]
     [InlineData(UserRole.FarmManager)]

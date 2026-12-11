@@ -34,10 +34,12 @@ public sealed class FarmsController(IPlatformRepository repository, IAccessPolic
     }
     [HttpPut("farms/{id}")]
     public async Task<IActionResult> Update(string id,FarmInput input,CancellationToken ct)
-    {try{InputRules.ValidateFarm(input);var farm=await RequireFarmAsync(id,ct);if(Role is not (UserRole.SuperAdmin or UserRole.FarmOwner))return Forbid();if(!farm.IsActive)return Conflict(new{error="conflict",message="Archived farms cannot be edited."});return Ok(await Repository.UpdateFarmAsync(farm,input,ct));}catch(DomainRuleException e){return Rule(e);}}
+    {try{InputRules.ValidateFarm(input);var farm=await RequireFarmAsync(id,ct);if(Role is not (UserRole.SuperAdmin or UserRole.FarmOwner))return Forbid();if(Role==UserRole.FarmOwner&&input.OwnerId is not null&&input.OwnerId!=farm.OwnerId)return Forbid();if(!farm.IsActive)return Conflict(new{error="conflict",message="Archived farms cannot be edited."});return Ok(await Repository.UpdateFarmAsync(farm,input,ct));}catch(DomainRuleException e){return Rule(e);}}
     [HttpPost("farms/{id}/archive")]
     public async Task<IActionResult> Archive(string id,CancellationToken ct)
     {try{var farm=await RequireFarmAsync(id,ct);if(Role is not (UserRole.SuperAdmin or UserRole.FarmOwner))return Forbid();if(!farm.IsActive)return Conflict(new{error="conflict",message="Farm is already archived."});await Repository.ArchiveFarmAsync(farm,ct);return NoContent();}catch(DomainRuleException e){return Rule(e);}}
+    [HttpPost("farms/{id}/activate")][Authorize(Roles="SuperAdmin,FarmOwner")]
+    public async Task<IActionResult> Activate(string id,CancellationToken ct){try{var farm=await RequireFarmAsync(id,ct);if(Role is not (UserRole.SuperAdmin or UserRole.FarmOwner))return Forbid();await Repository.ActivateFarmAsync(farm,ct);return NoContent();}catch(DomainRuleException e){return Rule(e);}}
     [HttpGet("farms/{id}/managers")]
     public async Task<IActionResult> Managers(string id,CancellationToken ct)
     {

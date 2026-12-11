@@ -1,23 +1,32 @@
 # SmartPoultry
 
-The ASP.NET Core web application and API now use SQL Server for accounts and farm data. Firebase Authentication and Cloud Firestore are no longer used by this web/API implementation. The database schema is created by the API on first startup and can be inspected in SSMS as `SmartPoultry`.
+SmartPoultry is a web-only poultry farm management solution built with ASP.NET Core MVC, ASP.NET Core Web API, EF Core, and Microsoft SQL Server. The active solution is `SmartPoultry.sln`. The separate Flutter/Firebase client and duplicate project folders are outside the active web scope.
 
 ## Run locally
 
-1. Start the Windows SQL Server service and confirm you can connect to `localhost` in SSMS using Windows Authentication.
-2. From this folder, run `dotnet run --project backend/SmartPoultry.Api`. The API creates the `SmartPoultry` database and listens on port 5080.
-3. In another terminal, run `dotnet run --project web/SmartPoultry.Web`. Open `http://localhost:5279/Auth/SignUp`.
-4. In Development, the first account registered becomes `SuperAdmin`; later public signups are `FarmOwner` accounts. The administrator can provision other roles in the Admin area.
+1. Start a SQL Server instance that accepts the connection in `backend/SmartPoultry.Api/appsettings.json`, or set `ConnectionStrings__SmartPoultry` to your instance.
+2. Start the API from the repo root: `dotnet run --project backend/SmartPoultry.Api`. The Development launch profile supplies a local-only token signing key and enables first-account administrator bootstrap. Never deploy those launch settings.
+3. Start MVC in another terminal: `dotnet run --project web/SmartPoultry.Web`.
+4. Open `http://localhost:5279/Auth/SignUp` and create an account. Farm data and account records are stored in SQL Server.
 
-For instance and account options, see [SQL Server setup](docs/sql-server-setup.md). The default development connection string uses Windows Authentication and the local default SQL Server instance. Change `ConnectionStrings:SmartPoultry` or `ConnectionStrings__SmartPoultry` for another instance.
+The API applies EF Core migrations on startup. A new database is created through migrations. For an existing database previously created by `EnsureCreated`, the API checks the expected baseline tables/columns, records the baseline migration only when that schema matches, then applies additive migrations. If it detects a schema mismatch, startup stops without attempting a destructive conversion. Back up existing data before any production schema upgrade.
 
-## Project folders
+Password reset email requires SMTP configuration. `.env.example` lists the setting names; .NET does not automatically load that file, so configure environment variables or user secrets. Until SMTP is configured, the UI shows a generic response and no reset email is sent.
 
-- `backend/` — ASP.NET Core API, domain, application services, and SQL Server persistence.
-- `web/` — ASP.NET Core MVC application.
-- `BSSE-FYP-F26-041-/` — the separate Flutter client, which still uses its existing Firebase implementation.
-- `firebase/` — retained Firebase emulator/rules assets for that Flutter client and existing data; the ASP.NET web/API no longer references them.
-- `SmartPoultry-SQLServer/` — the earlier clone, kept separate from the original project.
-- `web Poltry management project/` — the separate Next.js/NestJS/PostgreSQL project.
+## Projects and docs
 
-The SQL database starts empty. Existing Firebase Authentication users and Firestore documents are not imported automatically. Passwords are stored as salted PBKDF2 hashes; they cannot be copied from Firebase as plaintext.
+- `backend/SmartPoultry.Domain`, `Application`, `Infrastructure`, `Api`: layered SQL-backed server implementation.
+- `web/SmartPoultry.Web`: ASP.NET Core MVC browser application.
+- `backend/SmartPoultry.Tests`: domain/access unit tests.
+- `docs/phase1-requirement-checklist.md`: audit baseline and current implementation gaps.
+- `docs/phase1-report.md`: verified implementation status and remaining work.
+- `docs/sql-server-setup.md`: SQL Server setup and migration guidance.
+
+## Verify
+
+```powershell
+dotnet build SmartPoultry.sln --no-restore -m:1
+dotnet test SmartPoultry.sln --no-build --no-restore -m:1
+```
+
+SQL-backed integration tests, live database migration verification, and browser acceptance testing still require a reachable SQL Server and test account; see the Phase 1 report.

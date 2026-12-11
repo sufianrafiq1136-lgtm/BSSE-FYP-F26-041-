@@ -1,0 +1,20 @@
+@model SmartPoultry.Web.Controllers.DailyRecordForm
+@{ ViewData["Title"] = "Add Daily Record"; var batches=(IReadOnlyList<SmartPoultry.Web.Services.BatchDto>)(ViewBag.Batches ?? Array.Empty<SmartPoultry.Web.Services.BatchDto>()); }
+<div class="view-heading"><div><p class="eyebrow">FLOCK RECORDS</p><h1>Add Daily Record</h1><p class="view-subtitle">Enter a dated operational record for an active batch.</p></div></div>
+<div class="card border-0"><div class="card-body"><form asp-action="Create" method="post">@Html.AntiForgeryToken()<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="row g-3">
+<div class="col-md-6"><label asp-for="BatchId" class="form-label">Batch</label><select asp-for="BatchId" class="form-select" required><option value="">Choose an active batch</option>@foreach(var batch in batches.Where(x=>x.Status=="Active")){<option value="@batch.Id">@batch.BatchCode (@batch.Breed)</option>}</select></div>
+<div class="col-md-6"><label asp-for="RecordDate" class="form-label">Record date</label><input asp-for="RecordDate" type="date" class="form-control" required /></div>
+<div class="col-md-3"><label asp-for="Mortality" class="form-label">Mortality</label><input asp-for="Mortality" class="form-control" type="number" min="0" value="0" /></div>
+<div class="col-md-3"><label asp-for="Culling" class="form-label">Culling</label><input asp-for="Culling" class="form-control" type="number" min="0" value="0" /></div>
+<div class="col-md-3"><label asp-for="BirdsReceived" class="form-label">Birds received</label><input asp-for="BirdsReceived" class="form-control" type="number" min="0" value="0" /></div>
+<div class="col-md-3"><label asp-for="BirdsDispatched" class="form-label">Birds sold / dispatched</label><input asp-for="BirdsDispatched" class="form-control" type="number" min="0" value="0" /></div>
+<div class="col-md-4"><label asp-for="FeedKg" class="form-label">Feed (kg)</label><input asp-for="FeedKg" class="form-control" type="number" min="0" step="0.001" /></div>
+<div class="col-md-4"><label asp-for="WaterLitres" class="form-label">Water (litres)</label><input asp-for="WaterLitres" class="form-control" type="number" min="0" step="0.001" /></div>
+<div class="col-md-4"><label asp-for="AverageWeightKg" class="form-label">Average weight (kg)</label><input asp-for="AverageWeightKg" class="form-control" type="number" min="0" step="0.001" /></div>
+<div class="col-md-6"><label asp-for="TemperatureC" class="form-label">Temperature (°C)</label><input asp-for="TemperatureC" class="form-control" type="number" step="0.1" /></div>
+<div class="col-md-6"><label asp-for="HumidityPercent" class="form-label">Humidity (%)</label><input asp-for="HumidityPercent" class="form-control" type="number" min="0" max="100" step="0.1" /></div>
+<div class="col-12"><label asp-for="Notes" class="form-label">Notes</label><textarea asp-for="Notes" class="form-control" maxlength="1000" rows="3"></textarea></div>
+</div><div class="d-flex gap-2 mt-4"><button class="btn btn-success">Save daily record</button><a class="btn btn-outline-secondary" asp-action="Index">Cancel</a></div>
+</form></div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -26,10 +26,12 @@ public sealed class PlatformApiClient(HttpClient client, IHttpContextAccessor co
     {using var request=await CreateAsync(method,path,ct);if(body is not null)request.Content=JsonContent.Create(body,options:json);using var response=await client.SendAsync(request,ct);response.EnsureSuccessStatusCode();}
 }
 
-public sealed record FarmDto(string Id,string Name,string Location,string OwnerId,string Description,bool IsActive,DateTime CreatedAt,DateTime UpdatedAt);
+public sealed record FarmDto(string Id,string Name,string Location,string City,string? ContactNumber,string FarmType,string OwnerId,string Description,bool IsActive,DateTime CreatedAt,DateTime UpdatedAt);
 public sealed record ShedDto(string Id,string FarmId,string Name,int Capacity,string ShedType,string Status,DateTime CreatedAt,DateTime UpdatedAt);
-public sealed record BatchDto(string Id,string ShedId,string BatchCode,string Breed,DateOnly PlacementDate,int InitialBirdCount,string Status,DateOnly? CompletionDate,DateTime CreatedAt,DateTime UpdatedAt);
-public sealed record DashboardDto(int FarmCount,int ShedCount,int ActiveShedCount,int ActiveBatchCount,long InitiallyPlacedBirdCount,IReadOnlyList<BatchDto> RecentBatches, IReadOnlyList<ShedEnvironmentDto>? Environment = null);
+public sealed record BatchDto(string Id,string ShedId,string BatchCode,string Breed,DateOnly PlacementDate,int InitialBirdCount,string BirdType,string HatcheryName,string HatcheryDetails,string Status,DateOnly? CompletionDate,DateTime CreatedAt,DateTime UpdatedAt);
+public sealed record DailyOperationalDto(long Id,string BatchId,DateOnly RecordDate,int OpeningBirdCount,int Mortality,int Culling,int BirdsReceived,int BirdsDispatched,decimal? FeedKg,decimal? WaterLitres,decimal? AverageWeightKg,double? TemperatureC,double? HumidityPercent,string? Notes,string RecordedBy,DateTime CreatedAt)
+{ public int ClosingBirdCount => OpeningBirdCount + BirdsReceived - Mortality - Culling - BirdsDispatched; }
+public sealed record DashboardDto(int FarmCount,int ShedCount,int ActiveShedCount,int ActiveBatchCount,long InitiallyPlacedBirdCount,long CurrentBirdCount,int TodaysMortality,decimal TodaysFeedKg,decimal? AverageBirdWeightKg,IReadOnlyList<BatchDto> RecentBatches, IReadOnlyList<ShedEnvironmentDto>? Environment = null);
 public sealed record ShedEnvironmentDto(string ShedId, string ShedName, string FarmName, ShedReadingDto? Reading);
 public sealed record ShedReadingDto(DateTime RecordedAt, EnvironmentValues Values);
 public sealed record EnvironmentValues(double? TemperatureC, double? HumidityPercent, double? AmmoniaPpm,

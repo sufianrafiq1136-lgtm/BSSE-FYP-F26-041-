@@ -1,7 +1,7 @@
 @model SmartPoultry.Web.Controllers.FarmDetailsVm
 @{ViewData["Title"]=Model.Farm.Name;}
 <div class="d-flex justify-content-between align-items-start mb-4">
-    <div><a asp-action="Index" class="small">&lsaquo; Farms</a><h1 class="h2 mt-2">@Model.Farm.Name</h1><p class="text-secondary mb-0">@Model.Farm.Location</p></div>
+    <div><a asp-action="Index" class="small">&lsaquo; Farms</a><h1 class="h2 mt-2">@Model.Farm.Name</h1><p class="text-secondary mb-0">@Model.Farm.FarmType farm · @Model.Farm.City · @Model.Farm.Location@(string.IsNullOrWhiteSpace(Model.Farm.ContactNumber) ? "" : " · " + Model.Farm.ContactNumber)</p></div>
     <div class="d-flex gap-2">
         @if(User.IsInRole("FarmOwner")){<a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.Farm.Id">Edit</a><form asp-action="Archive" asp-route-id="@Model.Farm.Id" method="post" onsubmit="return confirm('Archive this farm? Its sheds will also be archived. Active batches must be completed first.')">@Html.AntiForgeryToken()<button class="btn btn-outline-danger">Archive</button></form>}
     </div>

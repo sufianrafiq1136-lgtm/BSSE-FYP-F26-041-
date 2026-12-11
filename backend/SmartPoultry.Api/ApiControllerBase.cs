@@ -46,7 +46,7 @@ public abstract class ApiControllerBase : ControllerBase
     }
     protected ObjectResult Rule(DomainRuleException ex)
     {
-        var status = ex.Code switch { "not_found" => 404, "forbidden" => 403, "conflict" or "active_batch_exists" or "active_batches_exist" => 409, _ => 400 };
+        var status = ex.Code switch { "not_found" => 404, "forbidden" => 403, "conflict" or "active_batch_exists" or "active_batches_exist" or "duplicate_record" or "negative_birds" or "capacity_exceeded" or "historical_record_conflict" => 409, _ => 400 };
         return StatusCode(status, new { error = ex.Code, message = ex.Message });
     }
 }

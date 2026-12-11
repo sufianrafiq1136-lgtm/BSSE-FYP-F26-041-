@@ -17,12 +17,14 @@ public interface IPlatformRepository
     Task<ShedsOverview> GetShedsOverviewAsync(string uid, UserRole role, CancellationToken ct);
     Task<Farm> UpdateFarmAsync(Farm farm, FarmInput input, CancellationToken ct);
     Task ArchiveFarmAsync(Farm farm, CancellationToken ct);
+    Task ActivateFarmAsync(Farm farm, CancellationToken ct);
     Task<IReadOnlyList<Shed>> ListShedsAsync(string uid, UserRole role, string? farmId, CancellationToken ct);
     Task RecordEnvironmentAsync(Shed shed, EnvironmentInput input, string uid, CancellationToken ct);
     Task<Shed?> GetShedAsync(string id, CancellationToken ct);
     Task<Shed> CreateShedAsync(ShedInput input, CancellationToken ct);
     Task<Shed> UpdateShedAsync(Shed shed, ShedInput input, CancellationToken ct);
     Task ArchiveShedAsync(Shed shed, CancellationToken ct);
+    Task ActivateShedAsync(Shed shed, CancellationToken ct);
     Task<IReadOnlyList<Batch>> ListBatchesAsync(string uid, UserRole role, string? farmId, string? shedId, CancellationToken ct);
     Task<Batch?> GetBatchAsync(string id, CancellationToken ct);
     Task<Batch> CreateBatchAsync(BatchInput input, CancellationToken ct);
@@ -32,6 +34,8 @@ public interface IPlatformRepository
     Task RemoveManagerAsync(string farmId, string managerUid, CancellationToken ct);
     Task<IReadOnlyList<FarmManagerAssignment>> ListManagersAsync(string farmId, CancellationToken ct);
     Task<DashboardSummary> GetDashboardAsync(string uid, UserRole role, CancellationToken ct);
+    Task<IReadOnlyList<DailyOperationalRecord>> ListDailyRecordsAsync(string uid, UserRole role, string? farmId, string? batchId, DateOnly? from, DateOnly? to, CancellationToken ct);
+    Task<DailyOperationalRecord> CreateDailyRecordAsync(DailyOperationalInput input, string uid, CancellationToken ct);
 }
 
 public interface IAccountService
@@ -43,6 +47,12 @@ public interface IAccountService
     Task<UserProfile> ChangePasswordAsync(string uid,string currentPassword,string newPassword,CancellationToken ct);
     Task<IReadOnlyList<UserProfile>> ListUsersAsync(CancellationToken ct);
     Task<UserProfile?> SetActiveAsync(string uid,bool active,CancellationToken ct);
+}
+
+public interface IPasswordResetService
+{
+    Task RequestAsync(string email, CancellationToken ct);
+    Task<bool> ResetAsync(string email, string token, string newPassword, CancellationToken ct);
 }
 
 public interface IAccessPolicy

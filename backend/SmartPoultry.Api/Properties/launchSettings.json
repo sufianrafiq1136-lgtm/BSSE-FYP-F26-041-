@@ -5,18 +5,22 @@
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": false,
-      "applicationUrl": "http://0.0.0.0:5080",
+      "applicationUrl": "http://localhost:5080",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "SMARTPOULTRY_TOKEN_KEY": "SmartPoultry-Development-Only-Signing-Key-Change-Before-Deployment",
+        "Authentication__BootstrapFirstAccountAsAdmin": "true"
       }
     },
     "https": {
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": false,
-      "applicationUrl": "https://localhost:7033;http://0.0.0.0:5080",
+      "applicationUrl": "https://localhost:7033;http://localhost:5080",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "SMARTPOULTRY_TOKEN_KEY": "SmartPoultry-Development-Only-Signing-Key-Change-Before-Deployment",
+        "Authentication__BootstrapFirstAccountAsAdmin": "true"
       }
     }
   }

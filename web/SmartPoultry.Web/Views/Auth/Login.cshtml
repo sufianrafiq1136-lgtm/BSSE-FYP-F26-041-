@@ -3,10 +3,12 @@
 <span class="login-logo" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M10 31c0-8 6-14 14-14 2 0 4 .4 5.8 1.2A8 8 0 0 1 39 26c0 5-4 9-9 9H18a8 8 0 0 1-8-4Z"/><path d="M17 17c0-3 2-5 5-5 1 0 2 .4 3 1.2M13 35l-2 4m11-4-1 4m14-14 5 1-5 2"/></svg></span>
 <p class="eyebrow">SMARTPOULTRY WORKSPACE</p><h1>Welcome back</h1><p class="login-intro">Sign in to continue caring for your farms and flocks.</p>
 @if(TempData["Error"] is string error){<div class="alert alert-danger" role="alert">@error</div>}
+@if(TempData["ResetNotice"] is string notice){<div class="alert alert-success" role="status">@notice</div>}
 <form method="post" action="@Url.Action("Login","Auth")">
 @Html.AntiForgeryToken()<input type="hidden" name="returnUrl" value="@returnUrl"/>
 <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" name="email" id="email" type="email" autocomplete="username" maxlength="254" required/></div>
 <div class="mb-3"><label class="form-label" for="password">Password</label><input class="form-control" name="password" id="password" type="password" autocomplete="current-password" minlength="8" required/></div>
+<div class="text-end mb-3"><a asp-action="ForgotPassword">Forgot password?</a></div>
 <button class="btn btn-success w-100" type="submit">Sign in</button></form>
 <div class="login-signup"><span>New to SmartPoultry?</span><a asp-controller="Auth" asp-action="SignUp" class="btn btn-outline-success">Sign up</a></div>
 <p class="login-footnote">Secure access for authorized farm teams</p>
