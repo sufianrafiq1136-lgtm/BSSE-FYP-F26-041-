@@ -48,14 +48,51 @@ This document records verified HTTP endpoints and tracks pending API standards f
 
 ---
 
-## 3. Pending API Conventions & Business Endpoints
+## 3. Global Validation & Error-Handling Conventions (Verified)
+
+Registered globally in `SmartFarms/backend/src/app.module.ts` via `APP_PIPE` and `APP_FILTER`.
+
+### Global Request Validation (`src/common/pipes/validation.pipe.ts`)
+- Uses NestJS `ValidationPipe` with `class-validator` (`^0.15.1`) and `class-transformer` (`^0.5.1`).
+- Enabled options:
+  - `whitelist: true` — Strips properties not decorated on the target DTO.
+  - `forbidNonWhitelisted: true` — Rejects requests containing unknown properties with HTTP `400`.
+  - `transform: true` — Transforms payloads and primitive params/queries into typed DTO instances.
+
+### Standardized HTTP Error Response (`src/common/filters/all-exceptions.filter.ts`)
+All non-`/health` error responses follow a consistent JSON envelope without stack traces or internal database details:
+
+```json
+{
+  "statusCode": 400,
+  "error": "Bad Request",
+  "message": "Validation failed",
+  "details": ["property unexpectedField should not exist"],
+  "path": "/example",
+  "timestamp": "2026-12-14T16:10:00.000Z"
+}
+```
+
+- `details` (`string[]`) is included when `ValidationPipe` (or an `HttpException`) supplies multiple error messages and omitted otherwise.
+- **`GET /health` Preservation**: `ServiceUnavailableException` thrown on `/health` preserves the exact `{ "status": "error", "database": "down" }` (`503`) contract consumed by tests and `SmartFarms/frontend/src/services/health.ts`.
+- **Database & Internal Error Sanitization**:
+  - TypeORM `EntityNotFoundError` -> `404 Not Found` (`"Requested resource was not found."`).
+  - TypeORM `QueryFailedError`:
+    - PostgreSQL `23505` (unique violation) -> `409 Conflict` (`"A conflicting record already exists."`).
+    - PostgreSQL `23503` (foreign key violation) -> `400 Bad Request` (`"Invalid reference to a related resource."`).
+    - PostgreSQL `22P02` (invalid input syntax) -> `400 Bad Request` (`"Invalid input syntax."`).
+    - Other SQL errors / `TypeORMError` -> `500 Internal Server Error` (`"Internal server error"`).
+  - Unhandled exceptions and `5xx` `HttpException`s -> generic `500` / `503` message with server-side logging only; SQL queries, constraint names, parameters, and stack traces are never sent to clients.
+
+---
+
+## 4. Pending API Conventions & Business Endpoints
 
 > **Status: Pending Confirmation**
 >
 > No business endpoints are implemented yet. Confirm the conventions and domain specifications below before adding feature routes.
 
 - **Route Prefix & Versioning**: Pending confirmation (e.g., `/api/v1/...` vs root paths; keep `/health` consistent with frontend checks).
-- **Validation & Error Contract**: Pending confirmation (standard error response shape and schema validation pipe).
 - **Authentication & Authorization Headers/Cookies**: Pending confirmation (see [RBAC.md](./RBAC.md)).
 - **Pagination, Sorting & Filtering**: Pending confirmation.
 - **OpenAPI / Swagger**: Planned (not yet installed or configured).

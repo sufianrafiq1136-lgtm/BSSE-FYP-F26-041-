@@ -12,22 +12,22 @@ This document outlines the phased roadmap for **SmartFarms**, separating complet
 - [x] Configure `.env.example`, `.gitignore`, `oxlint`, Jest unit tests, and Supertest e2e tests.
 - [x] Independently verify build, lint, unit/e2e tests, and live `/health` + CORS response.
 
-## Phase 1 — Frontend Initialization (`Completed` — Browser Runtime Check `Unverified`)
+## Phase 1 — Frontend Initialization (`Completed`)
 - [x] Initialize Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS 4, TanStack Query, Axios, Zod, React Hook Form, Lucide React, and Recharts in `SmartFarms/frontend`.
 - [x] Scaffold modular `src/` folder structure (`components/`, `features/`, `hooks/`, `lib/`, `providers/`, `services/`, `types/`, `utils/`).
 - [x] Implement Axios API client (`src/lib/api.ts`), Zod health check service (`src/services/health.ts`), and temporary development connection status page (`src/app/page.tsx`).
 - [x] Independently verify `npm run lint` and `npm run build`.
-- [ ] **Unverified**: Interactive browser check of `http://localhost:3000` communicating live with `http://localhost:3001/health`.
+- [x] Verify interactive browser integration at `http://localhost:3000` against `http://localhost:3001/health` across connected, failure, and recovery states.
 
 ## Phase 2 — Centralized Documentation & Foundation Checkpoint (`Completed`)
 - [x] Create root `SmartFarms/AGENTS.md`, `SmartFarms/README.md`, `SmartFarms/CHANGELOG.md`, and `SmartFarms/docs/*.md`.
 - [x] Require future coding agents to consult and synchronize documentation with code changes.
-- [x] Create clean foundation commit on `main` (local only; push awaits user approval).
+- [x] Create clean foundation commit (`3aa55cb`) on `main` and publish to `origin/main`.
 
-## Phase 3 — Core Engineering Infrastructure (`Planned`)
-- [ ] Configure TypeORM CLI `DataSource` and migration workflow (`migration:generate`, `migration:run`, `migration:revert`) in `SmartFarms/backend`.
-- [ ] Confirm and implement backend request validation standard, error response contract, and API prefix/versioning convention.
-- [ ] Verify live browser connectivity between `http://localhost:3000` and `http://localhost:3001/health`.
+## Phase 3 — Core Engineering Infrastructure (`Completed` — Frontend Test Runner `Planned`)
+- [x] Configure TypeORM CLI `DataSource` and migration workflow (`migration:create`, `migration:generate`, `migration:run`, `migration:show`, `migration:revert`) in `SmartFarms/backend`.
+- [x] Implement global `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`, `transform`) and standardized `AllExceptionsFilter` preserving `GET /health`.
+- [x] Verify live browser connectivity (connected, failure, recovery) between `http://localhost:3000` and restarted `http://localhost:3001/health`.
 - [ ] Configure frontend automated testing tooling (unit/component and/or e2e) once selected.
 
 ## Phase 4 — Requirements, Schema, RBAC & Design Confirmation (`Pending Confirmation`)

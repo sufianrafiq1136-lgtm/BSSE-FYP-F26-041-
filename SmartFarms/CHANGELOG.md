@@ -6,9 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **TypeORM Migrations (`SmartFarms/backend`)**:
+  - Added shared PostgreSQL configuration factory (`src/database/database.config.ts`) reused by `AppModule` and TypeORM CLI (`synchronize: false`, `dropSchema: false`, `migrationsTableName: 'typeorm_migrations'`).
+  - Added TypeORM CLI `DataSource` (`src/database/data-source.ts`) loading `.env` via `dotenv` and scaffolded `src/database/migrations/`.
+  - Added migration npm scripts: `typeorm`, `migration:create`, `migration:generate`, `migration:run`, `migration:show`, and `migration:revert`.
+- **Backend API Standards (`SmartFarms/backend`)**:
+  - Installed `class-validator` (`^0.15.1`), `class-transformer` (`^0.5.1`), and `dotenv` (`^18.0.10`).
+  - Registered global `ValidationPipe` (`whitelist: true`, `forbidNonWhitelisted: true`, `transform: true`) via `APP_PIPE` (`src/common/pipes/validation.pipe.ts`).
+  - Registered global `AllExceptionsFilter` via `APP_FILTER` (`src/common/filters/all-exceptions.filter.ts`) to standardize HTTP error responses, sanitize TypeORM/PostgreSQL and unhandled errors (no SQL or stack trace leakage), and preserve the exact `GET /health` `503` contract.
+- **Tests (`SmartFarms/backend`)**:
+  - Added unit tests `src/database/database.config.spec.ts` and `src/common/filters/all-exceptions.filter.spec.ts`.
+  - Added end-to-end validation and error-sanitization suite `test/api-standards.e2e-spec.ts`.
+
+### Verified
+- Published foundation commits `2c42508` and `3aa55cb` to `origin/main` after secret and branch-divergence audit.
+- Verified backend `npm run build`, `npm run lint` (0 warnings, 0 errors), `npm test` (3 suites, 12 tests), `npm run test:e2e` (2 suites, 10 tests), `npm run migration:show`, live PostgreSQL `/health` + CORS + standardized `404` response on restarted port `3001`, frontend `npm run lint` + `npm run build`, and live browser connected/failure/recovery flows at `http://localhost:3000`.
+
 ### Planned
-- Configure TypeORM CLI `DataSource` and migration workflow in `SmartFarms/backend`.
-- Confirm functional requirements, database schema, RBAC matrix, API conventions, and Figma V5 specifications before implementing business features.
+- Confirm functional requirements, database schema, RBAC matrix, API prefixing, and Figma V5 specifications before implementing business features.
 
 ## [0.1.0-foundation] - 2026-12-14
 

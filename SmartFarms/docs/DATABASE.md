@@ -10,37 +10,49 @@ This document records the verified PostgreSQL and TypeORM configuration for **Sm
 
 | Property | Value / Setting | Source |
 | --- | --- | --- |
-| Database Engine | PostgreSQL | `SmartFarms/backend/src/app.module.ts` |
+| Database Engine | PostgreSQL | `SmartFarms/backend/src/database/database.config.ts` |
 | Database Name | `SmartFarms_db` | `SmartFarms/backend/.env.example` |
 | ORM | TypeORM `^1.1.4` (`@nestjs/typeorm` `^12.0.3`) | `SmartFarms/backend/package.json` |
 | Driver | `pg` `^8.23.1` | `SmartFarms/backend/package.json` |
-| `autoLoadEntities` | `true` | `SmartFarms/backend/src/app.module.ts` |
-| `synchronize` | `false` | `SmartFarms/backend/src/app.module.ts` |
-| `dropSchema` | `false` | `SmartFarms/backend/src/app.module.ts` |
-| `connectTimeoutMS` | `5000` | `SmartFarms/backend/src/app.module.ts` |
+| Shared Config Factory | `createBasePostgresOptions`, `createTypeOrmModuleOptions`, `createDataSourceOptions` | `SmartFarms/backend/src/database/database.config.ts` |
+| CLI DataSource | `AppDataSource` (loads `.env` via `dotenv` with `quiet: true`) | `SmartFarms/backend/src/database/data-source.ts` |
+| `autoLoadEntities` | `true` (NestJS runtime) | `SmartFarms/backend/src/database/database.config.ts` |
+| `synchronize` | `false` (enforced for both app and CLI) | `SmartFarms/backend/src/database/database.config.ts` |
+| `dropSchema` | `false` (enforced for both app and CLI) | `SmartFarms/backend/src/database/database.config.ts` |
+| `connectTimeoutMS` | `5000` | `SmartFarms/backend/src/database/database.config.ts` |
+| `migrationsTableName` | `typeorm_migrations` | `SmartFarms/backend/src/database/database.config.ts` |
 
 ### Required Environment Variables (Names Only)
 Configured in local `SmartFarms/backend/.env` (Git-ignored) and documented as non-secret placeholders in `SmartFarms/backend/.env.example`:
 - `DB_HOST` (default template: `localhost`)
-- `DB_PORT` (default template: `5432`)
+- `DB_PORT` (default template: `5432`; validated as an integer `1–65535`)
 - `DB_USERNAME`
 - `DB_PASSWORD`
 - `DB_NAME` (`SmartFarms_db`)
 
 ### Connectivity Verification
 - **Status**: Completed & Verified (`2026-12-14`)
-- Verified via live `GET http://localhost:3001/health`, which runs `SELECT 1` through TypeORM `DataSource` against `SmartFarms_db` and returned HTTP `200` with `{"status":"ok","database":"up"}`.
+- Verified via live `GET /health` against PostgreSQL `SmartFarms_db` (HTTP `200`, `{"status":"ok","database":"up"}`) and via `npm run migration:show` (exit code `0`).
 
 ---
 
 ## 2. Migrations Setup
 
-- **Status**: **Planned**
-- Because `synchronize: false` is enforced, all table creation and schema changes must be managed through explicit TypeORM migrations.
-- Pending setup items:
-  - Dedicated TypeORM CLI `DataSource` file (e.g., `src/database/data-source.ts`)
-  - Migrations directory (e.g., `src/database/migrations/`)
-  - npm scripts (`migration:generate`, `migration:run`, `migration:revert`, `migration:show`)
+- **Status**: **Completed & Verified** (`2026-12-14`)
+- Because `synchronize: false` and `dropSchema: false` are enforced, all table creation and schema changes must be managed through explicit TypeORM migrations.
+- **Files & Paths**:
+  - Shared config: `SmartFarms/backend/src/database/database.config.ts`
+  - CLI `DataSource`: `SmartFarms/backend/src/database/data-source.ts`
+  - Migrations directory: `SmartFarms/backend/src/database/migrations/`
+  - Runtime-aware globs: uses `*.entity.ts` / `*.ts` under `ts-node` and `*.entity.js` / `*.js` from compiled `dist/` (avoiding `.d.ts` declaration files).
+- **Available Scripts (`SmartFarms/backend`)**:
+  - `npm run typeorm` — Direct `typeorm-ts-node-commonjs` CLI entrypoint
+  - `npm run migration:create -- src/database/migrations/<MigrationName>` — Create an empty migration file
+  - `npm run migration:generate -- src/database/migrations/<MigrationName>` — Generate a migration from entity changes
+  - `npm run migration:run` — Execute pending migrations
+  - `npm run migration:show` — Check applied and pending migration status
+  - `npm run migration:revert` — Roll back the last executed migration
+- **Current Migration Count**: `0` (no business entities or schema migrations created yet).
 
 ---
 

@@ -49,8 +49,13 @@ BSSE-FYP-F26-041-/
   - Listens on `PORT` from `ConfigService` (defaults to `3001`).
 - **Root Module (`src/app.module.ts`)**:
   - Loads environment variables globally via `ConfigModule.forRoot({ isGlobal: true })`.
-  - Configures PostgreSQL asynchronously via `TypeOrmModule.forRootAsync` (`autoLoadEntities: true`, `synchronize: false`, `dropSchema: false`, `connectTimeoutMS: 5000`).
+  - Configures PostgreSQL asynchronously via `TypeOrmModule.forRootAsync` reusing `createTypeOrmModuleOptions` from `src/database/database.config.ts` (`autoLoadEntities: true`, `synchronize: false`, `dropSchema: false`, `connectTimeoutMS: 5000`, `migrationsTableName: 'typeorm_migrations'`).
+  - Registers global `ValidationPipe` via `APP_PIPE` (`src/common/pipes/validation.pipe.ts`: `whitelist`, `forbidNonWhitelisted`, `transform`) and global `AllExceptionsFilter` via `APP_FILTER` (`src/common/filters/all-exceptions.filter.ts`).
   - Registers `AppController` and `AppService`.
+- **Database Layer (`src/database/`)**:
+  - `src/database/database.config.ts` — Single source of truth for PostgreSQL connection options shared by `AppModule` and TypeORM CLI.
+  - `src/database/data-source.ts` — TypeORM CLI `DataSource` entrypoint loading `.env` via `dotenv` (`quiet: true`).
+  - `src/database/migrations/` — Migration directory (currently empty; no business entities yet).
 - **Current Endpoints (`src/app.controller.ts`, `src/app.service.ts`)**:
   - `GET /` — Returns `"Hello World!"`.
   - `GET /health` — Executes `SELECT 1` through TypeORM `DataSource`; returns `200` when healthy or throws `ServiceUnavailableException` (`503`) on query failure.
@@ -86,9 +91,9 @@ BSSE-FYP-F26-041-/
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| TypeORM CLI `DataSource` & migrations | Planned | Needed before creating domain entities since `synchronize: false`. |
+| TypeORM CLI `DataSource` & migrations | Completed | Configured in `src/database/database.config.ts`, `src/database/data-source.ts`, and `package.json` scripts. |
+| Global request validation & error handling | Completed | Global `ValidationPipe` (`class-validator`/`class-transformer`) and `AllExceptionsFilter` registered in `AppModule`. |
 | API versioning / global route prefix | Pending Confirmation | Decide whether business routes use `/api/v1` or root paths while preserving `GET /health`. |
-| Request validation standard | Pending Confirmation | Choose between NestJS 12 `StandardSchemaValidationPipe` (Zod) or `ValidationPipe` (`class-validator`). |
 | Authentication & session mechanism | Pending Confirmation | Token/cookie architecture, refresh flow, and guards (see [RBAC.md](./RBAC.md)). |
 | OpenAPI / Swagger documentation | Planned | `@nestjs/swagger` candidate once domain endpoints are defined. |
 | Frontend testing stack | Planned | Unit/component and browser e2e test tooling not yet selected. |
