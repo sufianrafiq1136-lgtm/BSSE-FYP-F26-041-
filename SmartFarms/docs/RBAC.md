@@ -1,32 +1,65 @@
-# Role-Based Access Control (RBAC)
+# Role-Based Access Control (RBAC) & Authentication
 
-This document defines authentication, roles, and permission rules for **SmartFarms**.
-
----
-
-## 1. Current Implementation Status
-
-- **Authentication**: Not implemented (**Pending Confirmation**).
-- **Authorization / RBAC**: Not implemented (**Pending Confirmation**).
-- **Current Public Endpoints**: `GET /` and `GET /health` are unauthenticated diagnostic/starter routes.
-
-> **Strict Rule**: Do not invent role names, permission matrices, or authentication mechanisms until the project owner confirms the official RBAC specification.
+This document records the **implemented and verified** backend RBAC model and clearly separates implemented controls from pending domain endpoints and hardware tasks.
 
 ---
 
-## 2. Pending Specifications
+## 1. Confirmed & Implemented Roles
 
-### 2.1 Roles
-- **Pending Confirmation**: Exact list of user roles and role hierarchy.
+1. **Super Admin** (`users.platform_role = 'SUPER_ADMIN'`)
+2. **Farm Owner** (`farm_memberships.role = 'FARM_OWNER'`)
+3. **Farm Manager** (`farm_memberships.role = 'FARM_MANAGER'`)
+4. **Farm Worker** (`farm_memberships.role = 'FARM_WORKER'`)
 
-### 2.2 Authentication Strategy
-- **Pending Confirmation**:
-  - Credential/identity flow (e.g., email/username + password, password hashing algorithm)
-  - Session/token transport (e.g., HttpOnly cookies vs Bearer JWTs, access/refresh token TTLs)
-  - NestJS implementation approach (e.g., `@nestjs/authentication` / `@nestjs/authorization` or custom guards)
+All authorization rules are enforced on the backend via guards and permission policies in `SmartFarms/backend/src/auth/`.
 
-### 2.3 Permission Matrix
-- **Pending Confirmation**: Create/Read/Update/Delete and workflow-action permissions per role and resource.
+---
 
-### 2.4 Frontend Route Protection
-- **Pending Confirmation**: Public vs authenticated routes, role-based navigation visibility, and unauthorized redirect behavior.
+## 2. Implemented Permission & Channel Matrix
+
+| Capability / Permission | Super Admin | Farm Owner | Farm Manager | Farm Worker | Enforcement Status |
+| --- | --- | --- | --- | --- | --- |
+| Smartphone / Browser Channel (`HttpOnly` cookies + CSRF) | Allowed | Allowed | Allowed | **Denied (`403`)** | Implemented & Tested |
+| Verified On-Site Controller Channel (`Bearer` + `X-Device-Id` / `X-Device-Key`) | N/A (Platform role) | Allowed (Assigned Farm) | Allowed (Assigned Farm) | **Allowed (Required)** | Implemented & Tested |
+| Platform Accounts & Farm Registration (`platform:accounts:manage`, `platform:farms:manage`) | Allowed | Denied (`403`) | Denied (`403`) | Denied (`403`) | Guards Implemented & Tested; CRUD endpoints planned |
+| Private Farm Operational & Financial Routes (without farm membership) | **Denied (`404`)** | Own Farms Only (`404` cross-farm) | Assigned Farms Only (`404` cross-farm) | Assigned Controller Farm Only (`404` cross-farm) | Implemented & Tested |
+| Manage Owned Farm (`farm:manage`) | Denied (`404`) | Allowed | Denied (`403`) | Denied (`403`) | Policy & Guards Implemented |
+| Assign Farm Managers (`farm:members:manage_managers`) | Denied (`404`) | Allowed | Denied (`403`) | Denied (`403`) | Policy (`canAssignFarmRole`) Unit Tested |
+| Assign Farm Workers (`farm:members:manage_workers`) | Denied (`404`) | Allowed | Allowed | Denied (`403`) | Policy (`canAssignFarmRole`) Unit Tested |
+| Transfer / Assign Owner Role | Denied | Denied | Denied | Denied | Blocked by `canAssignFarmRole` (Unit Tested) |
+| Register / Rotate / Revoke Controller Devices (`farm:devices:manage`) | Denied (`404`) | **Allowed** | Denied (`403`) | Denied (`403`) | Endpoints Implemented & E2E Tested |
+| Owner-Only Financial Reports (`farm:financials:read`) | Denied (`404`) | **Allowed** | Denied (`403`) | Denied (`403`) | Guards Implemented & E2E Tested; report endpoints planned |
+| Manage Farm Operations / Batches / Alerts (`farm:operations:manage`) | Denied (`404`) | Allowed | Allowed | Denied (`403`) | Policy & Guards Implemented; domain endpoints planned |
+| Authorized Environmental Settings (`environment:settings:manage`) | Denied (`404`) | Allowed | Allowed | **Denied (`403`)** | Guards Implemented & E2E Tested; domain endpoints planned |
+| Closed-Loop Environmental Control (`environment:closed_loop:control` + `@RequireTestbed()`) | Denied (`404`) | **Testbed Only** (`403` on prod farms) | **Testbed Only** (`403` on prod farms) | **Denied (`403`)** | Guards Implemented & E2E Tested; physical loop is Hardware Pending |
+| Switch Lights On / Off (`lighting:control`) | Denied (`404`) | Allowed | Allowed | **Allowed (Controller Only)** | Guards Implemented & E2E Tested; physical relay is Hardware Pending |
+
+---
+
+## 3. Implemented Backend Guard Pipeline (`SmartFarms/backend/src/auth/guards/`)
+
+1. **`JwtAuthGuard` (Global `APP_GUARD`)**:
+   - Fail-closed by default; only `@Public()` routes (`GET /health`, `GET /`, login, controller login, refresh) bypass JWT auth.
+   - Verifies `HS256`, `issuer`, `audience`, and `exp`.
+   - Enforces transport binding (`SMARTPHONE` -> `HttpOnly` cookie; `ON_SITE_CONTROLLER` -> `Bearer` + verified `X-Device-Id`/`X-Device-Key`).
+   - Revalidates live PostgreSQL state on every request: `users.status === 'ACTIVE'`, `users.token_version === payload.sv`, active unrevoked `auth_sessions`, active `controller_devices`, and active `farm_memberships`.
+   - Enforces `must_change_password`: blocks all protected routes (`403`) except `@AllowPasswordChangeRequired()` (`/auth/me`, `/auth/password`, `/auth/logout`, `/auth/logout-all`).
+2. **`CsrfGuard`**:
+   - Protects cookie-authenticated state-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) via double-submit cookie verification (`sf_csrf_token` cookie vs `X-CSRF-Token` header using `timingSafeEqual`) and `Origin` header validation against `CORS_ORIGIN`.
+   - Bypassed for `Bearer`-authenticated controller requests and safe methods (`GET`, `HEAD`, `OPTIONS`).
+3. **`DeviceAuthGuard`**:
+   - Cryptographically verifies `X-Device-Id` + `X-Device-Key` against SHA-256 `controller_devices.secret_hash` and confirms `is_active = true`, `revoked_at IS NULL`, and parent `farm.is_active = true`.
+   - Never trusts client-supplied user-agent or spoofable channel headers.
+4. **`FarmScopeGuard`**:
+   - Validates `:farmId` UUID, verifies active farm and active membership (plus controller-bound `farmId` match on controller sessions).
+   - Returns **`404 Not Found`** for unauthorized cross-farm access (preventing farm ID enumeration).
+5. **`RbacGuard`**:
+   - Enforces `@PlatformAdminOnly()`, `@AllowedChannels()`, `@Roles()`, `@RequirePermissions()`, and `@RequireTestbed()`.
+
+---
+
+## 4. Remaining / Deferred Items
+
+- Frontend authentication screens and role-based UI views (**Pending Figma V5 review**).
+- Domain endpoints utilizing these guards for platform account management, farm membership CRUD, batches, alerts, environmental thresholds, lighting actuation, and financials (**Pending domain confirmation**).
+- Physical on-site controller relay/sensor integration and offline controller authentication (**Hardware Integration Pending**).

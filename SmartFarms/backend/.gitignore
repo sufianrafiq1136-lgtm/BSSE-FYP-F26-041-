@@ -5,3 +5,10 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+cookies.txt
+*.cookies
+*.cookie
+*.log
+*.tmp
+*.pem
+*.key

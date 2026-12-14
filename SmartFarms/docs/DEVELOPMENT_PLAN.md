@@ -1,40 +1,37 @@
 # Development Plan
 
-This document outlines the phased roadmap for **SmartFarms**, separating completed foundation work from planned engineering tasks and specification-blocked business phases.
+This document outlines the phased roadmap for **SmartFarms**, separating completed milestones from planned application features and hardware integration tasks.
 
 ---
 
-## Phase 0 — Backend & Database Foundation (`Completed`)
-- [x] Initialize NestJS 12 TypeScript (CommonJS) backend in `SmartFarms/backend`.
-- [x] Configure PostgreSQL (`SmartFarms_db`) via `@nestjs/typeorm` and `@nestjs/config` with `synchronize: false` and `dropSchema: false`.
-- [x] Configure CORS for `http://localhost:3000` and listen on port `3001`.
-- [x] Implement `GET /health` executing `SELECT 1` against PostgreSQL.
-- [x] Configure `.env.example`, `.gitignore`, `oxlint`, Jest unit tests, and Supertest e2e tests.
-- [x] Independently verify build, lint, unit/e2e tests, and live `/health` + CORS response.
+## Phase 0 — Backend & Database Foundation (`Completed` — Commit `3aa55cb`)
+- [x] Initialize NestJS 12 TypeScript (CommonJS) backend with PostgreSQL (`SmartFarms_db`), CORS, `GET /health`, lint, and Jest tests.
 
-## Phase 1 — Frontend Initialization (`Completed`)
-- [x] Initialize Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS 4, TanStack Query, Axios, Zod, React Hook Form, Lucide React, and Recharts in `SmartFarms/frontend`.
-- [x] Scaffold modular `src/` folder structure (`components/`, `features/`, `hooks/`, `lib/`, `providers/`, `services/`, `types/`, `utils/`).
-- [x] Implement Axios API client (`src/lib/api.ts`), Zod health check service (`src/services/health.ts`), and temporary development connection status page (`src/app/page.tsx`).
-- [x] Independently verify `npm run lint` and `npm run build`.
-- [x] Verify interactive browser integration at `http://localhost:3000` against `http://localhost:3001/health` across connected, failure, and recovery states.
+## Phase 1 — Frontend Initialization (`Completed` — Commits `3aa55cb`, `0aa4aa9`)
+- [x] Initialize Next.js 16, React 19, Tailwind CSS 4, TanStack Query, Axios, Zod, and development `/health` status page; verified in browser across connected, failure, and recovery states.
 
-## Phase 2 — Centralized Documentation & Foundation Checkpoint (`Completed`)
-- [x] Create root `SmartFarms/AGENTS.md`, `SmartFarms/README.md`, `SmartFarms/CHANGELOG.md`, and `SmartFarms/docs/*.md`.
-- [x] Require future coding agents to consult and synchronize documentation with code changes.
-- [x] Create clean foundation commit (`3aa55cb`) on `main` and publish to `origin/main`.
+## Phase 2 — Centralized Documentation System (`Completed` — Commit `3aa55cb`)
+- [x] Create root `AGENTS.md`, `README.md`, `CHANGELOG.md`, and centralized `docs/*.md`.
 
-## Phase 3 — Core Engineering Infrastructure (`Completed` — Frontend Test Runner `Planned`)
-- [x] Configure TypeORM CLI `DataSource` and migration workflow (`migration:create`, `migration:generate`, `migration:run`, `migration:show`, `migration:revert`) in `SmartFarms/backend`.
-- [x] Implement global `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`, `transform`) and standardized `AllExceptionsFilter` preserving `GET /health`.
-- [x] Verify live browser connectivity (connected, failure, recovery) between `http://localhost:3000` and restarted `http://localhost:3001/health`.
-- [ ] Configure frontend automated testing tooling (unit/component and/or e2e) once selected.
+## Phase 3 — Core Engineering Infrastructure (`Completed` — Commit `0aa4aa9`)
+- [x] Configure TypeORM CLI `DataSource`, migration scripts, global `ValidationPipe`, and standardized `AllExceptionsFilter`.
 
-## Phase 4 — Requirements, Schema, RBAC & Design Confirmation (`Pending Confirmation`)
-- [ ] Confirm official functional requirements in [REQUIREMENTS.md](./REQUIREMENTS.md).
-- [ ] Confirm PostgreSQL ERD / entity definitions in [DATABASE.md](./DATABASE.md).
-- [ ] Confirm authentication and role permission matrix in [RBAC.md](./RBAC.md).
-- [ ] Confirm Figma V5 links, tokens, layouts, and screen inventory in [FIGMA.md](./FIGMA.md).
+## Phase 4 — Backend Authentication, Device Auth & RBAC (`Completed`)
+- [x] Create entities and reviewed migrations for `users`, `farms`, `farm_memberships`, `controller_devices`, and `auth_sessions`; apply to `SmartFarms_db`.
+- [x] Implement async `scrypt` (`N=32768`) password hashing, 15m JWT (`HS256`, `iss`/`aud`/`exp`), atomic row-locked rotating 7d/12h refresh tokens with reuse detection, HttpOnly cookie + hardened CSRF protection, cryptographic controller auth, `/api/v1` global prefix (preserving root `GET /health`), production config validation, auth rate limiting, and idempotent `bootstrap:admin` CLI.
+- [x] Implement backend RBAC guards (`JwtAuthGuard`, `CsrfGuard`, `DeviceAuthGuard`, `FarmScopeGuard` with `404` cross-farm isolation, `RbacGuard` with `@RequireTestbed()`).
+- [x] Verify with unit tests (31 tests), real-PostgreSQL e2e security suite against `SmartFarms_test_db` (24 tests), and live HTTP checks.
+- [ ] Run `npm run bootstrap:admin` on local `SmartFarms_db` with user-supplied credentials and verify live login -> mandatory password change -> re-login -> logout flow.
 
-## Phase 5+ — Business Feature Modules (`Pending Confirmation`)
-- Feature breakdown, milestones, and sprint sequencing will be populated here only after Phase 4 specifications are confirmed by the project owner.
+## Phase 5 — Frontend Authentication & Figma V5 UI (`Integration Plan Ready — Pending Figma V5 Review`)
+- [x] Inspect `SmartFarms/frontend` and document frontend auth integration plan (`HttpOnly` cookies, CSRF, single-flight refresh, `AuthProvider`, protected routes, role nav) in [ARCHITECTURE.md](./ARCHITECTURE.md).
+- [ ] Review approved Figma V5 designs and record tokens/screens in [FIGMA.md](./FIGMA.md).
+- [ ] Implement frontend login, mandatory password change, session restoration, single-flight refresh, CSRF header propagation, logout, and role-aware navigation (no `localStorage` tokens).
+- [ ] Configure automated frontend test runner.
+
+## Phase 6 — Domain Business Modules (`Pending Confirmation`)
+- [ ] Implement platform admin account/farm management endpoints, farm membership management endpoints, batches, alerts, environmental settings, lighting control APIs, and owner-only financial reports per confirmed specifications.
+
+## Separate Hardware Integration Track (`Hardware Integration Pending`)
+- [ ] Physical on-site controller firmware/relay integration for lighting actuation and experimental bench testbed closed-loop environmental control.
+- [ ] Offline controller authentication and local edge credential synchronization.

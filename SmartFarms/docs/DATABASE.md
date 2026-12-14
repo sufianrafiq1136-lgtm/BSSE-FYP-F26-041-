@@ -1,8 +1,8 @@
 # Database Documentation
 
-This document records the verified PostgreSQL and TypeORM configuration for **SmartFarms** and tracks schema/migration progress.
+This document records the verified PostgreSQL and TypeORM configuration, implemented entities, and applied migrations for **SmartFarms**.
 
-> **Security Rule**: Never place database passwords, connection strings with credentials, or `.env` values in this document.
+> **Security Rule**: Never place database passwords, JWT secrets, device keys, or `.env` values in this document.
 
 ---
 
@@ -10,8 +10,9 @@ This document records the verified PostgreSQL and TypeORM configuration for **Sm
 
 | Property | Value / Setting | Source |
 | --- | --- | --- |
-| Database Engine | PostgreSQL | `SmartFarms/backend/src/database/database.config.ts` |
-| Database Name | `SmartFarms_db` | `SmartFarms/backend/.env.example` |
+| Database Engine | PostgreSQL `19.0` | Local verification |
+| Development Database | `SmartFarms_db` | `SmartFarms/backend/.env.example` |
+| Separate Test Database | `SmartFarms_test_db` (`TEST_DB_NAME`) | `SmartFarms/backend/test/auth-rbac.e2e-spec.ts` |
 | ORM | TypeORM `^1.1.4` (`@nestjs/typeorm` `^12.0.3`) | `SmartFarms/backend/package.json` |
 | Driver | `pg` `^8.23.1` | `SmartFarms/backend/package.json` |
 | Shared Config Factory | `createBasePostgresOptions`, `createTypeOrmModuleOptions`, `createDataSourceOptions` | `SmartFarms/backend/src/database/database.config.ts` |
@@ -24,47 +25,47 @@ This document records the verified PostgreSQL and TypeORM configuration for **Sm
 
 ### Required Environment Variables (Names Only)
 Configured in local `SmartFarms/backend/.env` (Git-ignored) and documented as non-secret placeholders in `SmartFarms/backend/.env.example`:
-- `DB_HOST` (default template: `localhost`)
-- `DB_PORT` (default template: `5432`; validated as an integer `1–65535`)
-- `DB_USERNAME`
-- `DB_PASSWORD`
-- `DB_NAME` (`SmartFarms_db`)
-
-### Connectivity Verification
-- **Status**: Completed & Verified (`2026-12-14`)
-- Verified via live `GET /health` against PostgreSQL `SmartFarms_db` (HTTP `200`, `{"status":"ok","database":"up"}`) and via `npm run migration:show` (exit code `0`).
+- Database: `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`, `TEST_DB_NAME`
+- Auth & HTTP: `PORT`, `CORS_ORIGIN`, `JWT_ACCESS_SECRET` (>= 32 bytes), `JWT_ISSUER`, `JWT_AUDIENCE`, `COOKIE_SECURE`, `COOKIE_SAME_SITE`
+- Development Admin Bootstrap (`npm run bootstrap:admin`): `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_FULL_NAME`, `BOOTSTRAP_ADMIN_PASSWORD`
 
 ---
 
-## 2. Migrations Setup
+## 2. Migrations Setup & Applied Status
 
-- **Status**: **Completed & Verified** (`2026-12-14`)
-- Because `synchronize: false` and `dropSchema: false` are enforced, all table creation and schema changes must be managed through explicit TypeORM migrations.
-- **Files & Paths**:
-  - Shared config: `SmartFarms/backend/src/database/database.config.ts`
-  - CLI `DataSource`: `SmartFarms/backend/src/database/data-source.ts`
-  - Migrations directory: `SmartFarms/backend/src/database/migrations/`
-  - Runtime-aware globs: uses `*.entity.ts` / `*.ts` under `ts-node` and `*.entity.js` / `*.js` from compiled `dist/` (avoiding `.d.ts` declaration files).
-- **Available Scripts (`SmartFarms/backend`)**:
+- **Status**: **Completed & Applied to Local `SmartFarms_db`** (`2026-12-14`)
+- **Commands (`SmartFarms/backend`)**:
   - `npm run typeorm` — Direct `typeorm-ts-node-commonjs` CLI entrypoint
   - `npm run migration:create -- src/database/migrations/<MigrationName>` — Create an empty migration file
-  - `npm run migration:generate -- src/database/migrations/<MigrationName>` — Generate a migration from entity changes
+  - `npm run migration:generate -- src/database/migrations/<MigrationName>` — Generate a migration from entity diff
   - `npm run migration:run` — Execute pending migrations
   - `npm run migration:show` — Check applied and pending migration status
   - `npm run migration:revert` — Roll back the last executed migration
-- **Current Migration Count**: `0` (no business entities or schema migrations created yet).
+  - `npm run bootstrap:admin` — Idempotently create initial Super Admin from `BOOTSTRAP_ADMIN_*` env vars (`must_change_password = true`)
+
+### Applied Migrations (`npm run migration:show` Verified)
+1. `[X] 1 CreateUsersTable1765740001000` — `platform_role_enum`, `user_status_enum`, `users`, `IDX_users_status`
+2. `[X] 2 CreateFarmsAndMembershipsTables1765740002000` — `farm_role_enum`, `farms`, `IDX_farms_is_active`, `farm_memberships`, `UQ_farm_memberships_user_farm`, membership indexes
+3. `[X] 3 CreateControllerDevicesTable1765740003000` — `controller_device_type_enum`, `controller_devices`, `UQ_controller_devices_identifier`, `IDX_controller_devices_farm_active`
+4. `[X] 4 CreateAuthSessionsTable1765740004000` — `auth_channel_enum`, `auth_sessions`, `UQ_auth_sessions_refresh_token_hash`, user/family/expiry/device indexes
 
 ---
 
-## 3. Entities & Schema Design
+## 3. Implemented Entities (`SmartFarms/backend/src/database/entities/`)
 
-> **Status: Pending Confirmation**
->
-> No TypeORM entities or database tables have been implemented in `SmartFarms/backend` yet. Do not invent tables, columns, or relationships until the project owner confirms the ERD / domain schema.
+1. **`users`** (`user.entity.ts`)
+   - `id` (`uuid` PK, `gen_random_uuid()`), `email` (`varchar(255)`, unique, nullable), `username` (`varchar(100)`, unique, not null), `full_name` (`varchar(150)`), `password_hash` (`text`, `select: false`), `platform_role` (`SUPER_ADMIN` | `NONE`), `status` (`ACTIVE` | `SUSPENDED` | `DEACTIVATED`), `token_version` (`integer`, default `1`), `must_change_password` (`boolean`, default `false`), `created_at`, `updated_at` (`timestamptz`).
+2. **`farms`** (`farm.entity.ts`)
+   - `id` (`uuid` PK), `name` (`varchar(150)`), `code` (`varchar(64)`, unique), `is_experimental_testbed` (`boolean`, default `false`), `is_active` (`boolean`, default `true`), `created_at`, `updated_at` (`timestamptz`).
+3. **`farm_memberships`** (`farm-membership.entity.ts`)
+   - `id` (`uuid` PK), `user_id` (`uuid` FK -> `users.id` CASCADE), `farm_id` (`uuid` FK -> `farms.id` CASCADE), `role` (`FARM_OWNER` | `FARM_MANAGER` | `FARM_WORKER`), `is_active` (`boolean`, default `true`), `assigned_by_user_id` (`uuid` FK -> `users.id` SET NULL), `created_at`, `updated_at` (`timestamptz`), unique `(user_id, farm_id)`.
+4. **`controller_devices`** (`controller-device.entity.ts`)
+   - `id` (`uuid` PK), `farm_id` (`uuid` FK -> `farms.id` CASCADE), `device_identifier` (`varchar(128)`, unique), `name` (`varchar(150)`), `device_type` (`ON_SITE_CONTROLLER` | `BENCH_TESTBED_CONTROLLER`), `secret_hash` (`varchar(128)`, `select: false`, SHA-256 hex only), `is_active` (`boolean`, default `true`), `revoked_at`, `last_seen_at`, `created_by_user_id` (`uuid` FK -> `users.id` SET NULL), `created_at`, `updated_at` (`timestamptz`).
+5. **`auth_sessions`** (`auth-session.entity.ts`)
+   - `id` (`uuid` PK), `user_id` (`uuid` FK -> `users.id` CASCADE), `device_id` (`uuid` FK -> `controller_devices.id` SET NULL), `farm_id` (`uuid` FK -> `farms.id` SET NULL), `family_id` (`uuid`), `refresh_token_hash` (`varchar(128)`, unique, `select: false`, SHA-256 hex only), `channel` (`SMARTPHONE` | `ON_SITE_CONTROLLER`), `expires_at`, `revoked_at`, `replaced_by_session_id`, `last_used_at`, `created_at`, `updated_at` (`timestamptz`).
 
-### Planned Documentation Sections (To Be Completed Upon Approval)
-- Entity catalog (table names, primary keys, timestamps, soft-delete policy)
-- Foreign keys and relational constraints
-- Indexes and uniqueness rules
-- Enum types and validation constraints
-- Seed data strategy (initial admin/reference records — without hardcoded production passwords)
+---
+
+## 4. Pending Business Domain Entities (`Pending Confirmation`)
+
+- All non-auth business domain tables (beyond the 5 auth/farm-isolation entities above) remain **Pending Confirmation**.

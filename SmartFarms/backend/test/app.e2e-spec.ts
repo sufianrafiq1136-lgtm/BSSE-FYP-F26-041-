@@ -1,9 +1,10 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { AppModule } from './../src/app.module';
 import { DataSource } from 'typeorm';
+import { AppModule } from './../src/app.module';
+import { configureHttpApp } from './../src/common/app.config';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
@@ -12,9 +13,18 @@ describe('AppController (e2e)', () => {
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).overrideProvider(DataSource).useValue({ query }).compile();
+    })
+      .overrideProvider(DataSource)
+      .useValue({
+        query,
+        options: { type: 'postgres' },
+        entityMetadatas: [],
+        getRepository: jest.fn(() => ({})),
+      })
+      .compile();
 
     app = moduleFixture.createNestApplication();
+    configureHttpApp(app);
     await app.init();
   });
 

@@ -4,6 +4,7 @@ import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AuthModule } from './auth/auth.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { createGlobalValidationPipe } from './common/pipes/validation.pipe';
 import { createTypeOrmModuleOptions } from './database/database.config';
@@ -15,6 +16,7 @@ import { createTypeOrmModuleOptions } from './database/database.config';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => createTypeOrmModuleOptions(config),
     }),
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [

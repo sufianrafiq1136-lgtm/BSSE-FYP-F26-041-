@@ -1,0 +1,939 @@
+import {
+  Controller,
+  Get,
+  INestApplication,
+  Logger,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { Test, TestingModule } from '@nestjs/testing';
+import { config as loadEnv } from 'dotenv';
+import { resolve } from 'node:path';
+import request from 'supertest';
+import { App } from 'supertest/types';
+import { DataSource } from 'typeorm';
+import { AppModule } from './../src/app.module';
+import { AuthModule } from './../src/auth/auth.module';
+import {
+  ACCESS_TOKEN_COOKIE,
+  CSRF_HEADER,
+  CSRF_TOKEN_COOKIE,
+  DEVICE_ID_HEADER,
+  DEVICE_KEY_HEADER,
+  REFRESH_TOKEN_COOKIE,
+} from './../src/auth/auth.constants';
+import { PasswordHasherService } from './../src/auth/crypto/password-hasher.service';
+import {
+  PlatformAdminOnly,
+  RequirePermissions,
+  RequireTestbed,
+} from './../src/auth/decorators/auth.decorators';
+import { CsrfGuard } from './../src/auth/guards/csrf.guard';
+import { FarmScopeGuard } from './../src/auth/guards/farm-scope.guard';
+import { RbacGuard } from './../src/auth/guards/rbac.guard';
+import { Permission } from './../src/auth/rbac/permissions';
+import { configureHttpApp } from './../src/common/app.config';
+import { createDataSourceOptions } from './../src/database/database.config';
+import {
+  ControllerDeviceType,
+  FarmEntity,
+  FarmMembershipEntity,
+  FarmRole,
+  PlatformRole,
+  UserEntity,
+  UserStatus,
+} from './../src/database/entities';
+
+loadEnv({ path: resolve(process.cwd(), '.env'), quiet: true });
+
+@Controller('__rbac-probe')
+class TestRbacProbeController {
+  @PlatformAdminOnly()
+  @UseGuards(RbacGuard)
+  @Get('platform')
+  platformEndpoint() {
+    return { scope: 'platform' };
+  }
+
+  @UseGuards(CsrfGuard, FarmScopeGuard, RbacGuard)
+  @RequirePermissions(Permission.LIGHTING_CONTROL)
+  @Post('farms/:farmId/lighting')
+  toggleLighting() {
+    return { lighting: 'toggled' };
+  }
+
+  @UseGuards(CsrfGuard, FarmScopeGuard, RbacGuard)
+  @RequirePermissions(Permission.ENVIRONMENT_SETTINGS_MANAGE)
+  @Post('farms/:farmId/environment-settings')
+  updateEnvironmentSettings() {
+    return { settings: 'updated' };
+  }
+
+  @UseGuards(CsrfGuard, FarmScopeGuard, RbacGuard)
+  @RequirePermissions(Permission.ENVIRONMENT_CLOSED_LOOP_CONTROL)
+  @RequireTestbed()
+  @Post('farms/:farmId/closed-loop')
+  triggerClosedLoop() {
+    return { closedLoop: 'active' };
+  }
+
+  @UseGuards(FarmScopeGuard, RbacGuard)
+  @RequirePermissions(Permission.FARM_FINANCIALS_READ)
+  @Get('farms/:farmId/financials')
+  getFinancials() {
+    return { report: 'owner-only' };
+  }
+}
+
+interface ParsedCookies {
+  header: string;
+  map: Record<string, string>;
+  rawSetCookie: string[];
+}
+
+function parseSetCookies(res: request.Response): ParsedCookies {
+  const raw = res.headers['set-cookie'];
+  const rawSetCookie = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'string'
+      ? [raw]
+      : [];
+  const map: Record<string, string> = {};
+  for (const cookie of rawSetCookie) {
+    const firstPart = cookie.split(';')[0];
+    const eqIndex = firstPart.indexOf('=');
+    if (eqIndex > 0) {
+      map[firstPart.slice(0, eqIndex).trim()] = firstPart
+        .slice(eqIndex + 1)
+        .trim();
+    }
+  }
+  const header = Object.entries(map)
+    .map(([k, v]) => `${k}=${v}`)
+    .join('; ');
+  return { header, map, rawSetCookie };
+}
+
+describe('Authentication, Controller Auth & RBAC (e2e against SmartFarms_test_db)', () => {
+  let app: INestApplication<App>;
+  let dataSource: DataSource;
+  let jwtService: JwtService;
+  let configService: ConfigService;
+  const fastHasher = new PasswordHasherService({ N: 1024 });
+
+  let farmA: FarmEntity;
+  let farmB: FarmEntity;
+  let testbedFarm: FarmEntity;
+
+  let superAdminUser: UserEntity;
+  let ownerAUser: UserEntity;
+  let managerAUser: UserEntity;
+  let workerAUser: UserEntity;
+  let ownerBUser: UserEntity;
+  let suspendedUser: UserEntity;
+  let tempPasswordUser: UserEntity;
+
+  const devDbName = process.env.DB_NAME ?? 'SmartFarms_db';
+  const testDbName = process.env.TEST_DB_NAME ?? 'SmartFarms_test_db';
+
+  beforeAll(async () => {
+    if (testDbName === devDbName) {
+      throw new Error(
+        'Refusing to execute integration tests against the development database.',
+      );
+    }
+
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+    const migrationDataSource = new DataSource(
+      createDataSourceOptions({
+        ...process.env,
+        DB_NAME: testDbName,
+      }),
+    );
+    await migrationDataSource.initialize();
+    await migrationDataSource.runMigrations();
+    await migrationDataSource.destroy();
+
+    const originalDbName = process.env.DB_NAME;
+    const originalThrottleLimit = process.env.AUTH_THROTTLE_LIMIT;
+    process.env.DB_NAME = testDbName;
+    process.env.AUTH_THROTTLE_LIMIT = '100';
+
+    try {
+      const moduleFixture: TestingModule = await Test.createTestingModule({
+        imports: [AppModule, AuthModule],
+        controllers: [TestRbacProbeController],
+      })
+        .overrideProvider(PasswordHasherService)
+        .useValue(fastHasher)
+        .compile();
+
+      app = moduleFixture.createNestApplication();
+      configureHttpApp(app);
+      await app.init();
+
+      dataSource = app.get(DataSource);
+      if (dataSource.options.database !== testDbName) {
+        throw new Error(
+          `Expected test DataSource to target "${testDbName}", got "${String(dataSource.options.database)}"`,
+        );
+      }
+      jwtService = app.get(JwtService);
+      configService = app.get(ConfigService);
+    } finally {
+      if (originalDbName !== undefined) {
+        process.env.DB_NAME = originalDbName;
+      }
+      if (originalThrottleLimit !== undefined) {
+        process.env.AUTH_THROTTLE_LIMIT = originalThrottleLimit;
+      } else {
+        delete process.env.AUTH_THROTTLE_LIMIT;
+      }
+    }
+  });
+
+  beforeEach(async () => {
+    await dataSource.query(
+      'TRUNCATE TABLE "auth_sessions", "controller_devices", "farm_memberships", "farms", "users" CASCADE',
+    );
+
+    const userRepo = dataSource.getRepository(UserEntity);
+    const farmRepo = dataSource.getRepository(FarmEntity);
+    const membershipRepo = dataSource.getRepository(FarmMembershipEntity);
+
+    const passwordHash = await fastHasher.hash('ValidPassword123!');
+
+    farmA = await farmRepo.save(
+      farmRepo.create({
+        name: 'Alpha Production Farm',
+        code: 'FARM-ALPHA',
+        isExperimentalTestbed: false,
+        isActive: true,
+      }),
+    );
+
+    farmB = await farmRepo.save(
+      farmRepo.create({
+        name: 'Beta Production Farm',
+        code: 'FARM-BETA',
+        isExperimentalTestbed: false,
+        isActive: true,
+      }),
+    );
+
+    testbedFarm = await farmRepo.save(
+      farmRepo.create({
+        name: 'Experimental Bench Testbed',
+        code: 'FARM-TESTBED',
+        isExperimentalTestbed: true,
+        isActive: true,
+      }),
+    );
+
+    superAdminUser = await userRepo.save(
+      userRepo.create({
+        email: 'admin@smartfarms.test',
+        username: 'superadmin',
+        fullName: 'Platform Super Admin',
+        passwordHash,
+        platformRole: PlatformRole.SUPER_ADMIN,
+        status: UserStatus.ACTIVE,
+        mustChangePassword: false,
+      }),
+    );
+
+    ownerAUser = await userRepo.save(
+      userRepo.create({
+        email: 'owner.a@smartfarms.test',
+        username: 'owner_a',
+        fullName: 'Farm A Owner',
+        passwordHash,
+        platformRole: PlatformRole.NONE,
+        status: UserStatus.ACTIVE,
+        mustChangePassword: false,
+      }),
+    );
+
+    managerAUser = await userRepo.save(
+      userRepo.create({
+        email: 'manager.a@smartfarms.test',
+        username: 'manager_a',
+        fullName: 'Farm A Manager',
+        passwordHash,
+        platformRole: PlatformRole.NONE,
+        status: UserStatus.ACTIVE,
+        mustChangePassword: false,
+      }),
+    );
+
+    workerAUser = await userRepo.save(
+      userRepo.create({
+        email: null,
+        username: 'worker_a',
+        fullName: 'Farm A Worker',
+        passwordHash,
+        platformRole: PlatformRole.NONE,
+        status: UserStatus.ACTIVE,
+        mustChangePassword: false,
+      }),
+    );
+
+    ownerBUser = await userRepo.save(
+      userRepo.create({
+        email: 'owner.b@smartfarms.test',
+        username: 'owner_b',
+        fullName: 'Farm B Owner',
+        passwordHash,
+        platformRole: PlatformRole.NONE,
+        status: UserStatus.ACTIVE,
+        mustChangePassword: false,
+      }),
+    );
+
+    suspendedUser = await userRepo.save(
+      userRepo.create({
+        email: 'suspended@smartfarms.test',
+        username: 'suspended_owner',
+        fullName: 'Suspended Owner',
+        passwordHash,
+        platformRole: PlatformRole.NONE,
+        status: UserStatus.SUSPENDED,
+        mustChangePassword: false,
+      }),
+    );
+
+    tempPasswordUser = await userRepo.save(
+      userRepo.create({
+        email: 'temp@smartfarms.test',
+        username: 'temp_owner',
+        fullName: 'Temporary Credential Owner',
+        passwordHash,
+        platformRole: PlatformRole.NONE,
+        status: UserStatus.ACTIVE,
+        mustChangePassword: true,
+      }),
+    );
+
+    await membershipRepo.save([
+      membershipRepo.create({
+        userId: ownerAUser.id,
+        farmId: farmA.id,
+        role: FarmRole.FARM_OWNER,
+        isActive: true,
+      }),
+      membershipRepo.create({
+        userId: ownerAUser.id,
+        farmId: testbedFarm.id,
+        role: FarmRole.FARM_OWNER,
+        isActive: true,
+      }),
+      membershipRepo.create({
+        userId: managerAUser.id,
+        farmId: farmA.id,
+        role: FarmRole.FARM_MANAGER,
+        isActive: true,
+      }),
+      membershipRepo.create({
+        userId: workerAUser.id,
+        farmId: farmA.id,
+        role: FarmRole.FARM_WORKER,
+        isActive: true,
+      }),
+      membershipRepo.create({
+        userId: ownerBUser.id,
+        farmId: farmB.id,
+        role: FarmRole.FARM_OWNER,
+        isActive: true,
+      }),
+      membershipRepo.create({
+        userId: suspendedUser.id,
+        farmId: farmA.id,
+        role: FarmRole.FARM_OWNER,
+        isActive: true,
+      }),
+      membershipRepo.create({
+        userId: tempPasswordUser.id,
+        farmId: farmA.id,
+        role: FarmRole.FARM_OWNER,
+        isActive: true,
+      }),
+    ]);
+  });
+
+  afterAll(async () => {
+    if (app) {
+      await app.close();
+    }
+    jest.restoreAllMocks();
+  });
+
+  async function loginBrowser(identifier: string, password = 'ValidPassword123!') {
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ identifier, password });
+    return { res, cookies: parseSetCookies(res) };
+  }
+
+  async function provisionDeviceAsOwnerA(
+    farmId: string,
+    deviceType = ControllerDeviceType.ON_SITE_CONTROLLER,
+    name = 'Main Shed Controller',
+  ) {
+    const { cookies } = await loginBrowser(ownerAUser.username);
+    const res = await request(app.getHttpServer())
+      .post(`/api/v1/farms/${farmId}/devices`)
+      .set('Cookie', cookies.header)
+      .set('Origin', 'http://localhost:3000')
+      .set(CSRF_HEADER, cookies.map[CSRF_TOKEN_COOKIE])
+      .send({ name, deviceType })
+      .expect(201);
+    return res.body as {
+      id: string;
+      deviceIdentifier: string;
+      deviceKey: string;
+      secretHash?: string;
+    };
+  }
+
+  it('preserves public GET /health at root path with live database verification', async () => {
+    await request(app.getHttpServer())
+      .get('/health')
+      .expect(200, { status: 'ok', database: 'up' });
+  });
+
+  it('authenticates smartphone users with HttpOnly cookies, CSRF cookie, and no token or hash leakage', async () => {
+    const { res, cookies } = await loginBrowser(ownerAUser.email!);
+    expect(res.status).toBe(200);
+    expect(res.body.accessToken).toBeUndefined();
+    expect(res.body.refreshToken).toBeUndefined();
+    expect(res.body.user.passwordHash).toBeUndefined();
+    expect(cookies.map[ACCESS_TOKEN_COOKIE]).toBeDefined();
+    expect(cookies.map[REFRESH_TOKEN_COOKIE]).toBeDefined();
+    expect(cookies.map[CSRF_TOKEN_COOKIE]).toBeDefined();
+
+    const accessCookieHeader = cookies.rawSetCookie.find((c) =>
+      c.startsWith(`${ACCESS_TOKEN_COOKIE}=`),
+    );
+    const refreshCookieHeader = cookies.rawSetCookie.find((c) =>
+      c.startsWith(`${REFRESH_TOKEN_COOKIE}=`),
+    );
+    expect(accessCookieHeader).toContain('HttpOnly');
+    expect(refreshCookieHeader).toContain('HttpOnly');
+
+    const meRes = await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', cookies.header)
+      .expect(200);
+    expect(meRes.body.username).toBe('owner_a');
+    expect(meRes.body.channel).toBe('SMARTPHONE');
+    expect(meRes.body.passwordHash).toBeUndefined();
+  });
+
+  it('rejects unsuccessful login credentials and suspended accounts', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ identifier: ownerAUser.username, password: 'WrongPassword123!' })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ identifier: 'unknown_user', password: 'ValidPassword123!' })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({
+        identifier: suspendedUser.username,
+        password: 'ValidPassword123!',
+      })
+      .expect(403);
+  });
+
+  it('rejects Farm Worker login on the smartphone channel', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ identifier: workerAUser.username, password: 'ValidPassword123!' })
+      .expect(403);
+
+    expect(res.body.message).toContain('on-site controller');
+  });
+
+  it('enforces CSRF protection on cookie-authenticated state-changing endpoints', async () => {
+    const { cookies } = await loginBrowser(ownerAUser.username);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/logout')
+      .set('Cookie', cookies.header)
+      .set('Origin', 'http://localhost:3000')
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/logout')
+      .set('Cookie', cookies.header)
+      .set('Origin', 'http://localhost:3000')
+      .set(CSRF_HEADER, cookies.map[CSRF_TOKEN_COOKIE])
+      .expect(200);
+  });
+
+  it('enforces password change for temporary credentials and revokes old sessions', async () => {
+    const { cookies } = await loginBrowser(tempPasswordUser.username);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', cookies.header)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/farms/${farmA.id}/devices`)
+      .set('Cookie', cookies.header)
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .patch('/api/v1/auth/password')
+      .set('Cookie', cookies.header)
+      .set('Origin', 'http://localhost:3000')
+      .set(CSRF_HEADER, cookies.map[CSRF_TOKEN_COOKIE])
+      .send({
+        currentPassword: 'ValidPassword123!',
+        newPassword: 'BrandNewStrongPassword123!',
+      })
+      .expect(200);
+
+    // Old session token must be immediately invalidated.
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', cookies.header)
+      .expect(401);
+
+    const relogin = await loginBrowser(
+      tempPasswordUser.username,
+      'BrandNewStrongPassword123!',
+    );
+    expect(relogin.res.status).toBe(200);
+    expect(relogin.res.body.user.mustChangePassword).toBe(false);
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/farms/${farmA.id}/devices`)
+      .set('Cookie', relogin.cookies.header)
+      .expect(200);
+  });
+
+  it('provisions, rotates, and revokes controller devices (owner-only) and enforces cryptographic controller auth', async () => {
+    const managerLogin = await loginBrowser(managerAUser.username);
+    await request(app.getHttpServer())
+      .post(`/api/v1/farms/${farmA.id}/devices`)
+      .set('Cookie', managerLogin.cookies.header)
+      .set('Origin', 'http://localhost:3000')
+      .set(CSRF_HEADER, managerLogin.cookies.map[CSRF_TOKEN_COOKIE])
+      .send({ name: 'Unauthorized Manager Controller' })
+      .expect(403);
+
+    const provisioned = await provisionDeviceAsOwnerA(farmA.id);
+    expect(provisioned.deviceKey).toBeDefined();
+    expect(provisioned.secretHash).toBeUndefined();
+
+    // Listing devices must never expose deviceKey or secretHash.
+    const ownerLogin = await loginBrowser(ownerAUser.username);
+    const listRes = await request(app.getHttpServer())
+      .get(`/api/v1/farms/${farmA.id}/devices`)
+      .set('Cookie', ownerLogin.cookies.header)
+      .expect(200);
+    expect(listRes.body[0].secretHash).toBeUndefined();
+    expect(listRes.body[0].deviceKey).toBeUndefined();
+
+    // Invalid controller key is rejected.
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/controller/login')
+      .set(DEVICE_ID_HEADER, provisioned.deviceIdentifier)
+      .set(DEVICE_KEY_HEADER, 'wrong-device-key')
+      .send({ username: workerAUser.username, password: 'ValidPassword123!' })
+      .expect(401);
+
+    // Valid controller authentication succeeds for Farm Worker.
+    const workerLogin = await request(app.getHttpServer())
+      .post('/api/v1/auth/controller/login')
+      .set(DEVICE_ID_HEADER, provisioned.deviceIdentifier)
+      .set(DEVICE_KEY_HEADER, provisioned.deviceKey)
+      .send({ username: workerAUser.username, password: 'ValidPassword123!' })
+      .expect(200);
+
+    const workerToken = workerLogin.body.accessToken as string;
+    expect(workerToken).toBeDefined();
+    expect(workerLogin.body.refreshToken).toBeDefined();
+
+    // Worker can toggle lights via verified controller, but cannot change critical settings or read financials.
+    await request(app.getHttpServer())
+      .post(`/api/v1/__rbac-probe/farms/${farmA.id}/lighting`)
+      .set('Authorization', `Bearer ${workerToken}`)
+      .set(DEVICE_ID_HEADER, provisioned.deviceIdentifier)
+      .set(DEVICE_KEY_HEADER, provisioned.deviceKey)
+      .expect(201, { lighting: 'toggled' });
+
+    await request(app.getHttpServer())
+      .post(`/api/v1/__rbac-probe/farms/${farmA.id}/environment-settings`)
+      .set('Authorization', `Bearer ${workerToken}`)
+      .set(DEVICE_ID_HEADER, provisioned.deviceIdentifier)
+      .set(DEVICE_KEY_HEADER, provisioned.deviceKey)
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/__rbac-probe/farms/${farmA.id}/financials`)
+      .set('Authorization', `Bearer ${workerToken}`)
+      .set(DEVICE_ID_HEADER, provisioned.deviceIdentifier)
+      .set(DEVICE_KEY_HEADER, provisioned.deviceKey)
+      .expect(403);
+
+    // Bearer token without cryptographic controller headers is rejected.
+    await request(app.getHttpServer())
+      .post(`/api/v1/__rbac-probe/farms/${farmA.id}/lighting`)
+      .set('Authorization', `Bearer ${workerToken}`)
+      .expect(401);
+
+    // Rotating device key immediately invalidates existing controller session & old key.
+    const rotated = await request(app.getHttpServer())
+      .post(`/api/v1/farms/${farmA.id}/devices/${provisioned.id}/rotate-key`)
+      .set('Cookie', ownerLogin.cookies.header)
+      .set('Origin', 'http://localhost:3000')
+      .set(CSRF_HEADER, ownerLogin.cookies.map[CSRF_TOKEN_COOKIE])
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${workerToken}`)
+      .set(DEVICE_ID_HEADER, provisioned.deviceIdentifier)
+      .set(DEVICE_KEY_HEADER, provisioned.deviceKey)
+      .expect(401);
+
+    // Login with rotated key works until device is revoked.
+    const relogin = await request(app.getHttpServer())
+      .post('/api/v1/auth/controller/login')
+      .set(DEVICE_ID_HEADER, provisioned.deviceIdentifier)
+      .set(DEVICE_KEY_HEADER, rotated.body.deviceKey as string)
+      .send({ username: workerAUser.username, password: 'ValidPassword123!' })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/farms/${farmA.id}/devices/${provisioned.id}/revoke`)
+      .set('Cookie', ownerLogin.cookies.header)
+      .set('Origin', 'http://localhost:3000')
+      .set(CSRF_HEADER, ownerLogin.cookies.map[CSRF_TOKEN_COOKIE])
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${relogin.body.accessToken as string}`)
+      .set(DEVICE_ID_HEADER, provisioned.deviceIdentifier)
+      .set(DEVICE_KEY_HEADER, rotated.body.deviceKey as string)
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/controller/login')
+      .set(DEVICE_ID_HEADER, provisioned.deviceIdentifier)
+      .set(DEVICE_KEY_HEADER, rotated.body.deviceKey as string)
+      .send({ username: workerAUser.username, password: 'ValidPassword123!' })
+      .expect(401);
+  });
+
+  it('rejects expired, tampered, wrong-issuer, and wrong-audience JWT tokens', async () => {
+    const secret = configService.getOrThrow<string>('JWT_ACCESS_SECRET');
+    const issuer = configService.get<string>('JWT_ISSUER', 'smartfarms-api');
+    const audience = configService.get<string>(
+      'JWT_AUDIENCE',
+      'smartfarms-clients',
+    );
+
+    const expiredJwt = await jwtService.signAsync(
+      { sub: ownerAUser.id, sid: '00000000-0000-4000-8000-000000000001', sv: 1, ch: 'SMARTPHONE' },
+      { secret, issuer, audience, expiresIn: '-10s' },
+    );
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', `${ACCESS_TOKEN_COOKIE}=${expiredJwt}`)
+      .expect(401);
+
+    const wrongIssuerJwt = await jwtService.signAsync(
+      { sub: ownerAUser.id, sid: '00000000-0000-4000-8000-000000000001', sv: 1, ch: 'SMARTPHONE' },
+      { secret, issuer: 'wrong-issuer', audience, expiresIn: '15m' },
+    );
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', `${ACCESS_TOKEN_COOKIE}=${wrongIssuerJwt}`)
+      .expect(401);
+
+    const wrongAudienceJwt = await jwtService.signAsync(
+      { sub: ownerAUser.id, sid: '00000000-0000-4000-8000-000000000001', sv: 1, ch: 'SMARTPHONE' },
+      { secret, issuer, audience: 'wrong-audience', expiresIn: '15m' },
+    );
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', `${ACCESS_TOKEN_COOKIE}=${wrongAudienceJwt}`)
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', `${ACCESS_TOKEN_COOKIE}=not.a.valid.jwt`)
+      .expect(401);
+  });
+
+  it('rotates refresh tokens and revokes the entire session family on reuse detection', async () => {
+    const initial = await loginBrowser(ownerAUser.username);
+    const oldCookies = initial.cookies;
+
+    const refreshedRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', oldCookies.header)
+      .set('Origin', 'http://localhost:3000')
+      .set(CSRF_HEADER, oldCookies.map[CSRF_TOKEN_COOKIE])
+      .expect(200);
+    const newCookies = parseSetCookies(refreshedRes);
+    expect(newCookies.map[REFRESH_TOKEN_COOKIE]).not.toBe(
+      oldCookies.map[REFRESH_TOKEN_COOKIE],
+    );
+
+    // New rotated session works.
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', newCookies.header)
+      .expect(200);
+
+    // Reusing the already-rotated refresh token triggers reuse detection & revokes the whole family.
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', oldCookies.header)
+      .set('Origin', 'http://localhost:3000')
+      .set(CSRF_HEADER, oldCookies.map[CSRF_TOKEN_COOKIE])
+      .expect(401);
+
+    // Even the newest session in the compromised family is now rejected!
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', newCookies.header)
+      .expect(401);
+  });
+
+  it('revokes sessions on logout, logout-all, and live account suspension', async () => {
+    const sessionOne = await loginBrowser(ownerAUser.username);
+    const sessionTwo = await loginBrowser(ownerAUser.username);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/logout')
+      .set('Cookie', sessionOne.cookies.header)
+      .set('Origin', 'http://localhost:3000')
+      .set(CSRF_HEADER, sessionOne.cookies.map[CSRF_TOKEN_COOKIE])
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', sessionOne.cookies.header)
+      .expect(401);
+
+    // Session two is still active until logout-all.
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', sessionTwo.cookies.header)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/logout-all')
+      .set('Cookie', sessionTwo.cookies.header)
+      .set('Origin', 'http://localhost:3000')
+      .set(CSRF_HEADER, sessionTwo.cookies.map[CSRF_TOKEN_COOKIE])
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', sessionTwo.cookies.header)
+      .expect(401);
+
+    // Live account suspension invalidates an already-issued token immediately.
+    const activeSession = await loginBrowser(managerAUser.username);
+    await dataSource
+      .getRepository(UserEntity)
+      .update({ id: managerAUser.id }, { status: UserStatus.SUSPENDED });
+
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', activeSession.cookies.header)
+      .expect(401);
+  });
+
+  it('enforces cross-farm 404 isolation, role boundaries, Super Admin isolation, and bench testbed restriction', async () => {
+    const adminLogin = await loginBrowser(superAdminUser.username);
+    const ownerALogin = await loginBrowser(ownerAUser.username);
+    const managerALogin = await loginBrowser(managerAUser.username);
+    const ownerBLogin = await loginBrowser(ownerBUser.username);
+
+    // Super Admin can access platform endpoints, but non-admins receive 403.
+    await request(app.getHttpServer())
+      .get('/api/v1/__rbac-probe/platform')
+      .set('Cookie', adminLogin.cookies.header)
+      .expect(200, { scope: 'platform' });
+
+    await request(app.getHttpServer())
+      .get('/api/v1/__rbac-probe/platform')
+      .set('Cookie', ownerALogin.cookies.header)
+      .expect(403);
+
+    // Super Admin has NO unrestricted access to private farm operational/financial routes -> 404.
+    await request(app.getHttpServer())
+      .get(`/api/v1/__rbac-probe/farms/${farmA.id}/financials`)
+      .set('Cookie', adminLogin.cookies.header)
+      .expect(404);
+
+    // Cross-farm access returns 404 (not 403) so farm IDs cannot be enumerated.
+    await request(app.getHttpServer())
+      .get(`/api/v1/__rbac-probe/farms/${farmA.id}/financials`)
+      .set('Cookie', ownerBLogin.cookies.header)
+      .expect(404);
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/farms/${farmA.id}/devices`)
+      .set('Cookie', ownerBLogin.cookies.header)
+      .expect(404);
+
+    // Farm Owner vs Farm Manager permissions on Farm A.
+    await request(app.getHttpServer())
+      .get(`/api/v1/__rbac-probe/farms/${farmA.id}/financials`)
+      .set('Cookie', ownerALogin.cookies.header)
+      .expect(200, { report: 'owner-only' });
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/__rbac-probe/farms/${farmA.id}/financials`)
+      .set('Cookie', managerALogin.cookies.header)
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .post(`/api/v1/__rbac-probe/farms/${farmA.id}/environment-settings`)
+      .set('Cookie', managerALogin.cookies.header)
+      .set('Origin', 'http://localhost:3000')
+      .set(CSRF_HEADER, managerALogin.cookies.map[CSRF_TOKEN_COOKIE])
+      .expect(201, { settings: 'updated' });
+
+    // Closed-loop control is DENIED on standard production Farm A even for Farm Owner.
+    await request(app.getHttpServer())
+      .post(`/api/v1/__rbac-probe/farms/${farmA.id}/closed-loop`)
+      .set('Cookie', ownerALogin.cookies.header)
+      .set('Origin', 'http://localhost:3000')
+      .set(CSRF_HEADER, ownerALogin.cookies.map[CSRF_TOKEN_COOKIE])
+      .expect(403);
+
+    // Registering a BENCH_TESTBED_CONTROLLER on non-testbed Farm A is DENIED.
+    await request(app.getHttpServer())
+      .post(`/api/v1/farms/${farmA.id}/devices`)
+      .set('Cookie', ownerALogin.cookies.header)
+      .set('Origin', 'http://localhost:3000')
+      .set(CSRF_HEADER, ownerALogin.cookies.map[CSRF_TOKEN_COOKIE])
+      .send({
+        name: 'Forbidden Testbed Ctrl',
+        deviceType: ControllerDeviceType.BENCH_TESTBED_CONTROLLER,
+      })
+      .expect(403);
+
+    // Closed-loop control is ALLOWED on the experimental bench testbed farm.
+    const testbedDevice = await provisionDeviceAsOwnerA(
+      testbedFarm.id,
+      ControllerDeviceType.BENCH_TESTBED_CONTROLLER,
+      'Bench Testbed Controller',
+    );
+    const testbedLogin = await request(app.getHttpServer())
+      .post('/api/v1/auth/controller/login')
+      .set(DEVICE_ID_HEADER, testbedDevice.deviceIdentifier)
+      .set(DEVICE_KEY_HEADER, testbedDevice.deviceKey)
+      .send({ username: ownerAUser.username, password: 'ValidPassword123!' })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post(`/api/v1/__rbac-probe/farms/${testbedFarm.id}/closed-loop`)
+      .set('Authorization', `Bearer ${testbedLogin.body.accessToken as string}`)
+      .set(DEVICE_ID_HEADER, testbedDevice.deviceIdentifier)
+      .set(DEVICE_KEY_HEADER, testbedDevice.deviceKey)
+      .expect(201, { closedLoop: 'active' });
+  });
+
+  it('serializes concurrent refresh requests atomically and revokes the family on replay', async () => {
+    const initial = await loginBrowser(ownerAUser.username);
+    const initialCookies = initial.cookies;
+
+    const [first, second] = await Promise.all([
+      request(app.getHttpServer())
+        .post('/api/v1/auth/refresh')
+        .set('Cookie', initialCookies.header)
+        .set('Origin', 'http://localhost:3000')
+        .set(CSRF_HEADER, initialCookies.map[CSRF_TOKEN_COOKIE]),
+      request(app.getHttpServer())
+        .post('/api/v1/auth/refresh')
+        .set('Cookie', initialCookies.header)
+        .set('Origin', 'http://localhost:3000')
+        .set(CSRF_HEADER, initialCookies.map[CSRF_TOKEN_COOKIE]),
+    ]);
+
+    const statuses = [first.status, second.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 401]);
+
+    // Because the concurrent replay triggered family revocation, even the winner's
+    // newly issued session must now be invalidated.
+    const winner = first.status === 200 ? first : second;
+    const winnerCookies = parseSetCookies(winner);
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', winnerCookies.header)
+      .expect(401);
+  });
+
+  it('disables X-Powered-By header on responses', async () => {
+    const res = await request(app.getHttpServer()).get('/health').expect(200);
+    expect(res.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('rate-limits excessive authentication attempts with 429 Too Many Requests', async () => {
+    const prevDb = process.env.DB_NAME;
+    const prevLimit = process.env.AUTH_THROTTLE_LIMIT;
+    process.env.DB_NAME = testDbName;
+    process.env.AUTH_THROTTLE_LIMIT = '2';
+
+    let throttledApp: INestApplication<App> | null = null;
+    try {
+      const moduleFixture: TestingModule = await Test.createTestingModule({
+        imports: [AppModule],
+      })
+        .overrideProvider(PasswordHasherService)
+        .useValue(fastHasher)
+        .compile();
+
+      throttledApp = moduleFixture.createNestApplication();
+      configureHttpApp(throttledApp);
+      await throttledApp.init();
+
+      await request(throttledApp.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ identifier: ownerAUser.username, password: 'WrongPassword1!' })
+        .expect(401);
+
+      await request(throttledApp.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ identifier: ownerAUser.username, password: 'WrongPassword2!' })
+        .expect(401);
+
+      await request(throttledApp.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ identifier: ownerAUser.username, password: 'WrongPassword3!' })
+        .expect(429);
+    } finally {
+      if (throttledApp) {
+        await throttledApp.close();
+      }
+      if (prevDb !== undefined) {
+        process.env.DB_NAME = prevDb;
+      }
+      if (prevLimit !== undefined) {
+        process.env.AUTH_THROTTLE_LIMIT = prevLimit;
+      } else {
+        delete process.env.AUTH_THROTTLE_LIMIT;
+      }
+    }
+  });
+});

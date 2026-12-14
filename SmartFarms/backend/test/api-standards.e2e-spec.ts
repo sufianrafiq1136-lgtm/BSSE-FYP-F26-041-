@@ -14,6 +14,8 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource, QueryFailedError } from 'typeorm';
 import { AppModule } from './../src/app.module';
+import { Public } from './../src/auth/decorators/auth.decorators';
+import { configureHttpApp } from './../src/common/app.config';
 
 class SamplePayloadDto {
   @IsString()
@@ -33,6 +35,7 @@ class SampleQueryDto {
   page: number;
 }
 
+@Public()
 @Controller('__test-standards')
 class TestStandardsController {
   @Post('validate')
@@ -84,10 +87,16 @@ describe('Backend API Standards (e2e)', () => {
       controllers: [TestStandardsController],
     })
       .overrideProvider(DataSource)
-      .useValue({ query })
+      .useValue({
+        query,
+        options: { type: 'postgres' },
+        entityMetadatas: [],
+        getRepository: jest.fn(() => ({})),
+      })
       .compile();
 
     app = moduleFixture.createNestApplication();
+    configureHttpApp(app);
     await app.init();
   });
 
@@ -98,7 +107,7 @@ describe('Backend API Standards (e2e)', () => {
 
   it('accepts valid payloads and transforms types into DTO instances', async () => {
     await request(app.getHttpServer())
-      .post('/__test-standards/validate')
+      .post('/api/v1/__test-standards/validate')
       .send({ name: 'alpha', count: '3' })
       .expect(201)
       .expect({
@@ -111,7 +120,7 @@ describe('Backend API Standards (e2e)', () => {
 
   it('transforms validated query parameters', async () => {
     await request(app.getHttpServer())
-      .get('/__test-standards/query?page=2')
+      .get('/api/v1/__test-standards/query?page=2')
       .expect(200)
       .expect({
         page: 2,
@@ -121,7 +130,7 @@ describe('Backend API Standards (e2e)', () => {
 
   it('rejects non-whitelisted properties with standardized 400 error', async () => {
     const response = await request(app.getHttpServer())
-      .post('/__test-standards/validate')
+      .post('/api/v1/__test-standards/validate')
       .send({ name: 'alpha', count: 2, unexpectedField: 'blocked' })
       .expect(400);
 
@@ -129,7 +138,7 @@ describe('Backend API Standards (e2e)', () => {
       statusCode: 400,
       error: 'Bad Request',
       message: 'Validation failed',
-      path: '/__test-standards/validate',
+      path: '/api/v1/__test-standards/validate',
     });
     expect(response.body.details).toEqual(
       expect.arrayContaining(['property unexpectedField should not exist']),
@@ -139,7 +148,7 @@ describe('Backend API Standards (e2e)', () => {
 
   it('rejects invalid field constraints with validation details', async () => {
     const response = await request(app.getHttpServer())
-      .post('/__test-standards/validate')
+      .post('/api/v1/__test-standards/validate')
       .send({ name: 'a', count: 0 })
       .expect(400);
 
@@ -147,7 +156,7 @@ describe('Backend API Standards (e2e)', () => {
       statusCode: 400,
       error: 'Bad Request',
       message: 'Validation failed',
-      path: '/__test-standards/validate',
+      path: '/api/v1/__test-standards/validate',
     });
     expect(Array.isArray(response.body.details)).toBe(true);
     expect(response.body.details.length).toBeGreaterThanOrEqual(2);
@@ -155,27 +164,27 @@ describe('Backend API Standards (e2e)', () => {
 
   it('returns standardized 404 error for unknown routes', async () => {
     const response = await request(app.getHttpServer())
-      .get('/does-not-exist')
+      .get('/api/v1/does-not-exist')
       .expect(404);
 
     expect(response.body).toMatchObject({
       statusCode: 404,
       error: 'Not Found',
-      path: '/does-not-exist',
+      path: '/api/v1/does-not-exist',
     });
     expect(response.body.stack).toBeUndefined();
   });
 
   it('prevents internal database errors and stack traces from leaking', async () => {
     const response = await request(app.getHttpServer())
-      .get('/__test-standards/db-error')
+      .get('/api/v1/__test-standards/db-error')
       .expect(500);
 
     expect(response.body).toMatchObject({
       statusCode: 500,
       error: 'Internal Server Error',
       message: 'Internal server error',
-      path: '/__test-standards/db-error',
+      path: '/api/v1/__test-standards/db-error',
     });
     expect(JSON.stringify(response.body)).not.toContain(
       'internal_secret_table',
@@ -185,14 +194,14 @@ describe('Backend API Standards (e2e)', () => {
 
   it('prevents unhandled exception details from leaking', async () => {
     const response = await request(app.getHttpServer())
-      .get('/__test-standards/unhandled-error')
+      .get('/api/v1/__test-standards/unhandled-error')
       .expect(500);
 
     expect(response.body).toMatchObject({
       statusCode: 500,
       error: 'Internal Server Error',
       message: 'Internal server error',
-      path: '/__test-standards/unhandled-error',
+      path: '/api/v1/__test-standards/unhandled-error',
     });
     expect(JSON.stringify(response.body)).not.toContain(
       'secret internal crash message',

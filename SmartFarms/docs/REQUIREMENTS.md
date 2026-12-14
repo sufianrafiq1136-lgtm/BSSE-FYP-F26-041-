@@ -1,13 +1,13 @@
 # Requirements
 
-This document tracks verified technical constraints and functional requirements for **SmartFarms**.
+This document tracks verified technical constraints, confirmed authentication/RBAC requirements, and pending business requirements for **SmartFarms**.
 
 ## Status Legend
 
 - **Completed**: Implemented and independently verified.
 - **Planned**: Agreed engineering task, not yet implemented.
 - **Pending Confirmation**: Specification not yet provided or approved by the project owner. Do not invent or assume details.
-- **Unverified**: Implemented or claimed, but not yet independently verified in the target runtime.
+- **Hardware Integration Pending**: Deferred to physical controller / edge hardware integration phase.
 
 ---
 
@@ -17,33 +17,38 @@ This document tracks verified technical constraints and functional requirements 
 | --- | --- | --- |
 | TR-01 | Active application lives inside `SmartFarms/` on branch `main`; preserve Git history and do not modify/delete legacy folders (`Web ssms/`). | Completed |
 | TR-02 | Backend uses NestJS, TypeScript (CommonJS), TypeORM, PostgreSQL (`SmartFarms_db`), and Jest on Windows. | Completed |
-| TR-03 | Backend runs on port `3001` (via `PORT`), enables CORS for `http://localhost:3000`, and exposes `GET /health` with real PostgreSQL connectivity verification. | Completed |
-| TR-04 | TypeORM keeps `synchronize: false` and `dropSchema: false` to protect database integrity. | Completed |
-| TR-05 | Frontend uses Next.js, TypeScript, and Tailwind CSS inside `SmartFarms/frontend`. | Completed |
-| TR-06 | Environment secrets (`.env`, `.env.local`, database passwords, tokens) must never be committed or exposed in documentation/logs. | Completed |
+| TR-03 | Backend runs on port `3001` (via `PORT`), enables CORS (`credentials: true`) for `http://localhost:3000`, uses `/api/v1` for API endpoints, and preserves `GET /health` at root with real PostgreSQL connectivity verification. | Completed |
+| TR-04 | TypeORM keeps `synchronize: false` and `dropSchema: false`; all schema changes use reviewed TypeORM migrations. | Completed |
+| TR-05 | Frontend uses Next.js, TypeScript, and Tailwind CSS inside `SmartFarms/frontend`; never store auth tokens in browser `localStorage`. | Completed (Frontend UI screens pending Figma V5) |
+| TR-06 | Environment secrets (`.env`, `.env.local`, database passwords, JWT secrets, device keys) must never be committed or exposed in documentation/logs/responses. | Completed |
 | TR-07 | All source code, comments, documentation, and user-facing interface text must be in English. | Completed |
 | TR-08 | Centralized Markdown documentation system maintained in `SmartFarms/` and synchronized with code changes. | Completed |
 | TR-09 | UI implementation must follow approved Figma V5 specifications without inventing screens or layouts. | Pending Confirmation (awaiting Figma V5 specs) |
 
 ---
 
-## 2. Functional / Business Requirements
+## 2. Functional & Security Requirements
 
-> **Status: Pending Confirmation**
->
-> Business requirements have not yet been formally specified or approved for the `SmartFarms/` rebuild. Do not assume or copy legacy features without explicit confirmation from the project owner.
+### 2.1 Approved Authentication, RBAC & Access Constraints
 
-### 2.1 Core Business Modules
-- **Pending Confirmation**: List of approved domain modules, priorities, and scope boundaries.
+| ID | Requirement | Status |
+| --- | --- | --- |
+| FR-AUTH-01 | System supports four roles: `Super Admin`, `Farm Owner`, `Farm Manager`, and `Farm Worker`, enforced on the backend. | Completed (Backend) |
+| FR-AUTH-02 | `Super Admin` manages platform accounts/farms and account status without unrestricted access to private farm operational or financial data. | Completed (Guards & isolation verified; platform CRUD endpoints planned) |
+| FR-AUTH-03 | `Farm Owner` and `Farm Manager` access SmartFarms via smartphone (`HttpOnly` cookies + CSRF) and verified on-site controller (Bearer + cryptographic device credentials). | Completed (Backend) |
+| FR-AUTH-04 | `Farm Worker` authenticates with username + password through a verified on-site controller only and is rejected on smartphone sessions. | Completed (Backend) |
+| FR-AUTH-05 | `Farm Worker` can perform explicitly authorized actions (`lighting:control`) and cannot modify environmental thresholds or critical settings. | Completed (Backend RBAC guards verified; physical actuation is Hardware Integration Pending) |
+| FR-AUTH-06 | `Farm Owner` manages owned farms, assigns managers/workers, registers/rotates/revokes controller devices, accesses financial reports, and manages authorized environmental settings. | Completed (Device endpoints + RBAC guards verified; business CRUD endpoints planned) |
+| FR-AUTH-07 | `Farm Manager` manages assigned farm operations/workers/batches/alerts and authorized environmental settings; cannot transfer ownership, assign owner roles, register controller devices, or access owner-only financials. | Completed (RBAC policy & guards verified; operational CRUD endpoints planned) |
+| FR-AUTH-08 | Unauthorized cross-farm resource access returns `404 Not Found`. | Completed |
+| FR-AUTH-09 | Password hashing uses Node.js built-in async `scrypt` with unique random salts; temporary credentials enforce password change before accessing protected endpoints. | Completed |
+| FR-AUTH-10 | 15-minute JWT access tokens (`HS256`, issuer/audience/expiry validated), rotating refresh tokens (7-day smartphone, 12-hour controller) with reuse detection and family revocation, and auth rate limiting. | Completed |
+| FR-AUTH-11 | Idempotent development bootstrap CLI (`npm run bootstrap:admin`) creates the initial Super Admin from environment variables without hardcoded passwords. | Completed |
+| FR-ENV-01 | Real closed-loop environmental control is disabled on production farms and restricted strictly to the experimental bench testbed. | Completed (Backend guards verified; physical testbed integration is Hardware Integration Pending) |
 
-### 2.2 User Roles & Workflows
-- **Pending Confirmation**: Target user personas, authentication flows, and role-specific workflows (see [RBAC.md](./RBAC.md)).
+### 2.2 Separate Hardware Integration Tasks (`Hardware Integration Pending`)
+- Physical controller relay actuation (switching real shed lights on/off) and closed-loop bench testbed telemetry/actuation loop.
+- Offline controller authentication and local edge credential caching.
 
-### 2.3 Reporting, Analytics & Dashboards
-- **Pending Confirmation**: Required KPIs, charts, filters, export formats, and reporting intervals.
-
-### 2.4 Non-Functional Requirements
-- **Pending Confirmation**: Target performance SLAs, audit logging, backup/recovery, accessibility standards, and deployment environment requirements.
-
-### 2.5 Acceptance Criteria
-- **Pending Confirmation**: Module-level acceptance criteria to be added once business requirements are confirmed.
+### 2.3 Pending Business Modules (`Pending Confirmation`)
+- **Pending Confirmation**: Domain business CRUD modules (platform account/farm management endpoints, farm membership assignment endpoints, batches, alerts, telemetry, financial reporting) and Figma V5 frontend screens.

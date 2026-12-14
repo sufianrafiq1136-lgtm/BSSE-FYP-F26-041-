@@ -1,0 +1,26 @@
+export enum PlatformRole {
+  SUPER_ADMIN = 'SUPER_ADMIN',
+  NONE = 'NONE',
+}
+
+export enum UserStatus {
+  ACTIVE = 'ACTIVE',
+  SUSPENDED = 'SUSPENDED',
+  DEACTIVATED = 'DEACTIVATED',
+}
+
+export enum FarmRole {
+  FARM_OWNER = 'FARM_OWNER',
+  FARM_MANAGER = 'FARM_MANAGER',
+  FARM_WORKER = 'FARM_WORKER',
+}
+
+export enum ControllerDeviceType {
+  ON_SITE_CONTROLLER = 'ON_SITE_CONTROLLER',
+  BENCH_TESTBED_CONTROLLER = 'BENCH_TESTBED_CONTROLLER',
+}
+
+export enum AuthChannel {
+  SMARTPHONE = 'SMARTPHONE',
+  ON_SITE_CONTROLLER = 'ON_SITE_CONTROLLER',
+}
