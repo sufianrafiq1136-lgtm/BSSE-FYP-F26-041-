@@ -41,7 +41,7 @@ This document describes the verified architecture of **SmartFarms** and tracks p
   - `migrations/` — Four reviewed and applied migrations (`CreateUsersTable`, `CreateFarmsAndMembershipsTables`, `CreateControllerDevicesTable`, `CreateAuthSessionsTable`).
   - `bootstrap-admin.ts` — Secure, idempotent CLI for creating the initial `Super Admin` from environment variables.
 - **Authentication & Authorization Module (`src/auth/`)**:
-  - `crypto/password-hasher.service.ts` — Built-in async Node.js `scrypt` (`N=32768`, `r=8`, `p=1`, unique random 16-byte salts, `timingSafeEqual`, dummy-hash verification, bounded hash parameter validation).
+  - `crypto/password-hasher.service.ts` — Built-in async Node.js `scrypt` (`N=131072` [$2^{17}$, OWASP minimum], `r=8`, `p=1`, `maxmem=256 MiB`, unique random 16-byte salts, `timingSafeEqual`, dummy-hash verification, bounded hash parameter validation, backward-compatible with earlier `N` hashes).
   - `crypto/token-hash.util.ts` — High-entropy secret generation and SHA-256 constant-time hash comparison.
   - `services/auth.service.ts` — Smartphone cookie login, controller Bearer login, atomic row-locked (`SELECT ... FOR UPDATE`) refresh token rotation + reuse detection/family revocation, logout, logout-all, profile (`/me`), password change, and active-farm membership filtering.
   - `services/device-auth.service.ts` — Cryptographic controller credential verification, provisioning, key rotation, and revocation.
@@ -51,15 +51,20 @@ This document describes the verified architecture of **SmartFarms** and tracks p
 
 ---
 
-## 3. Frontend Architecture (`SmartFarms/frontend`) — Verified Foundation & Planned Auth Integration
+## 3. Frontend Architecture (`SmartFarms/frontend`) — Verified Implementation
 
-- Next.js `16.5.1` (App Router, Turbopack), React `19.3.1`, TypeScript, Tailwind CSS `4.3.3`, TanStack Query `5`, Axios, Zod `4`, React Hook Form, Lucide React, Recharts.
-- Currently renders only the verified development connection status page (`src/app/page.tsx`) checking root `GET /health`.
-- **Planned Frontend Auth Integration (Pending Figma V5 Designs — Not Yet Implemented)**:
-  - **Cookie & CSRF Transport (`src/lib/api.ts`, `src/lib/csrf.ts`)**: Enable `withCredentials: true` on the Axios client; read non-HttpOnly `sf_csrf_token` cookie and send `X-CSRF-Token` on `POST`/`PUT`/`PATCH`/`DELETE`; never store JWTs or refresh tokens in `localStorage` or `sessionStorage`; never embed controller credentials in frontend code.
-  - **Single-Flight Auto-Refresh**: Queue concurrent `401` responses behind one shared in-flight `POST /api/v1/auth/refresh` promise so parallel requests never collide with backend refresh-token reuse detection; clear client state and redirect to `/login` if refresh fails.
-  - **Auth Service & Provider (`src/services/auth.ts`, `src/providers/auth-provider.tsx`)**: Zod-validated wrappers for `/api/v1/auth/*`, session restoration via `GET /api/v1/auth/me` inside `QueryProvider`, and cache clearing (`queryClient.clear()`) on logout/401.
-  - **Protected Routes & Role Navigation**: Enforce unauthenticated redirect to `/login`, mandatory `mustChangePassword` redirect to `/change-password`, role-filtered navigation (`Super Admin`, `Farm Owner`, `Farm Manager`), and dedicated `403`/`404` UX handling (visual layouts strictly deferred until Figma V5 specs are reviewed).
+- Next.js `16.5.1` (App Router, Turbopack, `cacheComponents: true`), React `19.3.1`, TypeScript, Tailwind CSS `4.3.3`, TanStack Query `5`, Axios `1.22`, Zod `4.6.7`, React Hook Form `7.93`, Lucide React, Recharts.
+- **Visual Tokens (`src/app/globals.css`)**: Preserves the verified SmartFarms visual identity (warm espresso `#30291b` sidebar, warm cream `#fffdf7` canvas, golden yolk `#e5ad00` accent, warm border `#efe5c6`, Georgia serif headings + Inter sans body); V5 pixel audit tracked in [FIGMA.md](./FIGMA.md) once Figma login/plugin access is connected.
+- **Auth Transport & CSRF (`src/lib/api.ts`, `src/lib/csrf.ts`, `src/services/auth.ts`)**:
+  - Axios configured with `withCredentials: true` for `HttpOnly` cookie sessions (`sf_access_token`, `sf_refresh_token`). Zero tokens stored in `localStorage` or `sessionStorage`; zero controller credentials in frontend JS.
+  - Reads `sf_csrf_token` cookie (with in-memory fallback) and attaches `X-CSRF-Token` on `POST`/`PUT`/`PATCH`/`DELETE`.
+  - Single-flight + cross-tab refresh coordination via Web Locks API (`navigator.locks('smartfarms-token-refresh')`) + `BroadcastChannel('smartfarms-auth-sync')` (event-only, no tokens transmitted) prevents concurrent refresh collisions across tabs and synchronizes logout across tabs.
+- **Auth State & Route Protection (`src/providers/auth-provider.tsx`, `src/components/auth/require-auth.tsx`)**:
+  - Restores sessions via `GET /api/v1/auth/me`, enforces mandatory password change redirect to `/change-password`, redirects unauthenticated users to `/login` (with `?reason=expired` or `?reason=password-changed`), and redirects unauthorized role access to `/forbidden` (`403`).
+- **Application Shell & Role Dashboards (`src/components/layout/app-shell.tsx`, `src/lib/navigation.ts`, `src/app/dashboard/*`)**:
+  - Responsive desktop sidebar + mobile slide-over drawer, sticky header, profile menu (`Change password`, `Sign out`, `Sign out all devices`), demo notifications popover, and authorized Farm & Shed selector (hidden for `Super Admin`).
+  - Role-specific dashboards: `/dashboard/admin` (`Super Admin`), `/dashboard/owner` (`Farm Owner` with live `GET /api/v1/farms/:farmId/devices`), `/dashboard/manager` (`Farm Manager`), and `/dashboard/worker` (`Farm Worker` — verified on-site controller only, lighting preview only, no critical settings or financials). Demonstration data is explicitly labeled; no fabricated live sensor telemetry is shown.
+  - Supporting routes: `/login`, `/change-password`, `/forbidden` (`403`), `/not-found` (`404`), and `/system-status` (`GET /health` diagnostics).
 
 ---
 
@@ -70,7 +75,7 @@ This document describes the verified architecture of **SmartFarms** and tracks p
 | TypeORM CLI `DataSource` & migrations | Completed | 4 auth/farm-isolation migrations applied to `SmartFarms_db`. |
 | Global request validation & error handling | Completed | `ValidationPipe` and `AllExceptionsFilter` active globally. |
 | Backend Authentication, Device Auth & RBAC | Completed | Implemented and verified with unit + real-DB e2e tests. |
-| Frontend Authentication Screens | Pending Figma V5 | Do not build UI screens until Figma V5 designs are reviewed. |
+| Frontend Authentication, App Shell & Role Dashboards | Completed (V5 Pixel Audit Pending Figma Access) | Implemented in `SmartFarms/frontend`; Figma V5 URL currently gated by Figma login (see [FIGMA.md](./FIGMA.md)). |
 | Physical Controller & Offline Auth | Hardware Integration Pending | Relay actuation, testbed loop, and offline edge auth are separate hardware integration tasks. |
 | OpenAPI / Swagger documentation | Planned | `@nestjs/swagger` candidate as domain endpoints expand. |
 | Frontend automated test runner | Planned | Unit/component and browser e2e test tooling not yet selected. |

@@ -16,17 +16,19 @@ This document outlines the phased roadmap for **SmartFarms**, separating complet
 ## Phase 3 — Core Engineering Infrastructure (`Completed` — Commit `0aa4aa9`)
 - [x] Configure TypeORM CLI `DataSource`, migration scripts, global `ValidationPipe`, and standardized `AllExceptionsFilter`.
 
-## Phase 4 — Backend Authentication, Device Auth & RBAC (`Completed`)
+## Phase 4 — Backend Authentication, Device Auth & RBAC (`Completed` — Commit `737fba4` + OWASP `scrypt` Upgrade)
 - [x] Create entities and reviewed migrations for `users`, `farms`, `farm_memberships`, `controller_devices`, and `auth_sessions`; apply to `SmartFarms_db`.
-- [x] Implement async `scrypt` (`N=32768`) password hashing, 15m JWT (`HS256`, `iss`/`aud`/`exp`), atomic row-locked rotating 7d/12h refresh tokens with reuse detection, HttpOnly cookie + hardened CSRF protection, cryptographic controller auth, `/api/v1` global prefix (preserving root `GET /health`), production config validation, auth rate limiting, and idempotent `bootstrap:admin` CLI.
+- [x] Implement async `scrypt` (upgraded to OWASP `N=131072` [$2^{17}$], `r=8`, `p=1`), 15m JWT (`HS256`, `iss`/`aud`/`exp`), atomic row-locked rotating 7d/12h refresh tokens with reuse detection, HttpOnly cookie + hardened CSRF protection, cryptographic controller auth, `/api/v1` global prefix (preserving root `GET /health`), production config validation, auth rate limiting, and idempotent `bootstrap:admin` CLI.
 - [x] Implement backend RBAC guards (`JwtAuthGuard`, `CsrfGuard`, `DeviceAuthGuard`, `FarmScopeGuard` with `404` cross-farm isolation, `RbacGuard` with `@RequireTestbed()`).
 - [x] Verify with unit tests (31 tests), real-PostgreSQL e2e security suite against `SmartFarms_test_db` (24 tests), and live HTTP checks.
-- [ ] Run `npm run bootstrap:admin` on local `SmartFarms_db` with user-supplied credentials and verify live login -> mandatory password change -> re-login -> logout flow.
+- [x] Local `superadmin` account verified present in `SmartFarms_db` (`must_change_password: true`; interactive user login ready at `http://localhost:3000/login`).
 
-## Phase 5 — Frontend Authentication & Figma V5 UI (`Integration Plan Ready — Pending Figma V5 Review`)
-- [x] Inspect `SmartFarms/frontend` and document frontend auth integration plan (`HttpOnly` cookies, CSRF, single-flight refresh, `AuthProvider`, protected routes, role nav) in [ARCHITECTURE.md](./ARCHITECTURE.md).
-- [ ] Review approved Figma V5 designs and record tokens/screens in [FIGMA.md](./FIGMA.md).
-- [ ] Implement frontend login, mandatory password change, session restoration, single-flight refresh, CSRF header propagation, logout, and role-aware navigation (no `localStorage` tokens).
+## Phase 5 — Frontend Authentication, Responsive Shell & Role Dashboards (`Completed` — V5 Visual Refinement Pending Figma Access)
+- [x] Implement `HttpOnly` cookie Axios client, double-submit CSRF, single-flight cross-tab refresh (`navigator.locks` + `BroadcastChannel`), `AuthProvider`, `RequireAuth`, `/login`, `/change-password`, `/forbidden` (`403`), `/not-found` (`404`), and `/system-status` (zero `localStorage`/`sessionStorage` token storage).
+- [x] Implement responsive `AppShell` (desktop sidebar, mobile slide-over drawer, header, profile menu, demo notifications, authorized Farm & Shed selector) preserving existing SmartFarms visual identity.
+- [x] Implement initial role-based dashboards (`/dashboard/admin`, `/dashboard/owner`, `/dashboard/manager`, `/dashboard/worker`) with clearly labeled demonstration data and zero fabricated sensor readings.
+- [x] Verify frontend lint, Next.js build, and live browser authentication, RBAC, logout, and mobile drawer flows.
+- [ ] Connect Figma V5 (`node-id=8-2`) via Figma plugin or authenticated browser session for 1-to-1 visual refinement.
 - [ ] Configure automated frontend test runner.
 
 ## Phase 6 — Domain Business Modules (`Pending Confirmation`)

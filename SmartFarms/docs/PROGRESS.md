@@ -10,31 +10,31 @@ Last verified: **2026-12-15**
 
 | Area | Item | Verification Evidence |
 | --- | --- | --- |
-| Repository | Active branch `main` preserved; legacy `Web ssms/` untouched; commits `2c42508`, `3aa55cb`, and `0aa4aa9` published to `origin/main` | `git log`, `git push origin main` (`3aa55cb..0aa4aa9`) |
-| Auth Schema & Migrations | Entities (`users`, `farms`, `farm_memberships`, `controller_devices`, `auth_sessions`) and 4 reviewed migrations applied to local `SmartFarms_db` | `npm run migration:run` & `npm run migration:show` (`[X] 1`–`[X] 4`) |
-| Auth & Controller API | 7 `/api/v1/auth/*` endpoints, 4 owner-only `/api/v1/farms/:farmId/devices` endpoints, `scrypt` (`N=32768`) hashing, 15m JWT (`HS256`, `iss`/`aud`/`exp`), atomic row-locked rotating 7d/12h refresh tokens + reuse detection, HttpOnly cookies + hardened CSRF guard, production config validation, rate limiting, and `bootstrap:admin` CLI | Unit tests (7 suites, 31 tests), real-PostgreSQL e2e suite against `SmartFarms_test_db` (3 suites, 24 tests), live port `3001` HTTP probes, and `bootstrap:admin` idempotency run |
-| RBAC & Farm Isolation | Backend guards (`JwtAuthGuard`, `CsrfGuard`, `DeviceAuthGuard`, `FarmScopeGuard`, `RbacGuard`) enforcing 4 roles, Worker controller-only & lighting-only limits, Super Admin isolation, cross-farm `404`, and bench-testbed closed-loop restriction | Verified in `permissions.spec.ts`, `csrf.guard.spec.ts`, `auth.config.spec.ts`, and `auth-rbac.e2e-spec.ts` |
-| Backend Build & Lint | NestJS TypeScript CommonJS compilation (`npm run build`) & type-aware `oxlint` (`npm run lint`) | Exit code `0` (`nest build`; `oxlint`: 0 warnings, 0 errors across 49 files) |
-| Live Server & Health | Updated backend running on port `3001`; root `GET /health` preserved with `Access-Control-Allow-Credentials: true` and `X-Powered-By` disabled | Live `GET /health` `200 {"status":"ok","database":"up"}`, live `/api/v1/auth/*` `400`/`401` + rate-limit headers |
-| Frontend Foundation & Auth Plan | Next.js 16 scaffold + `/health` status page verified; frontend auth integration plan (`HttpOnly` cookies, CSRF, single-flight refresh, `AuthProvider`, protected routes, role nav) documented in `ARCHITECTURE.md` | Previously verified in `0aa4aa9`; UI screens deferred pending Figma V5 designs |
-| Documentation | All centralized docs updated (`REQUIREMENTS.md`, `RBAC.md`, `DATABASE.md`, `API.md`, `ARCHITECTURE.md`, `PROGRESS.md`, `TESTING.md`, `DEVELOPMENT_PLAN.md`, `CHANGELOG.md`) | Synchronized with implementation; zero secrets included |
+| Repository | Active branch `main` preserved; legacy `Web ssms/` untouched; commits `2c42508`, `3aa55cb`, `0aa4aa9`, and `737fba4` published to `origin/main` | `git status -sb`, `git log -n 4 --oneline` |
+| OWASP `scrypt` Upgrade | Upgraded default `PasswordHasherService` cost to OWASP minimum `N=131072` ($2^{17}$), `r=8`, `p=1`, `maxmem=256 MiB` (~304ms locally, backward-compatible with existing hashes) | Benchmark + 31 unit tests + 24 e2e tests passed |
+| Local `superadmin` Account | Confirmed existing `superadmin` record in `SmartFarms_db` (`platform_role: SUPER_ADMIN`, `status: ACTIVE`, `must_change_password: true`) without recreating or requesting passwords | Read-only PostgreSQL metadata check |
+| Frontend Auth & Session Layer | Implemented `/login`, `/change-password`, `AuthProvider`, `RequireAuth`, `HttpOnly` cookie Axios client, double-submit CSRF, Web Locks + `BroadcastChannel` single-flight cross-tab refresh, logout, logout-all, `403` (`/forbidden`), `404` (`/not-found`), and `/system-status`; zero `localStorage`/`sessionStorage` usage | `npm run lint`, `npm run build` (10 routes), static storage scan, and live browser E2E verification |
+| Responsive App Shell | Implemented `AppShell` with desktop sidebar, mobile slide-over drawer, sticky header, profile dropdown, demo notifications popover, and authorized Farm & Shed selector (hidden for `Super Admin`) | Visually verified on desktop and mobile `375x812` viewports in browser |
+| Role-Based Dashboards | Implemented `/dashboard/admin`, `/dashboard/owner` (live controller devices API), `/dashboard/manager`, and `/dashboard/worker` (verified on-site controller only, lighting preview only, no critical settings/financials, labeled demo data) | Verified in browser across Owner, Super Admin, Worker smartphone rejection (`403`), and cross-role `/forbidden` (`403`) |
+| Backend Build, Lint & Tests | `nest build`, `oxlint --type-aware` (0 warnings, 0 errors across 49 files), Jest unit (7 suites, 31 tests), Jest e2e (3 suites, 24 tests against `SmartFarms_test_db`) | All passed with exit code `0` |
+| Frontend Build & Lint | `eslint` and `next build` (Next.js 16.5.1 Turbopack + TypeScript) | All passed with exit code `0` across 10 routes |
 
 ---
 
-## 2. Pending User Action / Blockers
+## 2. Genuine Blockers & Pending User Actions
 
-- **Local Development Super Admin Account Setup (Task 3)**: `npm run bootstrap:admin` is verified and ready, awaiting user-provided `BOOTSTRAP_ADMIN_*` credentials (email, username, full name, initial password — never hardcoded or generated as defaults) to seed `SmartFarms_db` and run the live login -> mandatory password change -> re-login -> logout verification.
-- **Figma V5 Specifications**: Frontend authentication screens and visual layouts remain blocked until approved Figma V5 designs are provided.
+- **Figma V5 Login Wall**: `https://www.figma.com/design/3bFCTZasxL3wtEeKKRq5jR/SmartFarms?node-id=8-2` returned an authentication modal (`"Sign up or log in to view 'SmartFarms'"`) in the browser, and the Figma Marketplace plugin is not installed yet. Existing repository SmartFarms visual tokens were preserved in `globals.css` and cached in [FIGMA.md](./FIGMA.md) for 1-to-1 V5 refinement once Figma access is granted.
+- **Interactive `superadmin` Login on `SmartFarms_db`**: Because `superadmin`'s password must not be requested in chat or recreated, automated browser testing verified the full login -> mandatory password change -> re-login -> dashboard -> `403` -> logout flow against `SmartFarms_test_db` (`temp_owner`, `worker_a`, `superadmin` test accounts). Both servers are now running on `SmartFarms_db` (`http://localhost:3000/login` -> `http://localhost:3001`) so you can interactively sign into your local `superadmin` account and complete its password rotation directly in your browser.
 
 ---
 
 ## 3. Pending Features & Separate Hardware Tasks
 
 ### Pending Application Features
-- [ ] Review approved Figma V5 designs and implement frontend authentication screens (`HttpOnly` cookie + CSRF flow; no `localStorage` tokens).
-- [ ] Implement platform admin account/farm management endpoints, farm membership assignment endpoints, and approved domain business modules (batches, alerts, environmental settings, lighting API, owner financials).
-- [ ] Configure automated frontend test runner when test tooling is selected.
+- [ ] V5 pixel/layout refinement once Figma plugin or browser sign-in is connected.
+- [ ] Approved domain CRUD endpoints (platform account/farm management, farm membership assignment, batches, alerts, environmental settings, lighting control APIs, owner financial summaries).
+- [ ] Automated frontend unit/component test runner.
 
 ### Separate Hardware Integration Tasks (Not Implemented)
-- [ ] Physical on-site controller relay actuation (switching real lights on/off) and closed-loop experimental bench testbed hardware control loop.
+- [ ] Physical on-site controller relay actuation (switching real lights on/off) and experimental bench testbed closed-loop environmental control.
 - [ ] Offline controller authentication and edge credential synchronization.

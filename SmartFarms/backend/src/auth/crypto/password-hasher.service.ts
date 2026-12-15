@@ -10,12 +10,12 @@ export interface PasswordHasherOptions {
   keylen?: number;
 }
 
-const DEFAULT_SCRYPT_N = 32768;
+const DEFAULT_SCRYPT_N = 131072;
 const DEFAULT_SCRYPT_R = 8;
 const DEFAULT_SCRYPT_P = 1;
 const DEFAULT_KEYLEN = 64;
 const SALT_BYTES = 16;
-const MAX_MEM = 128 * 1024 * 1024;
+const MAX_MEM = 256 * 1024 * 1024;
 const MAX_SCRYPT_N = 131072;
 
 function deriveKey(

@@ -7,9 +7,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Planned
-- Bootstrap initial local development Super Admin in `SmartFarms_db` once user provides initial credentials, and run live login/password-change/logout verification.
-- Review approved Figma V5 designs and implement the planned frontend authentication integration (`HttpOnly` cookies, CSRF, single-flight refresh, `AuthProvider`, protected routes).
-- Implement domain CRUD endpoints and separate physical controller / offline auth hardware integration track.
+- Connect Figma V5 (`node-id=8-2`) via Figma plugin or authenticated browser session for 1-to-1 visual polish.
+- Complete interactive `superadmin` first-login password change directly in the browser against `SmartFarms_db`.
+- Implement approved domain CRUD endpoints and separate physical controller / offline auth hardware integration track.
+
+## [0.4.0-frontend-auth-dashboards] - 2026-12-15
+
+### Changed
+- **Backend OWASP `scrypt` Upgrade (`SmartFarms/backend`)**: Upgraded default `PasswordHasherService` parameters from `N=32768` to OWASP minimum `N=131072` ($2^{17}$), `r=8`, `p=1`, `maxmem=256 MiB` (backward-compatible with existing stored hashes).
+
+### Added
+- **Frontend Authentication (`SmartFarms/frontend`)**:
+  - Updated `src/lib/api.ts` with `withCredentials: true`, double-submit CSRF header attachment (`src/lib/csrf.ts`), and single-flight + cross-tab refresh coordination via Web Locks API (`navigator.locks`) and `BroadcastChannel` (zero tokens in `localStorage` or `sessionStorage`).
+  - Added Zod-validated auth & devices client (`src/services/auth.ts`, `src/types/auth.ts`), `AuthProvider` (`src/providers/auth-provider.tsx`), and `RequireAuth` (`src/components/auth/require-auth.tsx`).
+  - Added `/login`, `/change-password`, `/forbidden` (`403`), `/not-found` (`404`), and `/system-status` routes.
+- **Responsive Application Shell & Role-Based Dashboards (`SmartFarms/frontend`)**:
+  - Added `AppShell` (`src/components/layout/app-shell.tsx`), role navigation config (`src/lib/navigation.ts`), `BrandMark`, and `DemoNoticeBanner` preserving the existing SmartFarms visual identity (`src/app/globals.css`).
+  - Added role-based dashboards: `/dashboard/admin` (`Super Admin`), `/dashboard/owner` (`Farm Owner` with live controller device listing), `/dashboard/manager` (`Farm Manager`), and `/dashboard/worker` (`Farm Worker` — verified on-site controller only, lighting preview only, clearly labeled demonstration data).
+- **Documentation**: Updated `docs/FIGMA.md`, `docs/ARCHITECTURE.md`, `docs/PROGRESS.md`, `docs/TESTING.md`, `docs/DEVELOPMENT_PLAN.md`, and `CHANGELOG.md`.
+
+### Verified
+- Backend `nest build`, `oxlint` (0 warnings, 0 errors), Jest unit (7 suites, 31 tests), Jest e2e (3 suites, 24 tests).
+- Frontend `eslint`, `next build` (10 prerendered routes), zero `localStorage`/`sessionStorage` usage scan, and live browser verification of login, Worker rejection (`403`), mandatory password change (including fixing a `RequireAuth` redirect race), Owner & Super Admin dashboards, unauthorized role `403`, logout/session invalidation, and `375x812` mobile drawer.
 
 ## [0.3.0-auth-rbac] - 2026-12-15
 

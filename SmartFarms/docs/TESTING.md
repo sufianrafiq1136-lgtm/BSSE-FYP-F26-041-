@@ -12,7 +12,7 @@ Last verified: **2026-12-15**
 - **Test Runner**: Jest `^30.0.0` with `ts-jest` `^29.4.0`
 - **HTTP E2E Assertions**: Supertest `^7.0.0`
 - **Separate Integration Database**: `SmartFarms_test_db` (`TEST_DB_NAME`) — `test/auth-rbac.e2e-spec.ts` asserts `dataSource.options.database === testDbName` and refuses to run against `SmartFarms_db`, protecting development data.
-- **Static Checks**: `nest build` (TypeScript `6.0.2`), `oxlint --type-aware src/ test/`
+- **Backend**: `nest build`, `oxlint --type-aware` (0 warnings, 0 errors across 49 files), `npm test` (**7 suites, 31 tests**), `npm run test:e2e` (**3 suites, 24 tests** against `SmartFarms_test_db`) — re-verified after upgrading `PasswordHasherService` to OWASP `scrypt` (`N=131072`, `r=8`, `p=1`, `maxmem=256 MiB`).
 
 ### Commands & Verified Results (`2026-12-15`)
 
@@ -52,10 +52,11 @@ Last verified: **2026-12-15**
 
 | Check | Command | Status | Verified Result |
 | --- | --- | --- | --- |
-| ESLint | `npm run lint` | Passed | Verified in `0aa4aa9` (frontend unchanged in auth backend milestone) |
-| Production Build & TypeScript | `npm run build` | Passed | Verified in `0aa4aa9` |
-| Live Browser Integration | `http://localhost:3000` -> `http://localhost:3001/health` | Passed | Verified connected, failure, and recovery states in `0aa4aa9` |
-| Automated Unit / E2E Runner | Not configured yet | Planned | Pending tooling selection |
+| ESLint | `npm run lint` | Passed | Exit code `0` across all auth, shell, and dashboard components |
+| Production Build & TypeScript | `npm run build` | Passed | Compiled and prerendered all 10 routes (`/`, `/_not-found`, `/change-password`, `/dashboard/{admin,manager,owner,worker}`, `/forbidden`, `/login`, `/system-status`) |
+| Static Token Storage Audit | `Select-String 'localStorage\|sessionStorage' SmartFarms/frontend/src` | Passed | `0` matches — zero browser storage usage for auth tokens |
+| Live Browser Auth & RBAC E2E | Interactive browser verification at `http://localhost:3000` against `SmartFarms_test_db` backend | Passed | Verified `/` -> `/login` redirect, `worker_a` smartphone rejection (`403`), `temp_owner` mandatory `/change-password` -> re-login -> `/dashboard/owner` (live controller devices + Farm selector), unauthorized `/dashboard/admin` -> `/forbidden` (`403`), logout + session invalidation, `superadmin` `/dashboard/admin` (no Farm selector), and `375x812` mobile drawer with `0` console errors; caught and fixed `/change-password` redirect race in `RequireAuth` |
+| Automated Unit / Component Runner | Not configured yet | Planned | Pending tooling selection |
 
 ---
 

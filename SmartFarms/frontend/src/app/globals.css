@@ -1,1 +1,59 @@
 @import "tailwindcss";
+
+:root {
+  --sf-canvas: #fffdf7;
+  --sf-paper: #ffffff;
+  --sf-ink: #30291d;
+  --sf-ink-deep: #30291b;
+  --sf-ink-soft: #70695d;
+  --sf-yolk: #e5ad00;
+  --sf-yolk-hover: #cb9700;
+  --sf-yolk-deep: #8b6500;
+  --sf-yolk-soft: #fff2c3;
+  --sf-yolk-highlight: #f2bc22;
+  --sf-line: #efe5c6;
+  --sf-danger: #991b1b;
+  --sf-danger-bg: #fef2f2;
+  --sf-shadow: 0 14px 34px rgba(52, 43, 23, 0.07);
+}
+
+html,
+body {
+  min-height: 100%;
+  background-color: var(--sf-canvas);
+  color: var(--sf-ink);
+  font-family: Inter, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-display {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.sf-card {
+  background-color: var(--sf-paper);
+  border: 1px solid var(--sf-line);
+  border-radius: 1rem;
+  box-shadow: var(--sf-shadow);
+}
+
+.sf-hero {
+  background: linear-gradient(110deg, #fff2c7 0%, #fff9e9 57%, #fff0bf 100%);
+  border: 1px solid #eee0ad;
+  border-radius: 1.125rem;
+}
+
+.sf-btn-primary {
+  background-color: var(--sf-yolk);
+  color: var(--sf-ink-deep);
+  font-weight: 600;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.sf-btn-primary:hover:not(:disabled) {
+  background-color: var(--sf-yolk-hover);
+}
+
+.sf-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
