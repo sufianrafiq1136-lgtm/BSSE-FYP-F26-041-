@@ -21,6 +21,7 @@ export interface AccessTokenPayload {
 }
 
 export interface ActiveMembershipSummary {
+  farmName?: string;
   farmId: string;
   role: FarmRole;
 }

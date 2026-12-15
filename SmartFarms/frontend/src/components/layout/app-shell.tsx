@@ -29,26 +29,6 @@ import {
 } from "@/lib/navigation";
 import { formatRoleLabel, useAuth } from "@/providers/auth-provider";
 
-const DEMO_SHEDS = [
-  { id: "shed-a", label: "Shed A1 (Demo)" },
-  { id: "shed-b", label: "Shed A2 (Demo)" },
-];
-
-const DEMO_NOTIFICATIONS = [
-  {
-    id: "n-1",
-    title: "Session security active",
-    detail: "HttpOnly cookies, CSRF guard, and atomic token rotation are active.",
-    tag: "System",
-  },
-  {
-    id: "n-2",
-    title: "Live sensor alerts pending hardware",
-    detail: "No fabricated live sensor alerts are generated in this build.",
-    tag: "Demo",
-  },
-];
-
 function NavIcon({ icon }: { icon: NavIconKey }) {
   const props = { size: 15, strokeWidth: 2, "aria-hidden": true as const };
   switch (icon) {
@@ -81,8 +61,6 @@ interface AppShellProps {
   subtitle?: string;
   selectedFarmId?: string;
   onSelectFarmId?: (farmId: string) => void;
-  selectedShedId?: string;
-  onSelectShedId?: (shedId: string) => void;
   children: ReactNode;
 }
 
@@ -92,8 +70,6 @@ export function AppShell({
   subtitle,
   selectedFarmId,
   onSelectFarmId,
-  selectedShedId,
-  onSelectShedId,
   children,
 }: AppShellProps) {
   const { user, primaryRole, logout, logoutAll } = useAuth();
@@ -102,8 +78,6 @@ export function AppShell({
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [internalShedId, setInternalShedId] = useState(DEMO_SHEDS[0].id);
 
   const navItems = useMemo(
     () => getNavigationForRole(primaryRole),
@@ -113,12 +87,11 @@ export function AppShell({
   const systemNav = navItems.filter((item) => item.section === "system");
 
   const showFarmSelector =
-    primaryRole !== "SUPER_ADMIN" &&
+    Boolean(onSelectFarmId) && primaryRole !== "SUPER_ADMIN" &&
     primaryRole !== "NONE" &&
     (user?.memberships.length ?? 0) > 0;
 
   const activeFarmId = selectedFarmId ?? user?.memberships[0]?.farmId ?? "";
-  const activeShedId = selectedShedId ?? internalShedId;
 
   const initials = (user?.fullName || user?.username || "SF")
     .split(/\s+/)
@@ -150,7 +123,7 @@ export function AppShell({
           return (
             <Link
               key={item.href}
-              href={item.href}
+              href={selectedFarmId ? item.href + "?farm=" + selectedFarmId : item.href}
               onClick={onNavigate}
               className={`flex min-h-[38px] items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-[13px] transition ${
                 isActive
@@ -300,81 +273,14 @@ export function AppShell({
                 >
                   {user?.memberships.map((m, idx) => (
                     <option key={m.farmId} value={m.farmId}>
-                      Farm #{idx + 1} ({m.farmId.slice(0, 8)})
+                      {m.farmName || `Farm ${idx + 1}`}
                     </option>
                   ))}
                 </select>
 
-                <label className="sr-only" htmlFor="shed-selector">
-                  Select shed
-                </label>
-                <select
-                  id="shed-selector"
-                  value={activeShedId}
-                  onChange={(e) => {
-                    setInternalShedId(e.target.value);
-                    onSelectShedId?.(e.target.value);
-                  }}
-                  className="hidden rounded-lg border border-[#d6e3d8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#173d30] outline-none focus:border-[#24684d] sm:block"
-                >
-                  {DEMO_SHEDS.map((shed) => (
-                    <option key={shed.id} value={shed.id}>
-                      {shed.label}
-                    </option>
-                  ))}
-                </select>
+
               </div>
             )}
-
-            {/* Priority Alerts / Notifications Button (Figma V5 Deep Green CTA) */}
-            <div className="relative">
-              <button
-                type="button"
-                aria-label="Toggle notifications"
-                aria-expanded={notificationsOpen}
-                onClick={() => {
-                  setNotificationsOpen((prev) => !prev);
-                  setProfileMenuOpen(false);
-                }}
-                className="sf-btn-primary inline-flex h-9 items-center gap-2 rounded-[8px] px-3.5 text-xs"
-              >
-                <Bell size={14} aria-hidden="true" />
-                <span className="hidden sm:inline">Priority alerts</span>
-              </button>
-
-              {notificationsOpen && (
-                <div className="absolute right-0 mt-2 w-72 rounded-xl border border-[#e2ebe3] bg-white p-3 shadow-lg sm:w-80">
-                  <div className="mb-2 flex items-center justify-between px-1">
-                    <span className="text-xs font-bold text-[#173d30]">
-                      Priority alerts
-                    </span>
-                    <span className="rounded-full bg-[#e5f2e8] px-2 py-0.5 text-[10px] font-semibold text-[#24684d]">
-                      Demo feed
-                    </span>
-                  </div>
-                  <div className="space-y-2">
-                    {DEMO_NOTIFICATIONS.map((item) => (
-                      <div
-                        key={item.id}
-                        className="rounded-lg border border-[#e2ebe3] bg-[#f3f6f3] p-2.5 text-xs"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-[#173d30]">
-                            {item.title}
-                          </span>
-                          <span className="text-[10px] font-semibold text-[#24684d]">
-                            {item.tag}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[11px] text-[#657a70]">
-                          {item.detail}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
 
             {/* User Profile Menu */}
             <div className="relative">
@@ -383,7 +289,6 @@ export function AppShell({
                 aria-expanded={profileMenuOpen}
                 onClick={() => {
                   setProfileMenuOpen((prev) => !prev);
-                  setNotificationsOpen(false);
                 }}
                 className="flex h-9 items-center gap-2 rounded-[8px] border border-[#d6e3d8] bg-white px-2.5 text-left hover:bg-[#e5f2e8]"
               >
@@ -468,7 +373,6 @@ export function AppShell({
 
         <footer className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 text-[11px] text-[#657a70] sm:px-6 lg:px-4">
           <span>Smart Farms • BSSE Final Year Project</span>
-          <span>Backend-enforced RBAC • HttpOnly Cookie Security</span>
         </footer>
       </div>
     </div>

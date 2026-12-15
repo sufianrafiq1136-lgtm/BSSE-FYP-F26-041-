@@ -41,7 +41,7 @@ Cached directly from Figma file `3bFCTZasxL3wtEeKKRq5jR` (`https://www.figma.com
 | `8:1195` | `V5 / Owner/Team & roles` | 1280×600 | Cached ID (domain CRUD pending) |
 | `8:1332` | `V5 / Owner/Environmental settings` | 1280×600 | Cached ID (domain CRUD pending) |
 | `8:1463` | `V5 / Admin/Overview` | 1280×600 | Aligned with V5 shell (`/dashboard/admin`) |
-| `8:1544` | `V5 / Admin/Users & farms` | 1280×600 | Cached ID (platform CRUD pending) |
+| `8:1544` | `V5 / Admin/Users & farms` | 1280×600 | Cached ID (farm and owner registration implemented) |
 | `8:1626` | `V5 / Admin/Registered devices` | 1280×600 | Cached ID (platform CRUD pending) |
 | `8:1701` | `V5 / Admin/Audit logs` | 1280×600 | Cached ID (planned) |
 | `8:1776` | `V5 / Manager/Overview` | 1280×600 | Aligned with V5 shell (`/dashboard/manager`) |
@@ -70,3 +70,7 @@ Cached directly from Figma file `3bFCTZasxL3wtEeKKRq5jR` (`https://www.figma.com
 | `9:78` | `V5 / IoT/Sensor reliability` | 1280×600 | Cached ID (hardware integration track) |
 | `9:91` | `V5 / IoT/Alert escalation` | 1280×600 | Cached ID (planned) |
 | `9:104` | `V5 / Owner/Batch performance` | 1280×600 | Cached ID (domain CRUD pending) |
+
+## Management screens
+
+The administration overview and directories use the cached V5 overview and Users & farms references. Owner and manager pages use the shared responsive shell, sage summary banner, white tables, Inter typography and primary green form actions. The catalog above records the original frame inventory.

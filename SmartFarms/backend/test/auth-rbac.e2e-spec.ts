@@ -11,6 +11,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import { config as loadEnv } from 'dotenv';
 import { resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
@@ -371,7 +372,10 @@ describe('Authentication, Controller Auth & RBAC (e2e against SmartFarms_test_db
     jest.restoreAllMocks();
   });
 
-  async function loginBrowser(identifier: string, password = 'ValidPassword123!') {
+  async function loginBrowser(
+    identifier: string,
+    password = 'ValidPassword123!',
+  ) {
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({ identifier, password });
@@ -398,6 +402,115 @@ describe('Authentication, Controller Auth & RBAC (e2e against SmartFarms_test_db
       secretHash?: string;
     };
   }
+
+  it('registers farms and owners while keeping shed and staffing changes within the assigned farm', async () => {
+    const server = request(app.getHttpServer());
+    const headers = async (username: string) => {
+      const { cookies } = await loginBrowser(username);
+      return {
+        Cookie: cookies.header,
+        Origin: 'http://localhost:3000',
+        [CSRF_HEADER]: cookies.map[CSRF_TOKEN_COOKIE],
+      };
+    };
+    const admin = await headers(superAdminUser.username);
+    const owner = await headers(ownerAUser.username);
+    const manager = await headers(managerAUser.username);
+    const other = await headers(ownerBUser.username);
+    const platform = '/api/v1/platform/farms';
+    const scope = '/api/v1/farms/' + farmA.id;
+    const registration = await server
+      .post(platform)
+      .set(admin)
+      .send({ name: 'Hill Farm', code: 'HILLS' })
+      .expect(201);
+    const credentials = {
+      fullName: 'Farm Account',
+      username: 'hill_owner',
+      password: randomUUID(),
+    };
+    await server
+      .post(platform + '/' + registration.body.id + '/owners')
+      .set(admin)
+      .send(credentials)
+      .expect(201);
+    const ownerDirectory = await server
+      .get('/api/v1/platform/owners')
+      .set(admin)
+      .expect(200);
+    const registered = ownerDirectory.body.find(
+      (o: { username: string }) => o.username === credentials.username,
+    );
+    expect(registered.farmId).toBe(registration.body.id);
+    await server
+      .post(platform + '/' + farmB.id + '/assign-owner')
+      .set(admin)
+      .send({ userId: registered.id })
+      .expect(201);
+    await server
+      .patch(platform + '/' + farmB.id + '/owners/' + registered.id)
+      .set(admin)
+      .send({ isActive: false })
+      .expect(200);
+    await server
+      .patch('/api/v1/platform/owners/' + registered.id + '/status')
+      .set(admin)
+      .send({ status: 'SUSPENDED' })
+      .expect(200);
+    expect(
+      (await loginBrowser(credentials.username, credentials.password)).res
+        .status,
+    ).toBe(403);
+    await server.get(platform).set(manager).expect(403);
+    const shed = await server
+      .post(scope + '/sheds')
+      .set(owner)
+      .send({ name: 'North shed' })
+      .expect(201);
+    await server
+      .patch(scope + '/sheds/' + shed.body.id)
+      .set(owner)
+      .send({ name: 'South shed', isActive: false })
+      .expect(200);
+    await server
+      .get(scope + '/sheds')
+      .set(other)
+      .expect(404);
+    await server
+      .patch('/api/v1/farms/' + farmB.id + '/sheds/' + shed.body.id)
+      .set(other)
+      .send({ name: 'Other shed', isActive: true })
+      .expect(404);
+    await server
+      .post(scope + '/sheds')
+      .set(manager)
+      .send({ name: 'Restricted' })
+      .expect(403);
+    const member = await server
+      .post(scope + '/members')
+      .set(manager)
+      .send({ ...credentials, username: 'hill_staff', role: 'FARM_WORKER' })
+      .expect(201);
+    await server
+      .patch(scope + '/members/' + member.body.id)
+      .set(manager)
+      .send({ role: 'FARM_MANAGER', isActive: true })
+      .expect(403);
+    await server
+      .patch(scope + '/members/' + member.body.id)
+      .set(owner)
+      .send({ role: 'FARM_MANAGER', isActive: true })
+      .expect(200);
+    await server
+      .patch(scope + '/members/' + member.body.id)
+      .set(manager)
+      .send({ role: 'FARM_WORKER', isActive: false })
+      .expect(403);
+    await server
+      .get(scope + '/members')
+      .set(other)
+      .expect(404);
+  });
 
   it('preserves public GET /health at root path with live database verification', async () => {
     await request(app.getHttpServer())
@@ -647,7 +760,12 @@ describe('Authentication, Controller Auth & RBAC (e2e against SmartFarms_test_db
     );
 
     const expiredJwt = await jwtService.signAsync(
-      { sub: ownerAUser.id, sid: '00000000-0000-4000-8000-000000000001', sv: 1, ch: 'SMARTPHONE' },
+      {
+        sub: ownerAUser.id,
+        sid: '00000000-0000-4000-8000-000000000001',
+        sv: 1,
+        ch: 'SMARTPHONE',
+      },
       { secret, issuer, audience, expiresIn: '-10s' },
     );
     await request(app.getHttpServer())
@@ -656,7 +774,12 @@ describe('Authentication, Controller Auth & RBAC (e2e against SmartFarms_test_db
       .expect(401);
 
     const wrongIssuerJwt = await jwtService.signAsync(
-      { sub: ownerAUser.id, sid: '00000000-0000-4000-8000-000000000001', sv: 1, ch: 'SMARTPHONE' },
+      {
+        sub: ownerAUser.id,
+        sid: '00000000-0000-4000-8000-000000000001',
+        sv: 1,
+        ch: 'SMARTPHONE',
+      },
       { secret, issuer: 'wrong-issuer', audience, expiresIn: '15m' },
     );
     await request(app.getHttpServer())
@@ -665,7 +788,12 @@ describe('Authentication, Controller Auth & RBAC (e2e against SmartFarms_test_db
       .expect(401);
 
     const wrongAudienceJwt = await jwtService.signAsync(
-      { sub: ownerAUser.id, sid: '00000000-0000-4000-8000-000000000001', sv: 1, ch: 'SMARTPHONE' },
+      {
+        sub: ownerAUser.id,
+        sid: '00000000-0000-4000-8000-000000000001',
+        sv: 1,
+        ch: 'SMARTPHONE',
+      },
       { secret, issuer, audience: 'wrong-audience', expiresIn: '15m' },
     );
     await request(app.getHttpServer())

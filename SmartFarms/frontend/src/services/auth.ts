@@ -26,6 +26,7 @@ const permissionSchema = z.enum([
 ]);
 
 const membershipSchema = z.object({
+  farmName: z.string().optional(),
   farmId: z.string(),
   role: farmRoleSchema,
   permissions: z.array(permissionSchema),

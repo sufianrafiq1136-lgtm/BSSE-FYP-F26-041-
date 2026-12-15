@@ -53,16 +53,15 @@ export default function SystemStatusPage() {
             </h1>
           </div>
           <p className="mt-2 text-sm text-[#657a70]">
-            Live probe of the Next.js frontend, NestJS API (`GET /health`), and
-            PostgreSQL database.
+            Current availability of your farm workspace.
           </p>
 
           <div aria-live="polite">
             <dl className="my-6 divide-y divide-[#e2ebe3] border-y border-[#e2ebe3] text-sm">
               {[
-                ["Frontend", "Running"],
-                ["Backend", backend],
-                ["PostgreSQL", database],
+                ["Portal", "Running"],
+                ["Farm service", backend],
+                ["Farm records", database],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4 py-3.5">
                   <dt className="text-[#657a70]">{label}</dt>
@@ -72,7 +71,7 @@ export default function SystemStatusPage() {
             </dl>
             {!checking && error && (
               <p className="mb-4 rounded-xl bg-[#fef2f2] px-4 py-2.5 text-xs font-medium text-[#991b1b]">
-                {error.message}
+                Please try again in a moment.
               </p>
             )}
           </div>

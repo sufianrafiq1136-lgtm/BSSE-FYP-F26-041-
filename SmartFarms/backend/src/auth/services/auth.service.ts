@@ -367,7 +367,7 @@ export class AuthService {
 
         const memberships = await manager
           .createQueryBuilder(FarmMembershipEntity, 'membership')
-          .innerJoin('membership.farm', 'farm', 'farm.isActive = :farmActive', {
+          .innerJoinAndSelect('membership.farm', 'farm', 'farm.isActive = :farmActive', {
             farmActive: true,
           })
           .where('membership.userId = :userId', { userId: user.id })
@@ -581,6 +581,7 @@ export class AuthService {
       deviceId: user.deviceId,
       boundFarmId: user.boundFarmId,
       memberships: scopedMemberships.map((m) => ({
+        farmName: m.farmName,
         farmId: m.farmId,
         role: m.role,
         permissions: getPermissionsForFarmRole(m.role, user.channel),
@@ -658,7 +659,7 @@ export class AuthService {
   ): Promise<FarmMembershipEntity[]> {
     return this.membershipRepository
       .createQueryBuilder('membership')
-      .innerJoin('membership.farm', 'farm', 'farm.isActive = :farmActive', {
+      .innerJoinAndSelect('membership.farm', 'farm', 'farm.isActive = :farmActive', {
         farmActive: true,
       })
       .where('membership.userId = :userId', { userId })
@@ -749,6 +750,7 @@ export class AuthService {
       status: user.status,
       mustChangePassword: user.mustChangePassword,
       memberships: memberships.map((m) => ({
+        farmName: m.farm?.name,
         farmId: m.farmId,
         role: m.role,
         permissions: getPermissionsForFarmRole(m.role, channel),

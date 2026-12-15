@@ -22,7 +22,12 @@ body {
   min-height: 100%;
   background-color: var(--sf-canvas);
   color: var(--sf-ink);
-  font-family: Inter, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family:
+    Inter,
+    "Segoe UI",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
 }
 
 .sf-card {
@@ -48,7 +53,9 @@ body {
   background-color: var(--sf-primary);
   color: #ffffff;
   font-weight: 600;
-  transition: background-color 150ms ease, opacity 150ms ease;
+  transition:
+    background-color 150ms ease,
+    opacity 150ms ease;
 }
 
 .sf-btn-primary:hover:not(:disabled) {
@@ -58,4 +65,70 @@ body {
 .sf-btn-primary:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.sf-panel {
+  margin-bottom: 1.25rem;
+  padding: 1.5rem;
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-border);
+  border-radius: 0.875rem;
+  box-shadow: var(--sf-shadow);
+}
+.sf-panel h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--sf-ink-strong);
+  margin-bottom: 1rem;
+}
+.sf-management-form fieldset,
+.sf-toolbar {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.sf-panel label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.sf-panel input,
+.sf-panel select {
+  border: 1px solid #bbcbbc;
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+  max-width: 100%;
+  background: white;
+}
+.sf-panel button {
+  border-radius: 0.5rem;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+}
+.sf-panel summary {
+  color: var(--sf-primary);
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.5rem 0;
+}
+.sf-management-form [role="status"] {
+  font-size: 0.85rem;
+}
+.sf-records {
+  width: 100%;
+  font-size: 0.875rem;
+  margin-top: 1rem;
+  text-align: left;
+}
+.sf-records th {
+  background: var(--sf-canvas);
+  color: var(--sf-ink-strong);
+}
+.sf-records td,
+.sf-records th {
+  padding: 0.8rem;
+  border-bottom: 1px solid var(--sf-border);
+  vertical-align: top;
 }

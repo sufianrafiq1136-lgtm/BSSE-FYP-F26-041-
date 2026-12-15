@@ -80,3 +80,7 @@ npm run build
 - Do not modify or delete legacy folders (such as `Web ssms/`).
 - Never commit `.env`, `.env.local`, passwords, or tokens.
 - Keep all source code, comments, documentation, and UI text in English.
+
+## Farm management
+
+Sign in as Super Admin to register farms and create or assign owners. Owners can select a farm, manage sheds and staff, and register controllers. Managers can add and manage workers on their assigned farms. Apply pending migrations before starting the backend. The [traceability matrix](./docs/REQUIREMENTS_TRACEABILITY.md) and [evaluation protocol](./docs/RESEARCH_EVALUATION.md) track the compulsory work and pilot evidence.

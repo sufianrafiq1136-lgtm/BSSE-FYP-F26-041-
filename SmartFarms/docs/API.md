@@ -70,4 +70,27 @@ Guarded by `JwtAuthGuard`, `CsrfGuard`, `FarmScopeGuard` (`404` on cross-farm ac
 
 ## 5. Pending Business Endpoints (`Pending Confirmation`)
 
-- Platform admin account/farm CRUD endpoints, farm membership assignment endpoints, operational endpoints (batches, alerts, environmental settings, lighting control, financial reports), pagination conventions, and OpenAPI/Swagger setup remain **Planned / Pending Confirmation**.
+- Operational endpoints (batches, alerts, environmental settings, lighting control, financial reports), pagination conventions, and OpenAPI/Swagger setup remain **Planned / Pending Confirmation**.
+
+## Farm management API
+
+All paths below use the existing `/api/v1` prefix and cookie mutation protections. New accounts receive temporary passwords and must change them at first sign-in. Account creation and its initial membership share one transaction. Lists return arrays. Creation returns 201 and edits return 200.
+
+| Method and path | Access | Request or result |
+|---|---|---|
+| GET /platform/farms | Super Admin | Registration records, including inactive farms |
+| POST /platform/farms | Super Admin | name, code |
+| PATCH /platform/farms/:id | Super Admin | name, code, isActive |
+| GET /platform/owners | Super Admin | Owner name, username, account status and farm assignment status |
+| POST /platform/farms/:id/owners | Super Admin | fullName, username, password; create account and ownership |
+| POST /platform/farms/:id/assign-owner | Super Admin | userId of an existing owner; assign or reactivate |
+| PATCH /platform/farms/:id/owners/:userId | Super Admin | isActive for this farm assignment |
+| PATCH /platform/owners/:id/status | Super Admin | status (ACTIVE, SUSPENDED, DEACTIVATED) affects the account across farms |
+| GET /farms/:farmId/sheds | Owner or Manager | Shed registry for selected active farm |
+| POST /farms/:farmId/sheds | Owner | name |
+| PATCH /farms/:farmId/sheds/:id | Owner | name, isActive |
+| GET /farms/:farmId/members | Owner or Manager | Name, username, role and assignment status for selected farm |
+| POST /farms/:farmId/members | Owner or Manager | fullName, username, password, role |
+| PATCH /farms/:farmId/members/:id | Owner or Manager | role, isActive |
+
+Both the existing and requested roles must be manageable by the actor. Managers may manage workers. Owners may manage managers and workers. Farm-scoped lookups include the farm ID. Device registration, key replacement and revocation continue to use the owner endpoints in section 3.2. Login and profile memberships include the farm name for the selector.

@@ -69,3 +69,7 @@ Configured in local `SmartFarms/backend/.env` (Git-ignored) and documented as no
 ## 4. Pending Business Domain Entities (`Pending Confirmation`)
 
 - All non-auth business domain tables (beyond the 5 auth/farm-isolation entities above) remain **Pending Confirmation**.
+
+## Shed registry
+
+Migration `CreateSheds1765740005000` adds `sheds` with a UUID primary key, farm foreign key, name (150 characters), active flag and unique (farm_id, name). The forward migration adds one table and leaves existing account and farm rows intact. Applied on the development and test databases on 2026-12-15.

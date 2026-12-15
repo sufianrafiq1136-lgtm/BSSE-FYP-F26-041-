@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Farm registration, owner onboarding and assignment, shed management, staff assignments, controller management forms and live dashboard counts.
+- Farm-scoped management tests and the additive shed migration.
+- Research evaluation protocol and traceability matrix covering all five core modules and four compulsory features.
+
 ### Changed
 - **Figma V5 Visual Alignment (`SmartFarms/frontend`)**:
   - Retrieved and cached all 40 Figma V5 screen IDs and exact design tokens (`#F3F6F3` canvas, `#FFFFFF` floating rounded sidebar/cards, `#173D30` headings, `#24684D` primary buttons, `#DDEBDD` summary banner, `#E5F2E8` active nav pill, pastel icon tiles, `Inter` typography) via Figma MCP into `docs/FIGMA.md`.
@@ -13,7 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Planned
 - Complete interactive `superadmin` first-login password change directly in the browser against `SmartFarms_db`.
-- Implement approved domain CRUD endpoints and separate physical controller / offline auth hardware integration track.
+- Implement the remaining compulsory field modules and physical controller integration.
 
 ## [0.4.0-frontend-auth-dashboards] - 2026-12-15
 

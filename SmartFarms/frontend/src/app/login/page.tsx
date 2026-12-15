@@ -136,8 +136,7 @@ function LoginPageContent() {
         <div className="mt-auto rounded-xl bg-[#f3f6f3] p-3 text-[11px] leading-relaxed text-[#657a70]">
           <p className="font-semibold text-[#173d30]">Protected access</p>
           <p className="mt-1">
-            Accounts are provisioned by authorized administrators. Browser
-            sessions use HttpOnly cookies with CSRF protection.
+            Ask your administrator for a username and temporary password.
           </p>
         </div>
       </aside>

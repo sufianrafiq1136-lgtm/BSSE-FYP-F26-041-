@@ -63,3 +63,7 @@ All authorization rules are enforced on the backend via guards and permission po
 - Frontend authentication screens and role-based UI views (**Pending Figma V5 review**).
 - Domain endpoints utilizing these guards for platform account management, farm membership CRUD, batches, alerts, environmental thresholds, lighting actuation, and financials (**Pending domain confirmation**).
 - Physical on-site controller relay/sensor integration and offline controller authentication (**Hardware Integration Pending**).
+
+## Implemented management permissions
+
+Super Admin manages farm registrations, owner assignments and owner account status. Platform administration does not grant access to shed or staff records. A Farm Owner can edit sheds, manage worker and manager assignments and administer controllers within the selected farm. A Farm Manager can read sheds and manage worker assignments there. The existing on-site controller restriction applies to Farm Workers.

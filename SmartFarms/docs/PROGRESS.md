@@ -10,14 +10,15 @@ Last verified: **2026-12-15**
 
 | Area | Item | Verification Evidence |
 | --- | --- | --- |
+| Farm management | Farm and owner directories, owner assignments, shed registry, staffing and controllers | Chrome workflows on the test database, management API E2E suite and production builds |
 | Repository | Active branch `main` preserved; legacy `Web ssms/` untouched; commits `2c42508`, `3aa55cb`, `0aa4aa9`, and `737fba4` published to `origin/main` | `git status -sb`, `git log -n 4 --oneline` |
 | OWASP `scrypt` Upgrade | Upgraded default `PasswordHasherService` cost to OWASP minimum `N=131072` ($2^{17}$), `r=8`, `p=1`, `maxmem=256 MiB` (~304ms locally, backward-compatible with existing hashes) | Benchmark + 31 unit tests + 24 e2e tests passed |
 | Local `superadmin` Account | Confirmed existing `superadmin` record in `SmartFarms_db` (`platform_role: SUPER_ADMIN`, `status: ACTIVE`, `must_change_password: true`) without recreating or requesting passwords | Read-only PostgreSQL metadata check |
 | Frontend Auth & Session Layer | Implemented `/login`, `/change-password`, `AuthProvider`, `RequireAuth`, `HttpOnly` cookie Axios client, double-submit CSRF, Web Locks + `BroadcastChannel` single-flight cross-tab refresh, logout, logout-all, `403` (`/forbidden`), `404` (`/not-found`), and `/system-status`; zero `localStorage`/`sessionStorage` usage | `npm run lint`, `npm run build` (10 routes), static storage scan, and live browser E2E verification |
 | Figma V5 Cache & Alignment | Extracted all 40 V5 frame IDs and exact V5 tokens (`#F3F6F3` canvas, `#FFFFFF` floating sidebar/cards, `#173D30` headings, `#24684D` CTA, `#DDEBDD` summary banner, pastel icon tiles, `Inter` font) via Figma MCP, cached in [FIGMA.md](./FIGMA.md), and aligned all auth screens, shell, and role dashboards | Figma MCP `get_metadata`, `use_figma`, `get_screenshot` (`8:2`, `8:3867`, `9:2`, `8:2181`) + frontend lint/build + browser screenshot verification |
 | Role-Based Dashboards | Implemented `/dashboard/admin`, `/dashboard/owner` (live controller devices API), `/dashboard/manager`, and `/dashboard/worker` (verified on-site controller only, lighting preview only, no critical settings/financials, labeled demo data) | Verified in browser across Owner, Super Admin, Worker smartphone rejection (`403`), and cross-role `/forbidden` (`403`) |
-| Backend Build, Lint & Tests | `nest build`, `oxlint --type-aware` (0 warnings, 0 errors across 49 files), Jest unit (7 suites, 31 tests), Jest e2e (3 suites, 24 tests against `SmartFarms_test_db`) | All passed with exit code `0` |
-| Frontend Build & Lint | `eslint` and `next build` (Next.js 16.5.1 Turbopack + TypeScript) | All passed with exit code `0` across 10 routes |
+| Backend Build, Lint & Tests | `nest build`, `oxlint --type-aware` (0 warnings, 0 errors across 49 files), Jest unit (7 suites, 31 tests), Jest e2e (3 suites, 25 tests against `SmartFarms_test_db`) | All passed with exit code `0` |
+| Frontend Build & Lint | `eslint` and `next build` (Next.js 16.5.1 Turbopack + TypeScript) | All passed with exit code `0` for all management routes |
 
 ---
 
@@ -31,7 +32,7 @@ Last verified: **2026-12-15**
 
 ### Pending Application Features
 - [ ] V5 pixel/layout refinement once Figma plugin or browser sign-in is connected.
-- [ ] Approved domain CRUD endpoints (platform account/farm management, farm membership assignment, batches, alerts, environmental settings, lighting control APIs, owner financial summaries).
+- [ ] Remaining compulsory features and pilot evidence are tracked in [REQUIREMENTS_TRACEABILITY.md](./REQUIREMENTS_TRACEABILITY.md).
 - [ ] Automated frontend unit/component test runner.
 
 ### Separate Hardware Integration Tasks (Not Implemented)

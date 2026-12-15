@@ -1,15 +1,15 @@
 "use client";
 
-import { Cpu, Lightbulb, Lock } from "lucide-react";
+import { Lightbulb } from "lucide-react";
 import { useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { AppShell } from "@/components/layout/app-shell";
 import { DemoNoticeBanner } from "@/components/shared/demo-notice-banner";
 import { TILE_TONE_CLASSES } from "@/lib/navigation";
-import { useAuth } from "@/providers/auth-provider";
+
 
 function FarmWorkerDashboardContent() {
-  const { user } = useAuth();
+
   const [demoLightOn, setDemoLightOn] = useState(false);
 
   return (
@@ -21,7 +21,7 @@ function FarmWorkerDashboardContent() {
       <div className="space-y-6">
         <DemoNoticeBanner
           title="Verified on-site controller only • Demonstration preview"
-          description="Farm Worker accounts can only sign in through cryptographically verified on-site controllers (smartphone logins are rejected with HTTP 403). The lighting control below is a UI preview only — physical relay switching is a separate hardware integration task."
+          description="Use the on-site controller to sign in. The lighting preview does not operate shed equipment."
         />
 
         {/* V5 Soft Sage Summary Banner */}
@@ -41,7 +41,7 @@ function FarmWorkerDashboardContent() {
             <div>
               <p className="text-2xl font-bold text-[#173d30]">Controller</p>
               <p className="mt-0.5 text-xs text-[#34483e]">
-                Channel: {user?.channel ?? "ON_SITE_CONTROLLER"}
+                On-site access
               </p>
             </div>
             <div>
@@ -67,7 +67,7 @@ function FarmWorkerDashboardContent() {
                     Shed lighting control
                   </h2>
                   <p className="text-xs text-[#657a70]">
-                    Permission: `lighting:control` (Demo preview)
+                    Lighting preview
                   </p>
                 </div>
               </div>
@@ -94,37 +94,7 @@ function FarmWorkerDashboardContent() {
             </button>
           </section>
 
-          <section className="sf-card p-6">
-            <div className="mb-4 flex items-center gap-3">
-              <span
-                className={`grid h-11 w-11 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.rose}`}
-              >
-                <Lock size={20} aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="text-sm font-bold text-[#173d30]">
-                  Restricted settings (Backend enforced)
-                </h2>
-                <p className="text-xs text-[#657a70]">
-                  Blocked by `RbacGuard` and `FarmScopeGuard`
-                </p>
-              </div>
-            </div>
-            <ul className="space-y-2 text-xs text-[#657a70]">
-              <li>
-                • Temperature thresholds and critical environmental settings are
-                strictly denied (`403 Forbidden`).
-              </li>
-              <li>
-                • Financial reports, team management, and controller device
-                registration are inaccessible.
-              </li>
-              <li className="flex items-center gap-1.5 pt-1 font-semibold text-[#173d30]">
-                <Cpu size={14} className="text-[#24684d]" aria-hidden="true" />
-                <span>Verified hardware controller required</span>
-              </li>
-            </ul>
-          </section>
+
         </div>
       </div>
     </AppShell>

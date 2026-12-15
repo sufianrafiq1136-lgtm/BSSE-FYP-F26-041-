@@ -31,8 +31,10 @@ This document outlines the phased roadmap for **SmartFarms**, separating complet
 - [ ] Connect Figma V5 (`node-id=8-2`) via Figma plugin or authenticated browser session for 1-to-1 visual refinement.
 - [ ] Configure automated frontend test runner.
 
-## Phase 6 — Domain Business Modules (`Pending Confirmation`)
-- [ ] Implement platform admin account/farm management endpoints, farm membership management endpoints, batches, alerts, environmental settings, lighting control APIs, and owner-only financial reports per confirmed specifications.
+## Phase 6 — Farm management
+
+- [x] Farm registrations, owner onboarding and assignments, shed registry, team roles, controller management and scoped dashboards.
+- [ ] Deliver the remaining compulsory modules and product features tracked in [REQUIREMENTS_TRACEABILITY.md](./REQUIREMENTS_TRACEABILITY.md). Plan field evaluation according to [RESEARCH_EVALUATION.md](./RESEARCH_EVALUATION.md).
 
 ## Separate Hardware Integration Track (`Hardware Integration Pending`)
 - [ ] Physical on-site controller firmware/relay integration for lighting actuation and experimental bench testbed closed-loop environmental control.

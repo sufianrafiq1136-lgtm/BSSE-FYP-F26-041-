@@ -80,3 +80,7 @@ This document describes the verified architecture of **SmartFarms** and tracks p
 | OpenAPI / Swagger documentation | Planned | `@nestjs/swagger` candidate as domain endpoints expand. |
 | Frontend automated test runner | Planned | Unit/component and browser e2e test tooling not yet selected. |
 | Production deployment & hosting | Pending Confirmation | Deployment topology, HTTPS reverse proxy (`COOKIE_SECURE=true`), and CI/CD. |
+
+## Management workspace
+
+`ManagementModule` imports the existing auth guards and password hasher. The platform controller handles farm registrations and owners. The farm controller checks membership before shed and staff operations. The frontend uses role-specific App Router pages, shared forms, searchable tables and user-scoped query keys. Dashboard counts derive from the same database-backed records as the directories.

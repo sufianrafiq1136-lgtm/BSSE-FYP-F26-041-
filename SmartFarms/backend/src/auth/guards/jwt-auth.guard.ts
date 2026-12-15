@@ -134,7 +134,7 @@ export class JwtAuthGuard implements CanActivate {
 
     const memberships = await this.membershipRepository
       .createQueryBuilder('membership')
-      .innerJoin('membership.farm', 'farm', 'farm.isActive = :farmActive', {
+      .innerJoinAndSelect('membership.farm', 'farm', 'farm.isActive = :farmActive', {
         farmActive: true,
       })
       .where('membership.userId = :userId', { userId: user.id })
@@ -210,6 +210,7 @@ export class JwtAuthGuard implements CanActivate {
       authTransport: extracted.transport,
       memberships: memberships.map((m) => ({
         farmId: m.farmId,
+        farmName: m.farm?.name,
         role: m.role,
       })),
     };

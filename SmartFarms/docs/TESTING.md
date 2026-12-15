@@ -65,3 +65,15 @@ Last verified: **2026-12-15**
 
 - [ ] Automated frontend component/Playwright regression suite (manual interactive browser E2E for auth, RBAC, and Figma V5 layout already verified).
 - [ ] Physical controller hardware-in-the-loop and offline edge authentication tests (separate hardware integration task).
+
+## Farm management verification, 2026-12-15
+
+| Check | Verified result |
+|---|---|
+| Backend and frontend | Both production builds and both linters passed. Next.js generated the admin, owner and manager management routes. |
+| Unit tests | 7 suites, 31 tests passed with `npm test -- --runInBand`. |
+| Real PostgreSQL E2E | 3 suites, 25 tests passed with `npm run test:e2e -- --runInBand` on SmartFarms_test_db. Coverage includes cross-farm reads, a shed ID used under the wrong farm, manager role escalation, owner suspension, assignment updates and device permissions. |
+| Browser management workflows | Headless Chrome with the production frontend and Nest server against SmartFarms_test_db. Super Admin registered a farm and created its owner. A Farm Owner added a shed and a manager, registered a controller, rotated its key and revoked it. A Farm Manager added a worker. Each workflow checked the resulting table row or status. |
+| Development environment | Shed migration applied. After server refresh, the health endpoint reported the database up, the protected farm API required authentication and the registration route loaded. |
+
+The browser run used test fixtures and temporary local service ports 3100 and 3101. These checks verify software behavior. Field research results remain unmeasured.

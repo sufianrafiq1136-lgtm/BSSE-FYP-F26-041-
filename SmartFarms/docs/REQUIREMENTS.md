@@ -19,11 +19,11 @@ This document tracks verified technical constraints, confirmed authentication/RB
 | TR-02 | Backend uses NestJS, TypeScript (CommonJS), TypeORM, PostgreSQL (`SmartFarms_db`), and Jest on Windows. | Completed |
 | TR-03 | Backend runs on port `3001` (via `PORT`), enables CORS (`credentials: true`) for `http://localhost:3000`, uses `/api/v1` for API endpoints, and preserves `GET /health` at root with real PostgreSQL connectivity verification. | Completed |
 | TR-04 | TypeORM keeps `synchronize: false` and `dropSchema: false`; all schema changes use reviewed TypeORM migrations. | Completed |
-| TR-05 | Frontend uses Next.js, TypeScript, and Tailwind CSS inside `SmartFarms/frontend`; never store auth tokens in browser `localStorage`. | Completed (Frontend UI screens pending Figma V5) |
+| TR-05 | Frontend uses Next.js, TypeScript, and Tailwind CSS inside `SmartFarms/frontend`; never store auth tokens in browser `localStorage`. | Completed |
 | TR-06 | Environment secrets (`.env`, `.env.local`, database passwords, JWT secrets, device keys) must never be committed or exposed in documentation/logs/responses. | Completed |
 | TR-07 | All source code, comments, documentation, and user-facing interface text must be in English. | Completed |
 | TR-08 | Centralized Markdown documentation system maintained in `SmartFarms/` and synchronized with code changes. | Completed |
-| TR-09 | UI implementation must follow approved Figma V5 specifications without inventing screens or layouts. | Pending Confirmation (awaiting Figma V5 specs) |
+| TR-09 | UI implementation must follow approved Figma V5 specifications without inventing screens or layouts. | Cached V5 catalog and tokens documented in FIGMA.md |
 
 ---
 
@@ -34,12 +34,12 @@ This document tracks verified technical constraints, confirmed authentication/RB
 | ID | Requirement | Status |
 | --- | --- | --- |
 | FR-AUTH-01 | System supports four roles: `Super Admin`, `Farm Owner`, `Farm Manager`, and `Farm Worker`, enforced on the backend. | Completed (Backend) |
-| FR-AUTH-02 | `Super Admin` manages platform accounts/farms and account status without unrestricted access to private farm operational or financial data. | Completed (Guards & isolation verified; platform CRUD endpoints planned) |
+| FR-AUTH-02 | `Super Admin` manages platform accounts/farms and account status without unrestricted access to private farm operational or financial data. | Completed (Guards & isolation verified; farm registration and owner administration implemented) |
 | FR-AUTH-03 | `Farm Owner` and `Farm Manager` access SmartFarms via smartphone (`HttpOnly` cookies + CSRF) and verified on-site controller (Bearer + cryptographic device credentials). | Completed (Backend) |
 | FR-AUTH-04 | `Farm Worker` authenticates with username + password through a verified on-site controller only and is rejected on smartphone sessions. | Completed (Backend) |
 | FR-AUTH-05 | `Farm Worker` can perform explicitly authorized actions (`lighting:control`) and cannot modify environmental thresholds or critical settings. | Completed (Backend RBAC guards verified; physical actuation is Hardware Integration Pending) |
-| FR-AUTH-06 | `Farm Owner` manages owned farms, assigns managers/workers, registers/rotates/revokes controller devices, accesses financial reports, and manages authorized environmental settings. | Completed (Device endpoints + RBAC guards verified; business CRUD endpoints planned) |
-| FR-AUTH-07 | `Farm Manager` manages assigned farm operations/workers/batches/alerts and authorized environmental settings; cannot transfer ownership, assign owner roles, register controller devices, or access owner-only financials. | Completed (RBAC policy & guards verified; operational CRUD endpoints planned) |
+| FR-AUTH-06 | `Farm Owner` manages owned farms, assigns managers/workers, registers/rotates/revokes controller devices, accesses financial reports, and manages authorized environmental settings. | Completed (Device, shed and team management implemented; environmental and financial features pending) |
+| FR-AUTH-07 | `Farm Manager` manages assigned farm operations/workers/batches/alerts and authorized environmental settings; cannot transfer ownership, assign owner roles, register controller devices, or access owner-only financials. | Completed (Worker management implemented; batch, alert and environmental features pending) |
 | FR-AUTH-08 | Unauthorized cross-farm resource access returns `404 Not Found`. | Completed |
 | FR-AUTH-09 | Password hashing uses Node.js built-in async `scrypt` with unique random salts; temporary credentials enforce password change before accessing protected endpoints. | Completed |
 | FR-AUTH-10 | 15-minute JWT access tokens (`HS256`, issuer/audience/expiry validated), rotating refresh tokens (7-day smartphone, 12-hour controller) with reuse detection and family revocation, and auth rate limiting. | Completed |
@@ -50,5 +50,9 @@ This document tracks verified technical constraints, confirmed authentication/RB
 - Physical controller relay actuation (switching real shed lights on/off) and closed-loop bench testbed telemetry/actuation loop.
 - Offline controller authentication and local edge credential caching.
 
-### 2.3 Pending Business Modules (`Pending Confirmation`)
-- **Pending Confirmation**: Domain business CRUD modules (platform account/farm management endpoints, farm membership assignment endpoints, batches, alerts, telemetry, financial reporting) and Figma V5 frontend screens.
+### 2.3 Business modules
+- Farm and owner management, shed and team assignments, and device administration are implemented. The matrix below tracks the remaining compulsory modules.
+
+## Compulsory product and research scope
+
+The [traceability matrix](./REQUIREMENTS_TRACEABILITY.md) maps the five core modules and four product features to implementation and evidence. The [research evaluation protocol](./RESEARCH_EVALUATION.md) records the thresholds and pilot scope. Offline Urdu flock entry and daily Urdu owner summaries are explicit language requirements.

@@ -118,8 +118,7 @@ function ChangePasswordForm() {
           <p className="mt-1.5 text-xs text-[#657a70]">
             Signed in as{" "}
             <strong className="text-[#173d30]">{user?.username}</strong>.
-            Updating your password revokes all active sessions and requires a
-            fresh sign-in.
+            After changing your password, sign in again on each device.
           </p>
         </div>
 

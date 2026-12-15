@@ -24,6 +24,8 @@ All project specifications, architecture notes, API/DB contracts, and verified p
 - [docs/FIGMA.md](./docs/FIGMA.md) — Figma V5 design references and pending UI specs
 - [docs/TESTING.md](./docs/TESTING.md) — Testing stack, commands, and latest verified results
 
+Before implementing new functionality, read [RESEARCH_EVALUATION.md](./docs/RESEARCH_EVALUATION.md) and [REQUIREMENTS_TRACEABILITY.md](./docs/REQUIREMENTS_TRACEABILITY.md). Preserve teacher thresholds, update affected matrix rows and keep actual results unmeasured until supported by real partner-farm evidence. Refer discrepancies to the supervisor.
+
 ### Mandatory Rules for Future Coding Agents
 1. **Read Before Implementing**: Before designing or coding any feature, read the relevant files above (at minimum `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/PROGRESS.md`, plus `docs/DATABASE.md`, `docs/API.md`, `docs/RBAC.md`, `docs/FIGMA.md`, or `docs/TESTING.md` as applicable) along with the subproject `AGENTS.md`.
 2. **Respect Pending Specifications**: Never invent business requirements, database entities, role permissions, or Figma V5 UI designs. If a specification is marked `Pending Confirmation`, ask the user before implementing it.

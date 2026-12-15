@@ -14,14 +14,13 @@ export default function NotFoundPage() {
             <Compass size={28} aria-hidden="true" />
           </div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#657a70]">
-            HTTP 404 • Not Found
+            Page unavailable
           </p>
           <h1 className="mt-2 text-2xl font-bold text-[#173d30]">
             Page or resource not found
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[#657a70]">
-            The requested Smart Farms route or farm resource does not exist or
-            is outside your authorized scope.
+            Check the address or return to your farm workspace.
           </p>
           <div className="mt-6 flex justify-center">
             <Link

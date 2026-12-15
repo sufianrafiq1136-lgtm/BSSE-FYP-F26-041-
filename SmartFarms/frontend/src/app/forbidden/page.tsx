@@ -31,18 +31,17 @@ export default function ForbiddenPage() {
             <ShieldX size={28} aria-hidden="true" />
           </div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#657a70]">
-            HTTP 403 • Access Restricted
+            Access restricted
           </p>
           <h1 className="mt-2 text-2xl font-bold text-[#173d30]">
-            Unauthorized Role Access
+            This page is restricted
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[#657a70]">
             Your current role (
             <strong className="text-[#173d30]">
               {formatRoleLabel(primaryRole)}
             </strong>
-            ) is not permitted to access this workspace. Permissions are
-            enforced by the Smart Farms backend.
+            ) is not permitted to access this workspace.
           </p>
 
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">

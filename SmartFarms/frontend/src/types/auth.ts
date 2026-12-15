@@ -20,6 +20,7 @@ export type Permission =
   | "lighting:control";
 
 export interface AuthMembership {
+  farmName?: string;
   farmId: string;
   role: FarmRole;
   permissions: Permission[];

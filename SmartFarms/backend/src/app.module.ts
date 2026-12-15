@@ -1,3 +1,4 @@
+import { ManagementModule } from './management/management.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
@@ -17,6 +18,7 @@ import { createTypeOrmModuleOptions } from './database/database.config';
       useFactory: (config: ConfigService) => createTypeOrmModuleOptions(config),
     }),
     AuthModule,
+    ManagementModule,
   ],
   controllers: [AppController],
   providers: [
