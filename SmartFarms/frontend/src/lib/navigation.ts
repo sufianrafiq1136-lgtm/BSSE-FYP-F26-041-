@@ -12,144 +12,201 @@ export type NavIconKey =
   | "lightbulb"
   | "shield";
 
+export type TileTone =
+  | "sage"
+  | "mint"
+  | "indigo"
+  | "rose"
+  | "emerald"
+  | "amber"
+  | "sky"
+  | "purple";
+
+export const TILE_TONE_CLASSES: Record<TileTone, string> = {
+  sage: "bg-[#ddebdd] text-[#24684d]",
+  mint: "bg-[#e0f2dc] text-[#24684d]",
+  indigo: "bg-[#e0e7ff] text-[#4338ca]",
+  rose: "bg-[#fce7f3] text-[#be185d]",
+  emerald: "bg-[#d1fae5] text-[#047857]",
+  amber: "bg-[#fef3c7] text-[#b45309]",
+  sky: "bg-[#e0f2fe] text-[#0369a1]",
+  purple: "bg-[#f3e8ff] text-[#7e22ce]",
+};
+
 export interface NavItem {
   label: string;
   href: string;
   icon: NavIconKey;
+  tone: TileTone;
   section: "primary" | "system";
 }
 
 const ROLE_NAVIGATION: Record<EffectiveRole, NavItem[]> = {
   SUPER_ADMIN: [
     {
-      label: "Platform Overview",
+      label: "Overview",
       href: "/dashboard/admin",
       icon: "dashboard",
+      tone: "sage",
       section: "primary",
     },
     {
-      label: "Platform Accounts",
+      label: "Platform accounts",
       href: "/dashboard/admin#accounts",
       icon: "users",
+      tone: "sky",
       section: "primary",
     },
     {
-      label: "Farm Registrations",
+      label: "Farm registrations",
       href: "/dashboard/admin#farms",
       icon: "building",
+      tone: "mint",
       section: "primary",
     },
     {
-      label: "Security & Access",
+      label: "Security & access",
       href: "/dashboard/admin#security",
       icon: "shield",
+      tone: "purple",
       section: "primary",
     },
     {
-      label: "System Health",
+      label: "System health",
       href: "/system-status",
       icon: "activity",
+      tone: "emerald",
       section: "system",
     },
   ],
   FARM_OWNER: [
     {
-      label: "Owner Overview",
+      label: "Overview",
       href: "/dashboard/owner",
       icon: "dashboard",
+      tone: "sage",
       section: "primary",
     },
     {
-      label: "Owned Farms & Sheds",
+      label: "Farms & sheds",
       href: "/dashboard/owner#farms",
       icon: "building",
+      tone: "mint",
       section: "primary",
     },
     {
-      label: "Controller Devices",
+      label: "Controller devices",
       href: "/dashboard/owner#devices",
       icon: "cpu",
+      tone: "purple",
       section: "primary",
     },
     {
-      label: "Team Assignments",
+      label: "Team & roles",
       href: "/dashboard/owner#team",
       icon: "users",
+      tone: "sky",
       section: "primary",
     },
     {
-      label: "Financial Reports",
+      label: "Financial reports",
       href: "/dashboard/owner#financials",
       icon: "dollar",
+      tone: "amber",
       section: "primary",
     },
     {
-      label: "Environmental Settings",
+      label: "Environmental settings",
       href: "/dashboard/owner#environment",
       icon: "sliders",
+      tone: "indigo",
       section: "primary",
     },
     {
-      label: "System Health",
+      label: "System health",
       href: "/system-status",
       icon: "activity",
+      tone: "emerald",
       section: "system",
     },
   ],
   FARM_MANAGER: [
     {
-      label: "Manager Overview",
+      label: "Overview",
       href: "/dashboard/manager",
       icon: "dashboard",
+      tone: "sage",
       section: "primary",
     },
     {
-      label: "Assigned Operations",
+      label: "Assigned operations",
       href: "/dashboard/manager#operations",
       icon: "building",
+      tone: "mint",
       section: "primary",
     },
     {
-      label: "Worker Assignments",
+      label: "Workers & tasks",
       href: "/dashboard/manager#workers",
       icon: "users",
+      tone: "sky",
       section: "primary",
     },
     {
-      label: "Alerts & Batches",
+      label: "Alerts & batches",
       href: "/dashboard/manager#alerts",
       icon: "bell",
+      tone: "amber",
       section: "primary",
     },
     {
-      label: "Environmental Settings",
+      label: "Environmental settings",
       href: "/dashboard/manager#environment",
       icon: "sliders",
+      tone: "indigo",
       section: "primary",
     },
     {
-      label: "System Health",
+      label: "System health",
       href: "/system-status",
       icon: "activity",
+      tone: "emerald",
       section: "system",
     },
   ],
   FARM_WORKER: [
     {
-      label: "Controller Overview",
+      label: "Controller overview",
       href: "/dashboard/worker",
       icon: "dashboard",
+      tone: "sage",
       section: "primary",
     },
     {
-      label: "Lighting Controls",
+      label: "Lighting controls",
       href: "/dashboard/worker#lighting",
       icon: "lightbulb",
+      tone: "amber",
       section: "primary",
     },
   ],
   NONE: [],
 };
+
+export function getWorkspaceHeading(role: EffectiveRole): string {
+  switch (role) {
+    case "SUPER_ADMIN":
+      return "ADMIN WORKSPACE";
+    case "FARM_OWNER":
+      return "OWNER WORKSPACE";
+    case "FARM_MANAGER":
+      return "MANAGER WORKSPACE";
+    case "FARM_WORKER":
+      return "CONTROLLER WORKSPACE";
+    default:
+      return "WORKSPACE";
+  }
+}
 
 export function getNavigationForRole(role: EffectiveRole): NavItem[] {
   return ROLE_NAVIGATION[role] ?? [];

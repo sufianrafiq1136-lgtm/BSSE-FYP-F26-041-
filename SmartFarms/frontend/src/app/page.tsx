@@ -20,15 +20,15 @@ export default function HomePage() {
   }, [router, status, user]);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-[#fffdf7] px-6">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-[#f3f6f3] px-6">
       <BrandMark />
-      <div className="flex items-center gap-2 text-sm text-[#70695d]">
+      <div className="flex items-center gap-2 text-sm text-[#657a70]">
         <Loader2
           size={18}
-          className="animate-spin text-[#8b6500]"
+          className="animate-spin text-[#24684d]"
           aria-hidden="true"
         />
-        <span>Loading SmartFarms workspace…</span>
+        <span>Loading Smart Farms workspace…</span>
       </div>
     </main>
   );

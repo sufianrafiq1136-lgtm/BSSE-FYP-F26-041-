@@ -11,6 +11,7 @@ import { useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { AppShell } from "@/components/layout/app-shell";
 import { DemoNoticeBanner } from "@/components/shared/demo-notice-banner";
+import { TILE_TONE_CLASSES } from "@/lib/navigation";
 import { useAuth } from "@/providers/auth-provider";
 
 function FarmManagerDashboardContent() {
@@ -25,118 +26,130 @@ function FarmManagerDashboardContent() {
 
   return (
     <AppShell
-      eyebrow="Farm Operations Management"
-      pageTitle="Farm Manager Overview"
-      subtitle="Manage assigned farm operations, worker assignments, batches, alerts, and authorized environmental settings."
+      eyebrow="MANAGER / OVERVIEW"
+      pageTitle="Overview"
+      subtitle="Smart Farms • Assigned farm operations • Demonstration operational previews"
       selectedFarmId={activeFarmId}
       onSelectFarmId={setSelectedFarmId}
     >
       <div className="space-y-6">
         <DemoNoticeBanner
-          title="Demonstration Operational Preview"
-          description="Your assigned farms and permissions are verified live from GET /api/v1/auth/me. Batch, alert, and environmental cards below are labeled demonstration placeholders — no fabricated live sensor readings are displayed."
+          title="Demonstration operational preview"
+          description="Your assigned farms are loaded live from GET /api/v1/auth/me. Batch, alert, and environmental cards are labeled demonstration previews; no fabricated live sensor telemetry is displayed."
         />
 
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            {
-              label: "Assigned Farms",
-              value: String(managedMemberships.length),
-              note: "Verified active memberships",
-              icon: Building2,
-            },
-            {
-              label: "Active Batches (Demo)",
-              value: "—",
-              note: "Pending operational batches API",
-              icon: Bell,
-            },
-            {
-              label: "Worker Scope",
-              value: "Workers Only",
-              note: "Cannot assign Owner or Manager roles",
-              icon: Users,
-            },
-            {
-              label: "Environmental Settings",
-              value: "Authorized",
-              note: "Closed-loop disabled on prod farms",
-              icon: SlidersHorizontal,
-            },
-          ].map((card) => (
-            <article key={card.label} className="sf-card p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#777063]">
-                  {card.label}
-                </span>
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#fff3c7] text-[#805c00]">
-                  <card.icon size={18} aria-hidden="true" />
-                </span>
-              </div>
-              <p className="mt-3 text-2xl font-bold text-[#30291b]">
-                {card.value}
+        {/* V5 Soft Sage Summary Banner */}
+        <section className="sf-summary-banner p-6">
+          <h2 className="text-base font-bold text-[#173d30]">
+            Assigned operations at a glance
+          </h2>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <p className="text-2xl font-bold text-[#173d30]">
+                {managedMemberships.length}{" "}
+                {managedMemberships.length === 1 ? "farm" : "farms"}
               </p>
-              <p className="mt-1 text-xs text-[#70695d]">{card.note}</p>
-            </article>
-          ))}
+              <p className="mt-0.5 text-xs text-[#34483e]">
+                Verified assigned farms (Live)
+              </p>
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-[#173d30]">Workers only</p>
+              <p className="mt-0.5 text-xs text-[#34483e]">
+                Team assignment boundary
+              </p>
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-[#173d30]">Testbed only</p>
+              <p className="mt-0.5 text-xs text-[#34483e]">
+                Production closed-loop disabled
+              </p>
+            </div>
+          </div>
         </section>
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <section id="operations" className="sf-card p-6">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#30291b]">
-                Assigned Farm Operations & Alerts
-              </h2>
-              <span className="rounded-full bg-[#fff3c8] px-2.5 py-0.5 text-[10px] font-bold text-[#8b6500]">
-                Demonstration Data
+        <div>
+          <h2 className="mb-3 text-base font-bold text-[#173d30]">
+            Applications
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <article id="operations" className="sf-card p-5">
+              <span
+                className={`grid h-11 w-11 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.mint}`}
+              >
+                <Building2 size={20} aria-hidden="true" />
               </span>
-            </div>
-            <p className="text-xs leading-relaxed text-[#70695d]">
-              Managers oversee daily operations, active batches, and operational
-              alerts strictly for their assigned farms. Cross-farm access is
-              rejected with HTTP 404 by backend guards.
-            </p>
-          </section>
-
-          <section id="workers" className="sf-card p-6">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#30291b]">
-                Role Boundaries (Backend Enforced)
-              </h2>
-              <span className="rounded-full bg-[#f9e9e6] px-2.5 py-0.5 text-[10px] font-bold text-[#8d4242]">
-                Restricted
-              </span>
-            </div>
-            <div className="flex items-start gap-3 text-xs leading-relaxed text-[#70695d]">
-              <ShieldAlert
-                size={18}
-                className="mt-0.5 shrink-0 text-[#8d4242]"
-                aria-hidden="true"
-              />
-              <p>
-                Farm Managers cannot transfer farm ownership, assign Owner or
-                Manager roles, register/revoke controller devices, or access
-                Owner-only financial reports.
+              <h3 className="mt-3.5 text-sm font-bold text-[#173d30]">
+                Assigned operations
+              </h3>
+              <p className="mt-1 text-xs text-[#657a70]">
+                Daily farm operations scoped strictly to assigned farms (Demo)
               </p>
-            </div>
-          </section>
+            </article>
+
+            <article id="alerts" className="sf-card p-5">
+              <span
+                className={`grid h-11 w-11 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.amber}`}
+              >
+                <Bell size={20} aria-hidden="true" />
+              </span>
+              <h3 className="mt-3.5 text-sm font-bold text-[#173d30]">
+                Batches &amp; alerts
+              </h3>
+              <p className="mt-1 text-xs text-[#657a70]">
+                Active batches and priority operational alerts (Demo)
+              </p>
+            </article>
+
+            <article id="workers" className="sf-card p-5">
+              <span
+                className={`grid h-11 w-11 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.sky}`}
+              >
+                <Users size={20} aria-hidden="true" />
+              </span>
+              <h3 className="mt-3.5 text-sm font-bold text-[#173d30]">
+                Worker assignments
+              </h3>
+              <p className="mt-1 text-xs text-[#657a70]">
+                Manage assigned Farm Workers (Demo preview)
+              </p>
+            </article>
+
+            <article id="environment" className="sf-card p-5">
+              <span
+                className={`grid h-11 w-11 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.indigo}`}
+              >
+                <SlidersHorizontal size={20} aria-hidden="true" />
+              </span>
+              <h3 className="mt-3.5 text-sm font-bold text-[#173d30]">
+                Environmental settings
+              </h3>
+              <p className="mt-1 text-xs text-[#657a70]">
+                Authorized thresholds (Hardware integration pending)
+              </p>
+            </article>
+          </div>
         </div>
 
-        <section id="environment" className="sf-card p-6">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#30291b]">
-              Authorized Environmental Settings
-            </h2>
-            <span className="rounded-full bg-[#fff3c8] px-2.5 py-0.5 text-[10px] font-bold text-[#8b6500]">
-              Hardware Integration Pending
+        <section className="sf-card p-6">
+          <div className="flex items-start gap-3">
+            <span
+              className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.rose}`}
+            >
+              <ShieldAlert size={19} aria-hidden="true" />
             </span>
+            <div>
+              <h2 className="text-sm font-bold text-[#173d30]">
+                Manager Role Boundaries (Backend Enforced)
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#657a70]">
+                Farm Managers cannot transfer farm ownership, assign Owner or
+                Manager roles, register/revoke controller devices, or access
+                Owner-only financial reports. Unauthorized cross-farm requests
+                return HTTP 404.
+              </p>
+            </div>
           </div>
-          <p className="text-xs leading-relaxed text-[#70695d]">
-            Authorized environmental threshold management is available to Farm
-            Managers on assigned farms once hardware telemetry is connected.
-            Real closed-loop environmental control remains restricted to the
-            experimental bench testbed.
-          </p>
         </section>
       </div>
     </AppShell>

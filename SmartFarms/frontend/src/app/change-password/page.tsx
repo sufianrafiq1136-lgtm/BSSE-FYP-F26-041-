@@ -89,40 +89,45 @@ function ChangePasswordForm() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-[#fffdf7] px-4 py-10">
-      <div className="w-full max-w-lg">
+    <main className="min-h-screen bg-[#f3f6f3] px-4 py-10 text-[#34483e] sm:px-8">
+      <div className="mx-auto max-w-2xl">
         <div className="mb-6 flex items-center justify-between">
           <BrandMark compact />
           <button
             type="button"
             onClick={() => void handleSignOut()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#e8ddc0] bg-white px-3 py-1.5 text-xs font-semibold text-[#6e675a] hover:bg-[#fff2bd] hover:text-[#8b6500]"
+            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#d6e3d8] bg-white px-3 py-1.5 text-xs font-semibold text-[#34483e] hover:bg-[#e5f2e8] hover:text-[#173d30]"
           >
             <LogOut size={14} aria-hidden="true" />
             Sign out
           </button>
         </div>
 
-        <section className="sf-card p-7 sm:p-9">
-          <div className="mb-6">
-            <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-[#fff3c8] text-[#8b6500]">
-              <KeyRound size={22} aria-hidden="true" />
-            </div>
-            <h1 className="font-display text-3xl font-medium tracking-tight text-[#30291b]">
-              {isMandatory ? "Set a permanent password" : "Change password"}
+        <div className="mb-5">
+          <p className="text-xs font-bold text-[#173d30]">
+            SmartFarms / Account
+          </p>
+          <div className="mt-1.5 flex items-center gap-3">
+            <span className="grid h-10 w-10 place-items-center rounded-[10px] bg-[#ddebdd] text-[#24684d]">
+              <KeyRound size={20} aria-hidden="true" />
+            </span>
+            <h1 className="text-2xl font-bold tracking-tight text-[#173d30] sm:text-3xl">
+              {isMandatory ? "Change password" : "Change password"}
             </h1>
-            <p className="mt-2 text-sm text-[#70695d]">
-              Signed in as{" "}
-              <strong className="text-[#30291b]">{user?.username}</strong>.
-              Updating your password revokes all active sessions and requires a
-              fresh sign-in.
-            </p>
           </div>
+          <p className="mt-1.5 text-xs text-[#657a70]">
+            Signed in as{" "}
+            <strong className="text-[#173d30]">{user?.username}</strong>.
+            Updating your password revokes all active sessions and requires a
+            fresh sign-in.
+          </p>
+        </div>
 
+        <section className="sf-card p-6 sm:p-8">
           {isMandatory && (
             <div
               role="status"
-              className="mb-5 flex items-start gap-2.5 rounded-xl bg-[#fff0b8] px-4 py-3 text-xs font-medium text-[#735100]"
+              className="mb-5 flex items-start gap-2.5 rounded-xl bg-[#fef3c7] px-4 py-3 text-xs font-medium text-[#92400e]"
             >
               <ShieldAlert
                 size={16}
@@ -131,7 +136,7 @@ function ChangePasswordForm() {
               />
               <span>
                 Your account is using a temporary credential. You must set a new
-                permanent password before accessing your SmartFarms dashboard.
+                permanent password before accessing your Smart Farms dashboard.
               </span>
             </div>
           )}
@@ -139,7 +144,7 @@ function ChangePasswordForm() {
           {submitError && (
             <div
               role="alert"
-              className="mb-5 rounded-xl bg-[#f9e9e6] px-4 py-3 text-xs text-[#8d4242]"
+              className="mb-5 rounded-xl bg-[#fef2f2] px-4 py-3 text-xs text-[#991b1b]"
             >
               <div className="flex items-start gap-2 font-semibold">
                 <AlertCircle
@@ -167,7 +172,7 @@ function ChangePasswordForm() {
             <div>
               <label
                 htmlFor="currentPassword"
-                className="mb-1.5 block text-xs font-bold text-[#504838]"
+                className="mb-1.5 block text-xs font-bold text-[#173d30]"
               >
                 Current password
               </label>
@@ -176,10 +181,10 @@ function ChangePasswordForm() {
                 type="password"
                 autoComplete="current-password"
                 {...register("currentPassword")}
-                className="w-full rounded-xl border border-[#e9dfc4] bg-white px-3.5 py-2.5 text-sm text-[#30291d] outline-none focus:border-[#dbb13f] focus:ring-3 focus:ring-[#e5ad00]/20"
+                className="w-full rounded-lg border border-transparent bg-[#f1f4f1] px-3.5 py-2.5 text-sm text-[#173d30] outline-none focus:border-[#24684d] focus:bg-white focus:ring-2 focus:ring-[#24684d]/20"
               />
               {errors.currentPassword && (
-                <p className="mt-1 text-xs text-[#8d4242]">
+                <p className="mt-1 text-xs text-[#991b1b]">
                   {errors.currentPassword.message}
                 </p>
               )}
@@ -188,19 +193,19 @@ function ChangePasswordForm() {
             <div>
               <label
                 htmlFor="newPassword"
-                className="mb-1.5 block text-xs font-bold text-[#504838]"
+                className="mb-1.5 block text-xs font-bold text-[#173d30]"
               >
-                New password
+                New password (minimum 12 characters)
               </label>
               <input
                 id="newPassword"
                 type="password"
                 autoComplete="new-password"
                 {...register("newPassword")}
-                className="w-full rounded-xl border border-[#e9dfc4] bg-white px-3.5 py-2.5 text-sm text-[#30291d] outline-none focus:border-[#dbb13f] focus:ring-3 focus:ring-[#e5ad00]/20"
+                className="w-full rounded-lg border border-transparent bg-[#f1f4f1] px-3.5 py-2.5 text-sm text-[#173d30] outline-none focus:border-[#24684d] focus:bg-white focus:ring-2 focus:ring-[#24684d]/20"
               />
               {errors.newPassword && (
-                <p className="mt-1 text-xs text-[#8d4242]">
+                <p className="mt-1 text-xs text-[#991b1b]">
                   {errors.newPassword.message}
                 </p>
               )}
@@ -209,7 +214,7 @@ function ChangePasswordForm() {
             <div>
               <label
                 htmlFor="confirmPassword"
-                className="mb-1.5 block text-xs font-bold text-[#504838]"
+                className="mb-1.5 block text-xs font-bold text-[#173d30]"
               >
                 Confirm new password
               </label>
@@ -218,17 +223,17 @@ function ChangePasswordForm() {
                 type="password"
                 autoComplete="new-password"
                 {...register("confirmPassword")}
-                className="w-full rounded-xl border border-[#e9dfc4] bg-white px-3.5 py-2.5 text-sm text-[#30291d] outline-none focus:border-[#dbb13f] focus:ring-3 focus:ring-[#e5ad00]/20"
+                className="w-full rounded-lg border border-transparent bg-[#f1f4f1] px-3.5 py-2.5 text-sm text-[#173d30] outline-none focus:border-[#24684d] focus:bg-white focus:ring-2 focus:ring-[#24684d]/20"
               />
               {errors.confirmPassword && (
-                <p className="mt-1 text-xs text-[#8d4242]">
+                <p className="mt-1 text-xs text-[#991b1b]">
                   {errors.confirmPassword.message}
                 </p>
               )}
             </div>
 
-            <div className="rounded-xl border border-[#efe5c6] bg-[#fffdf7] p-3.5 text-xs text-[#70695d]">
-              <p className="mb-2 font-semibold text-[#504838]">
+            <div className="rounded-xl bg-[#f3f6f3] p-3.5 text-xs text-[#657a70]">
+              <p className="mb-2 font-semibold text-[#173d30]">
                 Password requirements
               </p>
               <ul className="space-y-1">
@@ -237,8 +242,8 @@ function ChangePasswordForm() {
                     size={14}
                     className={
                       watchedNew.length >= 12
-                        ? "text-[#8b6500]"
-                        : "text-[#c8bd9f]"
+                        ? "text-[#24684d]"
+                        : "text-[#9cb0a4]"
                     }
                   />
                   <span>At least 12 characters</span>
@@ -248,8 +253,8 @@ function ChangePasswordForm() {
                     size={14}
                     className={
                       watchedNew.length > 0 && watchedNew !== watchedCurrent
-                        ? "text-[#8b6500]"
-                        : "text-[#c8bd9f]"
+                        ? "text-[#24684d]"
+                        : "text-[#9cb0a4]"
                     }
                   />
                   <span>Different from current password</span>
@@ -261,7 +266,7 @@ function ChangePasswordForm() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="sf-btn-primary inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm shadow-sm"
+                className="sf-btn-primary inline-flex flex-1 items-center justify-center gap-2 rounded-[8px] px-4 py-2.5 text-sm"
               >
                 {isSubmitting && (
                   <Loader2
@@ -278,7 +283,7 @@ function ChangePasswordForm() {
               {!isMandatory && user && (
                 <Link
                   href={resolveDefaultRoute(user)}
-                  className="rounded-xl border border-[#e8ddc0] bg-white px-4 py-3 text-sm font-semibold text-[#6e675a] hover:bg-[#fff2bd] hover:text-[#8b6500]"
+                  className="rounded-[8px] border border-[#d6e3d8] bg-white px-4 py-2.5 text-sm font-semibold text-[#34483e] hover:bg-[#e5f2e8] hover:text-[#173d30]"
                 >
                   Cancel
                 </Link>

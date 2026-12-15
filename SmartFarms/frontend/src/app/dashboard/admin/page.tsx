@@ -4,6 +4,7 @@ import { Building2, Lock, ShieldCheck, Users } from "lucide-react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { AppShell } from "@/components/layout/app-shell";
 import { DemoNoticeBanner } from "@/components/shared/demo-notice-banner";
+import { TILE_TONE_CLASSES } from "@/lib/navigation";
 import { useAuth } from "@/providers/auth-provider";
 
 function SuperAdminDashboardContent() {
@@ -11,135 +12,111 @@ function SuperAdminDashboardContent() {
 
   return (
     <AppShell
-      eyebrow="Platform Administration"
-      pageTitle="Super Admin Overview"
-      subtitle="Manage SmartFarms platform accounts, farm registrations, and platform-level account status."
+      eyebrow="ADMIN / OVERVIEW"
+      pageTitle="Overview"
+      subtitle="Smart Farms • Platform administration workspace"
     >
       <div className="space-y-6">
         <DemoNoticeBanner
-          title="Platform Scope & Demonstration Data"
-          description="Your authenticated profile is loaded live from GET /api/v1/auth/me. Platform account and farm registration counts below are demonstration placeholders until platform CRUD endpoints are approved."
+          title="Live platform auth • Demonstration summary"
+          description="Your platform admin identity is verified live from GET /api/v1/auth/me. Platform account and farm registration management views below are clearly labeled previews pending platform CRUD endpoints."
         />
 
-        <section className="sf-hero p-6 sm:p-7">
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8a6400]">
-            Verified Platform Session
-          </p>
-          <h2 className="font-display mt-2 max-w-xl text-2xl font-medium text-[#30291b] sm:text-3xl">
-            Welcome, {user?.fullName || user?.username}.
+        {/* V5 Soft Sage Summary Banner */}
+        <section className="sf-summary-banner p-6">
+          <h2 className="text-base font-bold text-[#173d30]">
+            Platform governance at a glance
           </h2>
-          <p className="mt-2 max-w-2xl text-sm text-[#70695c]">
-            Super Admin accounts govern platform registration and account
-            lifecycle status. By design, private farm operational telemetry and
-            owner financial records remain isolated from platform admin routes.
-          </p>
-        </section>
-
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            {
-              label: "Active Platform Account",
-              value: user?.username ?? "superadmin",
-              note: "Live from /api/v1/auth/me",
-              icon: ShieldCheck,
-            },
-            {
-              label: "Platform Accounts (Demo)",
-              value: "—",
-              note: "Pending platform accounts API",
-              icon: Users,
-            },
-            {
-              label: "Registered Farms (Demo)",
-              value: "—",
-              note: "Pending farm registration API",
-              icon: Building2,
-            },
-            {
-              label: "Private Farm Isolation",
-              value: "404 Enforced",
-              note: "No unrestricted farm data access",
-              icon: Lock,
-            },
-          ].map((card) => (
-            <article key={card.label} className="sf-card p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#777063]">
-                  {card.label}
-                </span>
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#fff3c7] text-[#805c00]">
-                  <card.icon size={18} aria-hidden="true" />
-                </span>
-              </div>
-              <p className="mt-3 text-2xl font-bold tracking-tight text-[#30291b]">
-                {card.value}
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <p className="text-2xl font-bold text-[#173d30]">
+                {user?.username ?? "superadmin"}
               </p>
-              <p className="mt-1 text-xs text-[#70695d]">{card.note}</p>
-            </article>
-          ))}
+              <p className="mt-0.5 text-xs text-[#34483e]">
+                Active platform admin (Live)
+              </p>
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-[#173d30]">404 Isolated</p>
+              <p className="mt-0.5 text-xs text-[#34483e]">
+                Private farm data boundary
+              </p>
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-[#173d30]">OWASP N=2¹⁷</p>
+              <p className="mt-0.5 text-xs text-[#34483e]">
+                Node scrypt + HttpOnly CSRF
+              </p>
+            </div>
+          </div>
         </section>
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <section id="accounts" className="sf-card p-6">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#30291b]">
-                Platform Account Governance
-              </h2>
-              <span className="rounded-full bg-[#fff3c8] px-2.5 py-0.5 text-[10px] font-bold text-[#8b6500]">
-                Demo Preview
-              </span>
-            </div>
-            <p className="text-xs leading-relaxed text-[#70695d]">
-              Super Admin manages platform account provisioning and account
-              status (`ACTIVE`, `SUSPENDED`, `DEACTIVATED`). Suspending an
-              account immediately invalidates active sessions on the next API
-              request.
-            </p>
-          </section>
-
-          <section id="farms" className="sf-card p-6">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#30291b]">
-                Farm Registrations & Isolation Policy
-              </h2>
-              <span className="rounded-full bg-[#fff3c8] px-2.5 py-0.5 text-[10px] font-bold text-[#8b6500]">
-                Backend Enforced
-              </span>
-            </div>
-            <p className="text-xs leading-relaxed text-[#70695d]">
-              Farms are isolated at the database query and guard level
-              (`FarmScopeGuard`). Requests to private farm operational or
-              financial endpoints without explicit farm membership return HTTP
-              404.
-            </p>
-          </section>
-        </div>
-
-        <section id="security" className="sf-card p-6">
-          <h2 className="text-sm font-bold text-[#30291b]">
-            Active Security Posture (Verified)
+        <div>
+          <h2 className="mb-3 text-base font-bold text-[#173d30]">
+            Platform modules
           </h2>
-          <dl className="mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
-            <div className="rounded-xl border border-[#f1e8d1] bg-[#fffdf7] p-3.5">
-              <dt className="text-[#70695d]">Password Hashing</dt>
-              <dd className="mt-1 font-bold text-[#30291b]">
-                Node scrypt (OWASP N=2¹⁷, r=8, p=1)
-              </dd>
-            </div>
-            <div className="rounded-xl border border-[#f1e8d1] bg-[#fffdf7] p-3.5">
-              <dt className="text-[#70695d]">Session Protection</dt>
-              <dd className="mt-1 font-bold text-[#30291b]">
-                HttpOnly Cookies + CSRF + Atomic Refresh
-              </dd>
-            </div>
-            <div className="rounded-xl border border-[#f1e8d1] bg-[#fffdf7] p-3.5">
-              <dt className="text-[#70695d]">Closed-Loop Control</dt>
-              <dd className="mt-1 font-bold text-[#30291b]">
-                Disabled on Production (Testbed Only)
-              </dd>
-            </div>
-          </dl>
-        </section>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <article id="accounts" className="sf-card p-5">
+              <span
+                className={`grid h-11 w-11 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.sky}`}
+              >
+                <Users size={20} aria-hidden="true" />
+              </span>
+              <h3 className="mt-3.5 text-sm font-bold text-[#173d30]">
+                Platform accounts
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[#657a70]">
+                Manage platform accounts and account status (ACTIVE, SUSPENDED,
+                DEACTIVATED). Demonstration preview.
+              </p>
+            </article>
+
+            <article id="farms" className="sf-card p-5">
+              <span
+                className={`grid h-11 w-11 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.mint}`}
+              >
+                <Building2 size={20} aria-hidden="true" />
+              </span>
+              <h3 className="mt-3.5 text-sm font-bold text-[#173d30]">
+                Farm registrations
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[#657a70]">
+                Onboard farms and manage farm registration lifecycle.
+                Demonstration preview pending platform CRUD.
+              </p>
+            </article>
+
+            <article id="security" className="sf-card p-5">
+              <span
+                className={`grid h-11 w-11 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.purple}`}
+              >
+                <ShieldCheck size={20} aria-hidden="true" />
+              </span>
+              <h3 className="mt-3.5 text-sm font-bold text-[#173d30]">
+                Session & token security
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[#657a70]">
+                15m HS256 JWTs, atomic rotating refresh tokens, reuse family
+                revocation, and auth rate limiting active.
+              </p>
+            </article>
+
+            <article className="sf-card p-5">
+              <span
+                className={`grid h-11 w-11 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.amber}`}
+              >
+                <Lock size={20} aria-hidden="true" />
+              </span>
+              <h3 className="mt-3.5 text-sm font-bold text-[#173d30]">
+                Private farm isolation
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[#657a70]">
+                Super Admin has no unrestricted access to private farm
+                operational or owner financial records (`404` enforced).
+              </p>
+            </article>
+          </div>
+        </div>
       </div>
     </AppShell>
   );

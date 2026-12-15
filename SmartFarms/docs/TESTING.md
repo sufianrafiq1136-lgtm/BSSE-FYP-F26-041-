@@ -56,11 +56,12 @@ Last verified: **2026-12-15**
 | Production Build & TypeScript | `npm run build` | Passed | Compiled and prerendered all 10 routes (`/`, `/_not-found`, `/change-password`, `/dashboard/{admin,manager,owner,worker}`, `/forbidden`, `/login`, `/system-status`) |
 | Static Token Storage Audit | `Select-String 'localStorage\|sessionStorage' SmartFarms/frontend/src` | Passed | `0` matches — zero browser storage usage for auth tokens |
 | Live Browser Auth & RBAC E2E | Interactive browser verification at `http://localhost:3000` against `SmartFarms_test_db` backend | Passed | Verified `/` -> `/login` redirect, `worker_a` smartphone rejection (`403`), `temp_owner` mandatory `/change-password` -> re-login -> `/dashboard/owner` (live controller devices + Farm selector), unauthorized `/dashboard/admin` -> `/forbidden` (`403`), logout + session invalidation, `superadmin` `/dashboard/admin` (no Farm selector), and `375x812` mobile drawer with `0` console errors; caught and fixed `/change-password` redirect race in `RequireAuth` |
+| Figma V5 Visual Alignment Browser Check | Interactive browser verification at `http://localhost:3000` against live `SmartFarms_db` backend (`1280x720`) | Passed | Re-verified `npm run lint` and `npm run build` (10 routes) after applying Figma V5 sage-and-forest-green design tokens (`#F3F6F3`, `#FFFFFF`, `#173D30`, `#24684D`, `#DDEBDD`); verified `/system-status` (`Running`/`Reachable`/`Connected`) and `/login` V5 visual layout with legacy public `Register` link omitted and `0` console errors |
 | Automated Unit / Component Runner | Not configured yet | Planned | Pending tooling selection |
 
 ---
 
 ## 3. Remaining / Deferred Test Scope
 
-- [ ] Frontend authentication UI & cookie/CSRF browser e2e tests (after Figma V5 login screens are approved and implemented).
+- [ ] Automated frontend component/Playwright regression suite (manual interactive browser E2E for auth, RBAC, and Figma V5 layout already verified).
 - [ ] Physical controller hardware-in-the-loop and offline edge authentication tests (separate hardware integration task).

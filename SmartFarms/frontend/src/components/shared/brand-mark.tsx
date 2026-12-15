@@ -1,44 +1,30 @@
-import { Sprout } from "lucide-react";
+import { Warehouse } from "lucide-react";
 
 interface BrandMarkProps {
   compact?: boolean;
-  darkSurface?: boolean;
 }
 
-export function BrandMark({
-  compact = false,
-  darkSurface = false,
-}: BrandMarkProps) {
+export function BrandMark({ compact = false }: BrandMarkProps) {
   return (
     <div className="flex items-center gap-3">
       <div
-        className={`grid place-items-center rounded-2xl bg-[#fff1bd] text-[#8b6500] shrink-0 ${
-          compact ? "h-9 w-9" : "h-11 w-11"
+        className={`grid shrink-0 place-items-center rounded-[10px] bg-[#ddebdd] text-[#24684d] ${
+          compact ? "h-9 w-9" : "h-10 w-10"
         }`}
       >
-        <Sprout size={compact ? 20 : 24} strokeWidth={2.2} aria-hidden="true" />
+        <Warehouse
+          size={compact ? 19 : 22}
+          strokeWidth={1.9}
+          aria-hidden="true"
+        />
       </div>
-      <div className="min-w-0 leading-tight">
-        <div
-          className={`font-bold tracking-tight ${
-            compact ? "text-base" : "text-lg"
-          } ${darkSurface ? "text-white" : "text-[#30291b]"}`}
-        >
-          Smart
-          <span className={darkSurface ? "text-[#ffe17a]" : "text-[#8b6500]"}>
-            Farms
-          </span>
-        </div>
-        {!compact && (
-          <div
-            className={`mt-0.5 text-[10px] font-bold uppercase tracking-[0.18em] ${
-              darkSurface ? "text-[#d8cb9b]" : "text-[#70695d]"
-            }`}
-          >
-            Poultry Platform
-          </div>
-        )}
-      </div>
+      <span
+        className={`font-bold tracking-tight text-[#173d30] ${
+          compact ? "text-base" : "text-xl"
+        }`}
+      >
+        Smart Farms
+      </span>
     </div>
   );
 }

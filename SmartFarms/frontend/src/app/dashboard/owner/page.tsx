@@ -12,6 +12,7 @@ import { useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { AppShell } from "@/components/layout/app-shell";
 import { DemoNoticeBanner } from "@/components/shared/demo-notice-banner";
+import { TILE_TONE_CLASSES } from "@/lib/navigation";
 import { useAuth } from "@/providers/auth-provider";
 import { fetchFarmControllerDevices } from "@/services/auth";
 
@@ -36,199 +37,180 @@ function FarmOwnerDashboardContent() {
 
   return (
     <AppShell
-      eyebrow="Farm Ownership Workspace"
-      pageTitle="Farm Owner Overview"
-      subtitle="Oversee owned farms, team assignments, verified controller devices, owner financial reports, and authorized environmental settings."
+      eyebrow="OWNER / OVERVIEW"
+      pageTitle="Overview"
+      subtitle="Smart Farms • Live auth & controller devices • Demonstration operational previews"
       selectedFarmId={activeFarmId}
       onSelectFarmId={setSelectedFarmId}
     >
       <div className="space-y-6">
         <DemoNoticeBanner
-          title="Live Auth & Devices vs Demonstration Metrics"
-          description="Owned farm memberships and registered controller devices are loaded live from the backend API. Operational metrics, financial previews, and environmental target cards are labeled demonstration placeholders; no fabricated live sensor telemetry is shown."
+          title="Live ownership & controllers • Demonstration previews"
+          description="Owned farm memberships and controller devices below are loaded live from the backend API. Financial and environmental cards are demonstration previews; no fabricated live sensor data is displayed."
         />
 
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <article className="sf-card p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#777063]">
-                Owned Farms
-              </span>
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#fff3c7] text-[#805c00]">
-                <Building2 size={18} aria-hidden="true" />
-              </span>
+        {/* V5 Soft Sage Summary Banner ("Your farm at a glance") */}
+        <section id="farms" className="sf-summary-banner p-6">
+          <h2 className="text-base font-bold text-[#173d30]">
+            Your farm at a glance
+          </h2>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <p className="text-2xl font-bold text-[#173d30]">
+                {ownedMemberships.length}{" "}
+                {ownedMemberships.length === 1 ? "farm" : "farms"}
+              </p>
+              <p className="mt-0.5 text-xs text-[#34483e]">
+                Verified owned memberships (Live)
+              </p>
             </div>
-            <p className="mt-3 text-3xl font-bold text-[#30291b]">
-              {ownedMemberships.length}
-            </p>
-            <p className="mt-1 text-xs text-[#70695d]">
-              Verified from active memberships
-            </p>
-          </article>
-
-          <article className="sf-card p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#777063]">
-                Active Controllers
-              </span>
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#fff3c7] text-[#805c00]">
-                <Cpu size={18} aria-hidden="true" />
-              </span>
+            <div>
+              <p className="text-2xl font-bold text-[#173d30]">
+                {devicesQuery.isLoading ? "…" : activeDevices.length}{" "}
+                {activeDevices.length === 1 ? "controller" : "controllers"}
+              </p>
+              <p className="mt-0.5 text-xs text-[#34483e]">
+                Active verified devices (Live)
+              </p>
             </div>
-            <p className="mt-3 text-3xl font-bold text-[#30291b]">
-              {devicesQuery.isLoading ? "…" : activeDevices.length}
-            </p>
-            <p className="mt-1 text-xs text-[#70695d]">
-              Live from /api/v1/farms/:farmId/devices
-            </p>
-          </article>
-
-          <article className="sf-card p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#777063]">
-                Owner Financial Summary
-              </span>
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#fff3c7] text-[#805c00]">
-                <DollarSign size={18} aria-hidden="true" />
-              </span>
+            <div>
+              <p className="text-2xl font-bold text-[#173d30]">Testbed only</p>
+              <p className="mt-0.5 text-xs text-[#34483e]">
+                Production closed-loop disabled
+              </p>
             </div>
-            <p className="mt-3 text-lg font-bold text-[#30291b]">
-              Demonstration Only
-            </p>
-            <p className="mt-1 text-xs text-[#70695d]">
-              Owner-exclusive scope (`farm:financials:read`)
-            </p>
-          </article>
-
-          <article className="sf-card p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#777063]">
-                Closed-Loop Automation
-              </span>
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#fff3c7] text-[#805c00]">
-                <SlidersHorizontal size={18} aria-hidden="true" />
-              </span>
-            </div>
-            <p className="mt-3 text-lg font-bold text-[#30291b]">
-              Disabled on Prod
-            </p>
-            <p className="mt-1 text-xs text-[#70695d]">
-              Restricted to experimental bench testbed
-            </p>
-          </article>
+          </div>
         </section>
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <section id="devices" className="sf-card p-6">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[#30291b]">
-                Registered Controller Devices
-              </h2>
-              <span className="rounded-full bg-[#fff3c8] px-2.5 py-0.5 text-[10px] font-bold text-[#8b6500]">
-                Owner Only • Live API
+        {/* V5 Applications Grid */}
+        <div>
+          <h2 className="mb-3 text-base font-bold text-[#173d30]">
+            Applications
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <article className="sf-card p-5">
+              <span
+                className={`grid h-11 w-11 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.mint}`}
+              >
+                <Building2 size={20} aria-hidden="true" />
               </span>
+              <h3 className="mt-3.5 text-sm font-bold text-[#173d30]">
+                Farms &amp; sheds
+              </h3>
+              <p className="mt-1 text-xs text-[#657a70]">
+                Manage owned farms and shed structure (Demo preview)
+              </p>
+            </article>
+
+            <article id="team" className="sf-card p-5">
+              <span
+                className={`grid h-11 w-11 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.sky}`}
+              >
+                <Users size={20} aria-hidden="true" />
+              </span>
+              <h3 className="mt-3.5 text-sm font-bold text-[#173d30]">
+                Team &amp; roles
+              </h3>
+              <p className="mt-1 text-xs text-[#657a70]">
+                Assign Farm Managers and Farm Workers (Demo preview)
+              </p>
+            </article>
+
+            <article id="financials" className="sf-card p-5">
+              <span
+                className={`grid h-11 w-11 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.amber}`}
+              >
+                <DollarSign size={20} aria-hidden="true" />
+              </span>
+              <h3 className="mt-3.5 text-sm font-bold text-[#173d30]">
+                Financial reports
+              </h3>
+              <p className="mt-1 text-xs text-[#657a70]">
+                Owner-only summary scope (`farm:financials:read`, Demo)
+              </p>
+            </article>
+
+            <article id="environment" className="sf-card p-5">
+              <span
+                className={`grid h-11 w-11 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.indigo}`}
+              >
+                <SlidersHorizontal size={20} aria-hidden="true" />
+              </span>
+              <h3 className="mt-3.5 text-sm font-bold text-[#173d30]">
+                Environmental settings
+              </h3>
+              <p className="mt-1 text-xs text-[#657a70]">
+                Authorized thresholds (Hardware integration pending)
+              </p>
+            </article>
+          </div>
+        </div>
+
+        {/* Live Registered Controller Devices Card */}
+        <section id="devices" className="sf-card p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <span
+                className={`grid h-10 w-10 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.purple}`}
+              >
+                <Cpu size={19} aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="text-sm font-bold text-[#173d30]">
+                  Registered Controller Devices
+                </h2>
+                <p className="text-xs text-[#657a70]">
+                  Live data from `GET /api/v1/farms/:farmId/devices` (Owner
+                  only)
+                </p>
+              </div>
             </div>
-            {devicesQuery.isLoading ? (
-              <p className="text-xs text-[#70695d]">
-                Loading controller devices…
-              </p>
-            ) : devicesQuery.error ? (
-              <p className="text-xs text-[#8d4242]">
-                Unable to load controller devices for this farm.
-              </p>
-            ) : (devicesQuery.data?.length ?? 0) === 0 ? (
-              <p className="text-xs text-[#70695d]">
-                No controller devices are registered on the selected farm yet.
-              </p>
-            ) : (
-              <ul className="divide-y divide-[#f1e8d1] text-xs">
-                {devicesQuery.data?.map((device) => (
-                  <li
-                    key={device.id}
-                    className="flex items-center justify-between gap-3 py-3"
+            <span className="rounded-full bg-[#e5f2e8] px-2.5 py-0.5 text-[11px] font-semibold text-[#24684d]">
+              Live API
+            </span>
+          </div>
+
+          {devicesQuery.isLoading ? (
+            <p className="text-xs text-[#657a70]">
+              Loading controller devices…
+            </p>
+          ) : devicesQuery.error ? (
+            <p className="text-xs text-[#991b1b]">
+              Unable to load controller devices for this farm.
+            </p>
+          ) : (devicesQuery.data?.length ?? 0) === 0 ? (
+            <p className="text-xs text-[#657a70]">
+              No controller devices are registered on the selected farm yet.
+            </p>
+          ) : (
+            <ul className="divide-y divide-[#e2ebe3] text-xs">
+              {devicesQuery.data?.map((device) => (
+                <li
+                  key={device.id}
+                  className="flex items-center justify-between gap-3 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-[#173d30]">
+                      {device.name}
+                    </p>
+                    <p className="truncate text-[11px] text-[#657a70]">
+                      {device.deviceIdentifier} • {device.deviceType}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                      device.isActive
+                        ? "bg-[#e5f2e8] text-[#24684d]"
+                        : "bg-[#f3f6f3] text-[#657a70]"
+                    }`}
                   >
-                    <div className="min-w-0">
-                      <p className="truncate font-bold text-[#30291b]">
-                        {device.name}
-                      </p>
-                      <p className="truncate text-[11px] text-[#70695d]">
-                        {device.deviceIdentifier} • {device.deviceType}
-                      </p>
-                    </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                        device.isActive
-                          ? "bg-[#fff1bd] text-[#785900]"
-                          : "bg-[#f5f1e7] text-[#70695d]"
-                      }`}
-                    >
-                      {device.isActive ? "Active" : "Revoked"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section id="team" className="sf-card p-6">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[#30291b]">
-                Team Assignment Scope
-              </h2>
-              <span className="rounded-full bg-[#fff3c8] px-2.5 py-0.5 text-[10px] font-bold text-[#8b6500]">
-                Demo Preview
-              </span>
-            </div>
-            <div className="flex items-start gap-3 text-xs leading-relaxed text-[#70695d]">
-              <Users
-                size={18}
-                className="mt-0.5 shrink-0 text-[#8b6500]"
-                aria-hidden="true"
-              />
-              <p>
-                Farm Owners can assign Farm Managers and Farm Workers within
-                their owned farms. Role escalation to Super Admin or ownership
-                transfer is blocked by backend authorization policies.
-              </p>
-            </div>
-          </section>
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <section id="financials" className="sf-card p-6">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#30291b]">
-                Financial Reports (Owner-Only)
-              </h2>
-              <span className="rounded-full bg-[#fff3c8] px-2.5 py-0.5 text-[10px] font-bold text-[#8b6500]">
-                Demonstration Data
-              </span>
-            </div>
-            <p className="text-xs leading-relaxed text-[#70695d]">
-              Summary financial reporting is strictly limited to Farm Owners and
-              hidden/denied for Farm Managers, Farm Workers, and Super Admins.
-              Full financial modules will connect once reporting schemas are
-              confirmed.
-            </p>
-          </section>
-
-          <section id="environment" className="sf-card p-6">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#30291b]">
-                Authorized Environmental Settings
-              </h2>
-              <span className="rounded-full bg-[#fff3c8] px-2.5 py-0.5 text-[10px] font-bold text-[#8b6500]">
-                Hardware Pending
-              </span>
-            </div>
-            <p className="text-xs leading-relaxed text-[#70695d]">
-              Farm Owners and Farm Managers can manage authorized environmental
-              thresholds once telemetry hardware is integrated. Production
-              closed-loop automation remains disabled outside the experimental
-              bench testbed.
-            </p>
-          </section>
-        </div>
+                    {device.isActive ? "Active" : "Revoked"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </AppShell>
   );

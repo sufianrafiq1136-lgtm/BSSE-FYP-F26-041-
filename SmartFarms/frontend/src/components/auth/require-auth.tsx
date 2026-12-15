@@ -78,14 +78,14 @@ export function RequireAuth({
     !roleAllowed
   ) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#fffdf7] px-6 text-[#30291d]">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#f3f6f3] px-6 text-[#34483e]">
         <Loader2
           size={28}
-          className="animate-spin text-[#8b6500]"
+          className="animate-spin text-[#24684d]"
           aria-hidden="true"
         />
-        <p className="text-sm font-medium text-[#70695d]">
-          Verifying your SmartFarms session…
+        <p className="text-sm font-medium text-[#657a70]">
+          Verifying your Smart Farms session…
         </p>
       </div>
     );

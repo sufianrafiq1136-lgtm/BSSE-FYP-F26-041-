@@ -54,7 +54,7 @@ This document describes the verified architecture of **SmartFarms** and tracks p
 ## 3. Frontend Architecture (`SmartFarms/frontend`) — Verified Implementation
 
 - Next.js `16.5.1` (App Router, Turbopack, `cacheComponents: true`), React `19.3.1`, TypeScript, Tailwind CSS `4.3.3`, TanStack Query `5`, Axios `1.22`, Zod `4.6.7`, React Hook Form `7.93`, Lucide React, Recharts.
-- **Visual Tokens (`src/app/globals.css`)**: Preserves the verified SmartFarms visual identity (warm espresso `#30291b` sidebar, warm cream `#fffdf7` canvas, golden yolk `#e5ad00` accent, warm border `#efe5c6`, Georgia serif headings + Inter sans body); V5 pixel audit tracked in [FIGMA.md](./FIGMA.md) once Figma login/plugin access is connected.
+- **Visual Tokens (`src/app/globals.css`)**: Aligned directly to cached Figma V5 (`node-id=8:2`, `8:3867`, `9:2`, `8:2181`, documented in [FIGMA.md](./FIGMA.md)): `#F3F6F3` canvas, `#FFFFFF` floating rounded sidebar & cards, `#173D30` headings, `#24684D` primary buttons, `#DDEBDD` summary banner, `#E5F2E8` active nav pill, pastel icon tiles, and `Inter` typography.
 - **Auth Transport & CSRF (`src/lib/api.ts`, `src/lib/csrf.ts`, `src/services/auth.ts`)**:
   - Axios configured with `withCredentials: true` for `HttpOnly` cookie sessions (`sf_access_token`, `sf_refresh_token`). Zero tokens stored in `localStorage` or `sessionStorage`; zero controller credentials in frontend JS.
   - Reads `sf_csrf_token` cookie (with in-memory fallback) and attaches `X-CSRF-Token` on `POST`/`PUT`/`PATCH`/`DELETE`.
@@ -75,7 +75,7 @@ This document describes the verified architecture of **SmartFarms** and tracks p
 | TypeORM CLI `DataSource` & migrations | Completed | 4 auth/farm-isolation migrations applied to `SmartFarms_db`. |
 | Global request validation & error handling | Completed | `ValidationPipe` and `AllExceptionsFilter` active globally. |
 | Backend Authentication, Device Auth & RBAC | Completed | Implemented and verified with unit + real-DB e2e tests. |
-| Frontend Authentication, App Shell & Role Dashboards | Completed (V5 Pixel Audit Pending Figma Access) | Implemented in `SmartFarms/frontend`; Figma V5 URL currently gated by Figma login (see [FIGMA.md](./FIGMA.md)). |
+| Frontend Authentication, App Shell & Role Dashboards | Completed (Aligned to Figma V5) | Implemented in `SmartFarms/frontend` using cached Figma V5 tokens and 40-screen catalog in [FIGMA.md](./FIGMA.md). |
 | Physical Controller & Offline Auth | Hardware Integration Pending | Relay actuation, testbed loop, and offline edge auth are separate hardware integration tasks. |
 | OpenAPI / Swagger documentation | Planned | `@nestjs/swagger` candidate as domain endpoints expand. |
 | Frontend automated test runner | Planned | Unit/component and browser e2e test tooling not yet selected. |

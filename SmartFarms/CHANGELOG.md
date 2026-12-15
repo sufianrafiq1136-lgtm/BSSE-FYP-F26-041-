@@ -6,8 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- **Figma V5 Visual Alignment (`SmartFarms/frontend`)**:
+  - Retrieved and cached all 40 Figma V5 screen IDs and exact design tokens (`#F3F6F3` canvas, `#FFFFFF` floating rounded sidebar/cards, `#173D30` headings, `#24684D` primary buttons, `#DDEBDD` summary banner, `#E5F2E8` active nav pill, pastel icon tiles, `Inter` typography) via Figma MCP into `docs/FIGMA.md`.
+  - Updated `globals.css`, `BrandMark`, `DemoNoticeBanner`, `navigation.ts`, `AppShell`, `/login`, `/change-password`, `/forbidden`, `/not-found`, `/system-status`, and all four role dashboards (`/dashboard/{admin,owner,manager,worker}`) to match Figma V5 while maintaining approved RBAC boundaries (omitting legacy public registration and out-of-scope modules).
+
 ### Planned
-- Connect Figma V5 (`node-id=8-2`) via Figma plugin or authenticated browser session for 1-to-1 visual polish.
 - Complete interactive `superadmin` first-login password change directly in the browser against `SmartFarms_db`.
 - Implement approved domain CRUD endpoints and separate physical controller / offline auth hardware integration track.
 
