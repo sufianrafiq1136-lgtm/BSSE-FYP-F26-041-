@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import type { Batch } from "../production/types";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { AppShell } from "@/components/layout/app-shell";
@@ -43,6 +44,10 @@ function FarmRecords({
   const owner = farm.role === "FARM_OWNER";
   const path = "farms/" + farm.farmId;
   const base = "/api/v1/" + path;
+  const production = useRecords<Batch>(
+    path + "/batches",
+    view === "overview" && farm.role !== "FARM_WORKER",
+  );
   const sheds = useRecords<Shed>(path + "/sheds", farm.role !== "FARM_WORKER");
   const members = useRecords<Member>(
     path + "/members",
@@ -111,6 +116,31 @@ function FarmRecords({
               : []),
           ]}
         />
+        <section className="sf-panel">
+          <h2>Flock production</h2>
+          {production.data ? (
+            <p>
+              {production.data.filter((b) => b.status === "Active").length}{" "}
+              active batches ·{" "}
+              {production.data
+                .filter((b) => b.status === "Active")
+                .reduce((n, b) => n + (b.live ?? 0), 0)}{" "}
+              recorded live birds
+            </p>
+          ) : (
+            <p>
+              {production.isError
+                ? "Production records unavailable."
+                : "Loading batches…"}
+            </p>
+          )}
+          <Link
+            className="underline"
+            href={"/production/batches?farm=" + farm.farmId}
+          >
+            View batches and daily records
+          </Link>
+        </section>
         <section className="sf-panel">
           <h2>Manage this farm</h2>
           <div className="flex flex-wrap gap-4">

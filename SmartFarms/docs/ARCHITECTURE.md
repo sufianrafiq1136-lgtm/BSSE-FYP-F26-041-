@@ -84,3 +84,7 @@ This document describes the verified architecture of **SmartFarms** and tracks p
 ## Management workspace
 
 `ManagementModule` imports the existing auth guards and password hasher. The platform controller handles farm registrations and owners. The farm controller checks membership before shed and staff operations. The frontend uses role-specific App Router pages, shared forms, searchable tables and user-scoped query keys. Dashboard counts derive from the same database-backed records as the directories.
+
+## Flock production
+
+ProductionModule uses shared authentication and TypeORM transactions. ProductionService serializes shed placement and daily edits and commits the corresponding audit event with each mutation. The production workspace uses the existing application shell and React Query. IndexedDB persists scoped daily submissions and the authenticated layout retries eligible work on reconnect. See [production behavior and KPI definitions](./FLOCK_PRODUCTION.md).

@@ -84,3 +84,7 @@ npm run build
 ## Farm management
 
 Sign in as Super Admin to register farms and create or assign owners. Owners can select a farm, manage sheds and staff, and register controllers. Managers can add and manage workers on their assigned farms. Apply pending migrations before starting the backend. The [traceability matrix](./docs/REQUIREMENTS_TRACEABILITY.md) and [evaluation protocol](./docs/RESEARCH_EVALUATION.md) track the compulsory work and pilot evidence.
+
+## Batch and daily records
+
+Owners and managers can select **Flock production** from the sidebar. Set shed capacity before the first placement. Open daily entry while connected to use English or Urdu during an outage. [Production guide and calculations](./docs/FLOCK_PRODUCTION.md)

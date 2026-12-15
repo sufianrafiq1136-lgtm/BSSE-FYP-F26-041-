@@ -58,3 +58,7 @@ Environment-controlled broiler sheds only. Use one partner poultry farm and one 
 Only after the compulsory requirements are addressed, consider closed-loop fan/heater automation on an experimental bench testbed with watchdog and fail-safe mechanisms, camera-based bird weight estimation validated against physical weighing, and audio-based cough detection using appropriately labelled farm recordings.
 
 [Requirements traceability matrix](./REQUIREMENTS_TRACEABILITY.md)
+
+## Daily flock pilot collection
+
+The [daily comparison and SUS worksheets](./FLOCK_PRODUCTION.md#partner-farm-evidence-collection) record paper agreement, entry duration and participant responses. Software availability is verified. Actual agreement, timing and SUS remain unmeasured.

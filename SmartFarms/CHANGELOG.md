@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Added broiler placements, shed capacity, daily flock records and correction history, offline Urdu entry, weight references and production analytics.
+
 ### Added
 
 - Farm registration, owner onboarding and assignment, shed management, staff assignments, controller management forms and live dashboard counts.

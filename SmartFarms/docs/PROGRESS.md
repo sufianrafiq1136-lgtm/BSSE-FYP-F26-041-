@@ -38,3 +38,7 @@ Last verified: **2026-12-15**
 ### Separate Hardware Integration Tasks (Not Implemented)
 - [ ] Physical on-site controller relay actuation (switching real lights on/off) and experimental bench testbed closed-loop environmental control.
 - [ ] Offline controller authentication and edge credential synchronization.
+
+## Broiler production milestone, 2026-12-16
+
+Implemented batch lifecycle and capacity controls, audited daily corrections, offline English/Urdu flock entry, live dashboard counts and eight production pages. Software verification passed. Field agreement, entry time and usability remain unmeasured. See [flock production](./FLOCK_PRODUCTION.md) and [test evidence](./TESTING.md).

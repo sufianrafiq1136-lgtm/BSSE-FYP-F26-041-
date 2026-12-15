@@ -403,6 +403,150 @@ describe('Authentication, Controller Auth & RBAC (e2e against SmartFarms_test_db
     };
   }
 
+  it('isolates batch history and validates placement, idempotent entry and versioned corrections', async () => {
+    const server = request(app.getHttpServer());
+    async function headers(username: string) {
+      const { cookies } = await loginBrowser(username);
+      return {
+        Cookie: cookies.header,
+        Origin: 'http://localhost:3000',
+        [CSRF_HEADER]: cookies.map[CSRF_TOKEN_COOKIE],
+      };
+    }
+    const owner = await headers(ownerAUser.username),
+      manager = await headers(managerAUser.username);
+    const other = await headers(ownerBUser.username),
+      admin = await headers(superAdminUser.username);
+    const prefix = '/api/v1/farms/' + farmA.id,
+      batches = prefix + '/batches';
+    const shed = await server
+      .post(prefix + '/sheds')
+      .set(owner)
+      .send({ name: 'Placement shed' })
+      .expect(201);
+    const dto = {
+      code: 'F01',
+      shedId: shed.body.id,
+      placement: '2026-01-01',
+      expected: '2026-02-12',
+      breed: 'Cobb500',
+      chicks: 100,
+      initialWeight: 42,
+      status: 'Planned',
+    };
+    await server.post(batches).set(manager).send(dto).expect(400);
+    await server
+      .patch(prefix + '/sheds/' + dto.shedId + '/capacity')
+      .set(manager)
+      .send({ capacity: 100 })
+      .expect(403);
+    await server
+      .patch(prefix + '/sheds/' + dto.shedId + '/capacity')
+      .set(owner)
+      .send({ capacity: 100 })
+      .expect(200);
+    await server
+      .post(batches)
+      .set(manager)
+      .send({ ...dto, chicks: 101 })
+      .expect(400);
+    const batch = await server.post(batches).set(manager).send(dto).expect(201);
+    const path = batches + '/' + batch.body.id;
+    await server
+      .patch(path + '/status')
+      .set(owner)
+      .send({ status: 'Active' })
+      .expect(200);
+    await server
+      .post(batches)
+      .set(owner)
+      .send({ ...dto, code: 'F02', status: 'Active' })
+      .expect(409);
+    for (const denied of [other, admin])
+      await server.get(path).set(denied).expect(404);
+    const row = {
+      accountId: managerAUser.id,
+      requestKey: randomUUID(),
+      day: dto.placement,
+      mortality: 2,
+      culls: 1,
+      feed: 4,
+      water: 8,
+      sample: 3,
+      weight: 50,
+      notes: 'Register check',
+    };
+    await server
+      .post(path + '/records')
+      .set(owner)
+      .send(row)
+      .expect(403);
+    await server
+      .post(path + '/records')
+      .set(manager)
+      .send({ ...row, feed: -1 })
+      .expect(400);
+    const saved = await server
+      .post(path + '/records')
+      .set(manager)
+      .send(row)
+      .expect(201);
+    const replay = await server
+      .post(path + '/records')
+      .set(manager)
+      .send(row)
+      .expect(201);
+    expect(replay.body.id).toBe(saved.body.id);
+    await server
+      .post(path + '/records')
+      .set(manager)
+      .send({ ...row, requestKey: randomUUID() })
+      .expect(409);
+    const correction = {
+      ...row,
+      requestKey: randomUUID(),
+      mortality: 100,
+      version: 1,
+    };
+    const target = path + '/records/' + saved.body.id;
+    await server.patch(target).set(manager).send(correction).expect(400);
+    await server
+      .patch(target)
+      .set(manager)
+      .send({ ...correction, mortality: 3 })
+      .expect(200);
+    await server
+      .patch(target)
+      .set(manager)
+      .send({ ...correction, requestKey: randomUUID(), mortality: 4 })
+      .expect(409);
+    await server
+      .patch(path + '/status')
+      .set(owner)
+      .send({ status: 'Completed' })
+      .expect(200);
+    const details = await server.get(path).set(owner).expect(200);
+    expect(details.body.records).toHaveLength(1);
+    expect(details.body.history).toHaveLength(5);
+    expect(details.body.trend[0]).toMatchObject({ live: 96, target: 42 });
+    const planned = await server
+      .post(batches)
+      .set(manager)
+      .send({ ...dto, code: 'F03' })
+      .expect(201);
+    const cancelled = await server
+      .patch(batches + '/' + planned.body.id + '/status')
+      .set(manager)
+      .send({ status: 'Cancelled' })
+      .expect(200);
+    expect(cancelled.body.status).toBe('Cancelled');
+    await server
+      .patch(path + '/status')
+      .set(owner)
+      .send({ status: 'Active' })
+      .expect(409);
+  });
+
   it('registers farms and owners while keeping shed and staffing changes within the assigned farm', async () => {
     const server = request(app.getHttpServer());
     const headers = async (username: string) => {
@@ -677,6 +821,13 @@ describe('Authentication, Controller Auth & RBAC (e2e against SmartFarms_test_db
     const workerToken = workerLogin.body.accessToken as string;
     expect(workerToken).toBeDefined();
     expect(workerLogin.body.refreshToken).toBeDefined();
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/farms/${farmA.id}/batches`)
+      .set('Authorization', `Bearer ${workerToken}`)
+      .set(DEVICE_ID_HEADER, provisioned.deviceIdentifier)
+      .set(DEVICE_KEY_HEADER, provisioned.deviceKey)
+      .expect(403);
 
     // Worker can toggle lights via verified controller, but cannot change critical settings or read financials.
     await request(app.getHttpServer())

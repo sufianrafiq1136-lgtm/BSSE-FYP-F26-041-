@@ -16,6 +16,7 @@ export class ShedEntity {
   @ManyToOne(() => FarmEntity, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'farm_id' })
   farm: FarmEntity;
+  @Column({ type: "integer", nullable: true }) capacity: number | null;
   @Column({ length: 150 }) name: string;
   @Column({ name: 'is_active', default: true }) isActive: boolean;
 }

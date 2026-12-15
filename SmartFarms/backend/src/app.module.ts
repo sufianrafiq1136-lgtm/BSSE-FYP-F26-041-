@@ -1,3 +1,4 @@
+import { ProductionModule } from './production/production.module';
 import { ManagementModule } from './management/management.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -19,6 +20,7 @@ import { createTypeOrmModuleOptions } from './database/database.config';
     }),
     AuthModule,
     ManagementModule,
+    ProductionModule,
   ],
   controllers: [AppController],
   providers: [

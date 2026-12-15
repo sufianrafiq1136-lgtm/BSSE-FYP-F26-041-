@@ -77,3 +77,13 @@ Last verified: **2026-12-15**
 | Development environment | Shed migration applied. After server refresh, the health endpoint reported the database up, the protected farm API required authentication and the registration route loaded. |
 
 The browser run used test fixtures and temporary local service ports 3100 and 3101. These checks verify software behavior. Field research results remain unmeasured.
+
+## Production verification, 2026-12-16
+
+Both builds and linters passed. Backend unit tests passed in 8 suites (33 tests) and E2E tests passed in 3 suites (26 tests). The production E2E scenario exercises placement limits, overlapping activation, lifecycle, scoped reads, account mismatch, duplicate submissions, idempotent replay, correction conflicts and excessive losses on SmartFarms_test_db. Unit tests cover biomass conversion, EPEF, losses, comparison weights, water flags and missing samples or days.
+
+Chrome created a shed, set capacity and placed a batch. It submitted an English record, switched to a 390-pixel Urdu RTL form, disconnected, saved another record, reconnected and synchronized it. A duplicate date required explicit review before correction. The browser checked the corrected row and loaded the analytics and growth charts. Screenshots represent test fixtures.
+
+[Batch details](./verification/flock-production/batch-details.png) ? [Offline Urdu entry](./verification/flock-production/offline-urdu.png) ? [Production analytics](./verification/flock-production/production-analytics.png)
+
+To repeat the browser test, run both builds and the backend E2E suite first. From SmartFarms/frontend run `node test/production-browser.mjs` with Playwright installed or `PLAYWRIGHT_MODULE` set to its module directory. Optionally supply `CHROME_PATH` for a locally installed Chrome executable. Ports 3100 and 3101 must be free. The test starts both services, uses the E2E accounts in SmartFarms_test_db, verifies that a second account on the same browser cannot see the owner's queued entries, and writes the three screenshots above.

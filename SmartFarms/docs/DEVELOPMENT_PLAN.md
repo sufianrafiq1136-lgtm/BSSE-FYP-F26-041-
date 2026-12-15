@@ -39,3 +39,7 @@ This document outlines the phased roadmap for **SmartFarms**, separating complet
 ## Separate Hardware Integration Track (`Hardware Integration Pending`)
 - [ ] Physical on-site controller firmware/relay integration for lighting actuation and experimental bench testbed closed-loop environmental control.
 - [ ] Offline controller authentication and local edge credential synchronization.
+
+## Batch and flock record milestone
+
+Batch placement, lifecycle, daily flock entry, scoped offline synchronization and sample-based production trends are implemented. Field research follows the [pilot collection protocol](./FLOCK_PRODUCTION.md#partner-farm-evidence-collection).

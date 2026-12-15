@@ -94,3 +94,19 @@ All paths below use the existing `/api/v1` prefix and cookie mutation protection
 | PATCH /farms/:farmId/members/:id | Owner or Manager | role, isActive |
 
 Both the existing and requested roles must be manageable by the actor. Managers may manage workers. Owners may manage managers and workers. Farm-scoped lookups include the farm ID. Device registration, key replacement and revocation continue to use the owner endpoints in section 3.2. Login and profile memberships include the farm name for the selector.
+
+## Broiler production API
+
+Routes are relative to `/api/v1/farms/:farmId`. Existing session, farm scope, role and CSRF guards apply.
+
+| Method and route | Input or response |
+|---|---|
+| GET batches | Farm placements including lifecycle, computed age and recorded live birds |
+| POST batches | shedId, code, breed, placement, expected, chicks, initialWeight, status and optional paired waterMin/waterMax limits |
+| GET batches/:id | Batch, ordered daily records, audit history with actor names, growth standards and calculated trend points |
+| PATCH batches/:id/status | status (Active, Completed or Cancelled), subject to the lifecycle rules |
+| PATCH sheds/:id/capacity | Positive integer capacity, Farm Owner only |
+| POST batches/:id/records | requestKey and accountId UUIDs, day, mortality, culls, feed, water, sample, optional weight and notes |
+| PATCH batches/:id/records/:recordId | Same fields plus the version currently being corrected |
+
+Duplicate days and stale versions return 409. Replays of the same request key, actor and payload return the original saved record. Cross-farm resources return 404. Invalid counts, samples and date ranges return 400. See [production definitions](./FLOCK_PRODUCTION.md).

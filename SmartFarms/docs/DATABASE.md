@@ -73,3 +73,7 @@ Configured in local `SmartFarms/backend/.env` (Git-ignored) and documented as no
 ## Shed registry
 
 Migration `CreateSheds1765740005000` adds `sheds` with a UUID primary key, farm foreign key, name (150 characters), active flag and unique (farm_id, name). The forward migration adds one table and leaves existing account and farm rows intact. Applied on the development and test databases on 2026-12-15.
+
+## Production migration
+
+`FlockProduction1765740006000` adds nullable bird capacity to sheds and creates flock_batches, flock_records, flock_history and growth_standards. A partial unique index enforces one active placement per shed. Record dates are unique per batch. History stores before/after snapshots, actor, request key and fingerprint in the mutation transaction. Capacity remains unset for inherited sheds until entered by an owner. The migration seeds only published reference weights.

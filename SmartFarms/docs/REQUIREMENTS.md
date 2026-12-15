@@ -56,3 +56,7 @@ This document tracks verified technical constraints, confirmed authentication/RB
 ## Compulsory product and research scope
 
 The [traceability matrix](./REQUIREMENTS_TRACEABILITY.md) maps the five core modules and four product features to implementation and evidence. The [research evaluation protocol](./RESEARCH_EVALUATION.md) records the thresholds and pilot scope. Offline Urdu flock entry and daily Urdu owner summaries are explicit language requirements.
+
+## Production records
+
+Batch management and flock requirements C4.1 and C4.2 have software implementations. Research acceptance requires the partner-farm measurements in the [traceability matrix](./REQUIREMENTS_TRACEABILITY.md).

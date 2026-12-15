@@ -74,3 +74,7 @@ Cached directly from Figma file `3bFCTZasxL3wtEeKKRq5jR` (`https://www.figma.com
 ## Management screens
 
 The administration overview and directories use the cached V5 overview and Users & farms references. Owner and manager pages use the shared responsive shell, sage summary banner, white tables, Inter typography and primary green form actions. The catalog above records the original frame inventory.
+
+## Flock production screens
+
+The production routes apply the cached active batch, batch history, daily feed, manager operations, daily flock record and performance references to the existing responsive management shell. The mobile record form supports Urdu RTL.

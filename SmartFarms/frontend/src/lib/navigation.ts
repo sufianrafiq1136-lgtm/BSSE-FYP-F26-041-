@@ -13,14 +13,7 @@ export type NavIconKey =
   | "shield";
 
 export type TileTone =
-  | "sage"
-  | "mint"
-  | "indigo"
-  | "rose"
-  | "emerald"
-  | "amber"
-  | "sky"
-  | "purple";
+  "sage" | "mint" | "indigo" | "rose" | "emerald" | "amber" | "sky" | "purple";
 
 export const TILE_TONE_CLASSES: Record<TileTone, string> = {
   sage: "bg-[#ddebdd] text-[#24684d]",
@@ -74,6 +67,13 @@ const ROLE_NAVIGATION: Record<EffectiveRole, NavItem[]> = {
   ],
   FARM_OWNER: [
     {
+      label: "Flock production",
+      href: "/production/batches",
+      icon: "activity",
+      tone: "mint",
+      section: "primary",
+    },
+    {
       label: "Overview",
       href: "/dashboard/owner",
       icon: "dashboard",
@@ -110,6 +110,13 @@ const ROLE_NAVIGATION: Record<EffectiveRole, NavItem[]> = {
     },
   ],
   FARM_MANAGER: [
+    {
+      label: "Flock production",
+      href: "/production/batches",
+      icon: "activity",
+      tone: "mint",
+      section: "primary",
+    },
     {
       label: "Overview",
       href: "/dashboard/manager",

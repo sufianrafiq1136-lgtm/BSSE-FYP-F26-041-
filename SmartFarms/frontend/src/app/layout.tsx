@@ -1,3 +1,4 @@
+import { QueueSync } from "@/features/production/queue-sync";
 import type { Metadata } from "next";
 import { AuthProvider } from "@/providers/auth-provider";
 import { QueryProvider } from "@/providers/query-provider";
@@ -14,7 +15,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en">
       <body className="antialiased">
         <QueryProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            <QueueSync />
+            {children}
+          </AuthProvider>
         </QueryProvider>
       </body>
     </html>

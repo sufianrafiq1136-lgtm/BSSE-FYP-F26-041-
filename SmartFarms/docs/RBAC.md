@@ -67,3 +67,7 @@ All authorization rules are enforced on the backend via guards and permission po
 ## Implemented management permissions
 
 Super Admin manages farm registrations, owner assignments and owner account status. Platform administration does not grant access to shed or staff records. A Farm Owner can edit sheds, manage worker and manager assignments and administer controllers within the selected farm. A Farm Manager can read sheds and manage worker assignments there. The existing on-site controller restriction applies to Farm Workers.
+
+## Production access
+
+Owners and managers use their assigned active farm membership to create batches, change lifecycle and maintain daily entries. Owners set shed capacity. Worker controller permissions exclude production management. Platform administration alone grants no production access. Queued writes must also match the current account ID and pass the normal farm guard.
