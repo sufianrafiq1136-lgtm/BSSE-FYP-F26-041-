@@ -8,7 +8,7 @@ This document records the exact handover state after resuming interrupted Codex 
 
 - **Active Branch**: `main`
 - **Starting Commit**: `5d5efb1` (`dataset`, following `5362a5a` `feat: add owner-only batch costing, measured sales and profitability`)
-- **Latest Commit Hash**: Pending milestone commit on `5d5efb1` (will be recorded in the follow-up commit)
+- **Latest Commit Hash**: `f7f4cc1` (`feat: complete reliable IoT sensor telemetry, edge simulator, and environmental monitoring`)
 
 ### Inherited Uncommitted Codex Changes (`5d5efb1` working tree)
 - **Modified (18 files)**: `SmartFarms/AGENTS.md`, `SmartFarms/CHANGELOG.md`, `SmartFarms/README.md`, `SmartFarms/backend/src/app.module.ts`, `SmartFarms/backend/test/auth-rbac.e2e-spec.ts`, `SmartFarms/docs/{API,ARCHITECTURE,DATABASE,DEVELOPMENT_PLAN,FIGMA,PROGRESS,RBAC,REQUIREMENTS,REQUIREMENTS_TRACEABILITY,RESEARCH_EVALUATION}.md`, `SmartFarms/frontend/src/features/management/farm-workspace.tsx`, `SmartFarms/frontend/src/lib/navigation.ts`, `SmartFarms/frontend/test/production-browser.mjs`.
