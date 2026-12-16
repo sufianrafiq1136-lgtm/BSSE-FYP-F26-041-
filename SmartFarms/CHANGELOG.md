@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Added owner-only batch expense and sales entry, correction history, PKR totals, financial finalization and sale-aware bird population checks.
+
 - Added broiler placements, shed capacity, daily flock records and correction history, offline Urdu entry, weight references and production analytics.
 
 ### Added

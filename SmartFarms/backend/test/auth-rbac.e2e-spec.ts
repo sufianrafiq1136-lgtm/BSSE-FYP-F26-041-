@@ -403,6 +403,268 @@ describe('Authentication, Controller Auth & RBAC (e2e against SmartFarms_test_db
     };
   }
 
+  it('keeps costing owner-only and reconciles decimal amounts, sales, corrections and finalization', async () => {
+    const server = request(app.getHttpServer());
+    async function session(name: string) {
+      const { cookies } = await loginBrowser(name);
+      return {
+        Cookie: cookies.header,
+        Origin: 'http://localhost:3000',
+        [CSRF_HEADER]: cookies.map[CSRF_TOKEN_COOKIE],
+      };
+    }
+    const owner = await session(ownerAUser.username),
+      manager = await session(managerAUser.username);
+    const other = await session(ownerBUser.username),
+      admin = await session(superAdminUser.username);
+    const prefix = '/api/v1/farms/' + farmA.id;
+    const shed = await server
+      .post(prefix + '/sheds')
+      .set(owner)
+      .send({ name: 'Costing shed' })
+      .expect(201);
+    await server
+      .patch(prefix + '/sheds/' + shed.body.id + '/capacity')
+      .set(owner)
+      .send({ capacity: 100 })
+      .expect(200);
+    const day = '2026-01-01';
+    const b = await server
+      .post(prefix + '/batches')
+      .set(manager)
+      .send({
+        code: 'C01',
+        shedId: shed.body.id,
+        placement: day,
+        expected: '2026-02-12',
+        breed: 'Cobb500',
+        chicks: 10,
+        initialWeight: 42,
+        status: 'Active',
+      })
+      .expect(201);
+    const overview = prefix + '/costing',
+      path = overview + '/' + b.body.id;
+    for (const [h, status] of [
+      [other, 404],
+      [admin, 404],
+      [manager, 403],
+    ] as const)
+      await server.get(path).set(h).expect(status);
+    await server
+      .get('/api/v1/farms/' + farmB.id + '/costing/' + b.body.id)
+      .set(other)
+      .expect(404);
+    expect((await server.get(overview).set(owner)).body[0]).toMatchObject({
+      net: null,
+      margin: null,
+      costPerKg: null,
+      costPerBird: null,
+    });
+    const invalidExpense = {
+      requestKey: randomUUID(),
+      day,
+      category: 'Feed',
+      notes: 'Receipt',
+      amount: '-1.00',
+    };
+    await server
+      .post(path + '/expenses')
+      .set(owner)
+      .send(invalidExpense)
+      .expect(400);
+    await server
+      .post(path + '/expenses')
+      .set(manager)
+      .send({ ...invalidExpense, amount: '1.00' })
+      .expect(403);
+    await server
+      .post(path + '/expenses')
+      .set(owner)
+      .send({ ...invalidExpense, amount: '1.00', category: 'Utilities' })
+      .expect(400);
+    let feedId = '';
+    for (const [category, amount] of [
+      ['Chicks', '100.10'],
+      ['Feed', '20.20'],
+      ['Medicine', '3.35'],
+      ['Diesel', '5.45'],
+    ]) {
+      const dto = {
+        day,
+        amount,
+        category,
+        notes: 'Receipt',
+        requestKey: randomUUID(),
+        ...(category === 'Diesel' ? { dieselRef: 'meter-7' } : {}),
+      };
+      const saved = await server
+        .post(path + '/expenses')
+        .set(owner)
+        .send(dto)
+        .expect(201);
+      const replay = await server
+        .post(path + '/expenses')
+        .set(owner)
+        .send(dto)
+        .expect(201);
+      expect(replay.body.id).toBe(saved.body.id);
+      if (category === 'Feed') feedId = saved.body.id;
+      if (category === 'Diesel')
+        await server
+          .post(path + '/expenses')
+          .set(owner)
+          .send({ ...dto, requestKey: randomUUID() })
+          .expect(409);
+    }
+    const edit = {
+      day,
+      amount: '21.20',
+      category: 'Feed',
+      notes: 'Corrected receipt',
+      version: 1,
+      requestKey: randomUUID(),
+    };
+    await server
+      .patch(path + '/expenses/' + feedId)
+      .set(owner)
+      .send(edit)
+      .expect(200);
+    await server
+      .patch(path + '/expenses/' + feedId)
+      .set(owner)
+      .send({ ...edit, requestKey: randomUUID() })
+      .expect(409);
+    const record = {
+      accountId: managerAUser.id,
+      requestKey: randomUUID(),
+      day,
+      mortality: 1,
+      culls: 1,
+      feed: 2,
+      water: 3,
+      sample: 1,
+      weight: 50,
+      notes: '',
+    };
+    const daily = await server
+      .post(prefix + '/batches/' + b.body.id + '/records')
+      .set(manager)
+      .send(record)
+      .expect(201);
+    expect((await server.get(overview).set(owner)).body[0]).toMatchObject({
+      net: '-130.10',
+      margin: null,
+      costPerKg: null,
+      costPerBird: null,
+    });
+    const sale = {
+      day,
+      birds: 5,
+      weightKg: '9.250',
+      unitCost: '40.00',
+      amount: '370.00',
+      requestKey: randomUUID(),
+    };
+    await server
+      .post(path + '/sales')
+      .set(owner)
+      .send({ ...sale, weightKg: '0' })
+      .expect(400);
+    const saved = await server
+      .post(path + '/sales')
+      .set(owner)
+      .send(sale)
+      .expect(201);
+    await server
+      .post(path + '/sales')
+      .set(owner)
+      .send(sale)
+      .expect(201);
+    await server
+      .post(path + '/sales')
+      .set(owner)
+      .send({ ...sale, birds: 4, requestKey: randomUUID() })
+      .expect(400);
+    await server
+      .patch(path + '/sales/' + saved.body.id)
+      .set(owner)
+      .send({
+        ...sale,
+        version: 1,
+        birds: 4,
+        weightKg: '8.000',
+        amount: '320.00',
+        requestKey: randomUUID(),
+      })
+      .expect(200);
+    await server
+      .patch(prefix + '/batches/' + b.body.id + '/records/' + daily.body.id)
+      .set(manager)
+      .send({ ...record, mortality: 6, version: 1, requestKey: randomUUID() })
+      .expect(400);
+    expect(
+      (await server.get(prefix + '/batches').set(manager)).body[0].live,
+    ).toBe(4);
+    const detail = (
+      await server.get(prefix + '/batches/' + b.body.id).set(manager)
+    ).body;
+    expect(detail.trend[0]).toMatchObject({
+      live: 4,
+      livability: 80,
+      fcr: null,
+    });
+    expect(JSON.stringify(detail)).not.toContain('320.00');
+    expect((await server.get(overview).set(owner)).body[0]).toMatchObject({
+      chicks: '100.10',
+      feed: '21.20',
+      medicine: '3.35',
+      diesel: '5.45',
+      expenses: '130.10',
+      revenue: '320.00',
+      net: '189.90',
+      margin: '59.34',
+      costPerKg: '16.26',
+      costPerBird: '32.53',
+      finalizedAt: null,
+    });
+    await server
+      .post(path + '/sales')
+      .set(owner)
+      .send({ ...sale, birds: 1 })
+      .expect(409);
+    const history = (await server.get(path).set(owner)).body.history;
+    expect(
+      history.find((h: { event: string }) => h.event === 'sale corrected'),
+    ).toMatchObject({ before: { birds: 5 }, after: { birds: 4, version: 2 } });
+    const finalize = { finalized: true, requestKey: randomUUID() };
+    await server
+      .patch(path + '/status')
+      .set(owner)
+      .send(finalize)
+      .expect(409);
+    await server
+      .patch(prefix + '/batches/' + b.body.id + '/status')
+      .set(manager)
+      .send({ status: 'Completed' })
+      .expect(200);
+    await server
+      .patch(path + '/status')
+      .set(owner)
+      .send(finalize)
+      .expect(200);
+    await server
+      .patch(path + '/expenses/' + feedId)
+      .set(owner)
+      .send({ ...edit, version: 2, requestKey: randomUUID() })
+      .expect(409);
+    await server
+      .patch(path + '/status')
+      .set(owner)
+      .send({ finalized: false, requestKey: randomUUID() })
+      .expect(200);
+  });
+
   it('isolates batch history and validates placement, idempotent entry and versioned corrections', async () => {
     const server = request(app.getHttpServer());
     async function headers(username: string) {
@@ -825,6 +1087,13 @@ describe('Authentication, Controller Auth & RBAC (e2e against SmartFarms_test_db
     await request(app.getHttpServer())
       .get(`/api/v1/farms/${farmA.id}/batches`)
       .set('Authorization', `Bearer ${workerToken}`)
+      .set(DEVICE_ID_HEADER, provisioned.deviceIdentifier)
+      .set(DEVICE_KEY_HEADER, provisioned.deviceKey)
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/farms/' + farmA.id + '/costing')
+      .set('Authorization', 'Bearer ' + workerToken)
       .set(DEVICE_ID_HEADER, provisioned.deviceIdentifier)
       .set(DEVICE_KEY_HEADER, provisioned.deviceKey)
       .expect(403);

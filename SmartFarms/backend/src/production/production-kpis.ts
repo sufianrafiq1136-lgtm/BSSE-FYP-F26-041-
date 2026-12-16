@@ -29,24 +29,30 @@ export function productionTrend(
   batch: Placement,
   rows: Observation[],
   targets: Map<number, number>,
+  sales: { day: string; birds: number }[] = [],
 ) {
   let deaths = 0,
     removed = 0,
     feed = 0,
     water = 0;
+  const dispatches = [...sales].sort((a, b) => a.day.localeCompare(b.day));
+  let sold = 0,
+    next = 0;
   return rows.map((r, index) => {
     deaths += r.mortality;
     removed += r.culls;
     feed += r.feed;
     water += r.water;
+    while (next < dispatches.length && dispatches[next].day <= r.day)
+      sold += dispatches[next++].birds;
     const age = days(batch.placement, r.day),
-      live = batch.chicks - deaths - removed;
-    const livability = (100 * live) / batch.chicks,
+      live = batch.chicks - deaths - removed - sold;
+    const livability = (100 * (live + sold)) / batch.chicks,
       ratio = r.feed > 0 ? r.water / r.feed : null;
     const complete = index === age;
     const biomass = r.weight === null ? null : (live * r.weight) / 1000;
     const fcr =
-      complete && biomass !== null && biomass > 0 && feed > 0
+      complete && sold === 0 && biomass !== null && biomass > 0 && feed > 0
         ? feed / biomass
         : null;
     const target = targets.get(age) ?? null;

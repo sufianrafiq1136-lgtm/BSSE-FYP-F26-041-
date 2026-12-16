@@ -88,3 +88,7 @@ Sign in as Super Admin to register farms and create or assign owners. Owners can
 ## Batch and daily records
 
 Owners and managers can select **Flock production** from the sidebar. Set shed capacity before the first placement. Open daily entry while connected to use English or Urdu during an outage. [Production guide and calculations](./docs/FLOCK_PRODUCTION.md)
+
+## Owner batch costing
+
+After running migrations, open **Batch costing** in the Farm Owner workspace. Select a farm and batch to record expenses and measured sales, review correction history and finalize completed batches. See the [costing guide](./docs/BATCH_COSTING.md).

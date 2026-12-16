@@ -62,3 +62,7 @@ Only after the compulsory requirements are addressed, consider closed-loop fan/h
 ## Daily flock pilot collection
 
 The [daily comparison and SUS worksheets](./FLOCK_PRODUCTION.md#partner-farm-evidence-collection) record paper agreement, entry duration and participant responses. Software availability is verified. Actual agreement, timing and SUS remain unmeasured.
+
+## P3 batch reconciliation
+
+Use the [batch costing formulas](./BATCH_COSTING.md#formulas) to independently compare the four receipt totals and sale proceeds with the owner's final batch result. Keep weights, sale quantities, corrections and source documents with the private pilot evidence. P3 field results remain unmeasured.

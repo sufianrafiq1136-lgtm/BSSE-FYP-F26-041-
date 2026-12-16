@@ -87,3 +87,13 @@ Chrome created a shed, set capacity and placed a batch. It submitted an English 
 [Batch details](./verification/flock-production/batch-details.png) ? [Offline Urdu entry](./verification/flock-production/offline-urdu.png) ? [Production analytics](./verification/flock-production/production-analytics.png)
 
 To repeat the browser test, run both builds and the backend E2E suite first. From SmartFarms/frontend run `node test/production-browser.mjs` with Playwright installed or `PLAYWRIGHT_MODULE` set to its module directory. Optionally supply `CHROME_PATH` for a locally installed Chrome executable. Ports 3100 and 3101 must be free. The test starts both services, uses the E2E accounts in SmartFarms_test_db, verifies that a second account on the same browser cannot see the owner's queued entries, and writes the three screenshots above.
+
+## Batch costing verification, 2026-12-16
+
+Both production builds and both linters passed. The backend passed 35 unit tests in 9 suites and 27 E2E tests in 3 suites against SmartFarms_test_db. Coverage includes owner permissions, cross-farm isolation, duplicate submissions, corrections, population limits, missing denominators and finalization.
+
+After both builds and the backend E2E suite, run `node test/production-browser.mjs --costing` from SmartFarms/frontend with the browser settings and ports described above. Chrome recorded all four expense categories, corrected feed cost, searched for the batch and corrected a sale at 390 pixels wide. The owner reviewed provisional results and finalized the accounts after batch completion.
+
+The fixture sold 24 birds weighing 48 kg for PKR 16,800. Expenses of PKR 13,200 produced a net result of PKR 3,600, a margin of 21.43%, PKR 275 per kg and PKR 550 per bird sold. These checks use synthetic data. Partner farm reconciliation remains unmeasured.
+
+[Overview](./verification/batch-costing/overview.png) · [Mobile sales](./verification/batch-costing/mobile-sales.png) · [Profitability](./verification/batch-costing/profitability.png)

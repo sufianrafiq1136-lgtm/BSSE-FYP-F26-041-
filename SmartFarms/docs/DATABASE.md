@@ -77,3 +77,9 @@ Migration `CreateSheds1765740005000` adds `sheds` with a UUID primary key, farm 
 ## Production migration
 
 `FlockProduction1765740006000` adds nullable bird capacity to sheds and creates flock_batches, flock_records, flock_history and growth_standards. A partial unique index enforces one active placement per shed. Record dates are unique per batch. History stores before/after snapshots, actor, request key and fingerprint in the mutation transaction. Capacity remains unset for inherited sheds until entered by an owner. The migration seeds only published reference weights.
+
+## BatchCosting1765740007000
+
+A composite key on flock_batches(id, farm_id) anchors the farm and batch association of batch_finance_entries. Each entry stores an expense or sale, calendar day, PKR amount and optional rate as numeric(16,2), optional quantity or measured kg as numeric(16,3), birds sold, category, notes, recorder, timestamps and version. Checks enforce each entry type. A batch/day index supports lookups and the unique (farm_id, diesel_ref) pair protects linked diesel events across batches.
+
+Batch_finance_history stores the event, actor, time, request fingerprint, UUID key and JSONB snapshots. The unique batch/key pair supports safe retries. Batch_finance_closures contains one owner and closure timestamp per finalized batch. Reopening removes that lock and preserves the audit events.

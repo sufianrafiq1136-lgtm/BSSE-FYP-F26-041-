@@ -1,3 +1,4 @@
+import { FinanceModule } from './finance/finance.module';
 import { ProductionModule } from './production/production.module';
 import { ManagementModule } from './management/management.module';
 import { Module } from '@nestjs/common';
@@ -21,6 +22,7 @@ import { createTypeOrmModuleOptions } from './database/database.config';
     AuthModule,
     ManagementModule,
     ProductionModule,
+    FinanceModule,
   ],
   controllers: [AppController],
   providers: [

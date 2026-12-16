@@ -1,3 +1,4 @@
+import { verifyCosting } from "./costing-workflow.mjs";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import fs from "node:fs";
@@ -127,6 +128,10 @@ async function start(cwd, args, env, url) {
     await create.locator("select[name=status]").selectOption("Active");
     await create.getByRole("button").click();
     await page.getByRole("heading", { name: code + " · Active" }).waitFor();
+    if (process.argv.includes("--costing")) {
+      await verifyCosting(page, base, code, date);
+      return;
+    }
     await shot("batch-details.png");
     await link("Daily record entry").click();
     const enter = async (day, feed) => {

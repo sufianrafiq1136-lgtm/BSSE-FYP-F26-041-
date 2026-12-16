@@ -88,3 +88,9 @@ This document describes the verified architecture of **SmartFarms** and tracks p
 ## Flock production
 
 ProductionModule uses shared authentication and TypeORM transactions. ProductionService serializes shed placement and daily edits and commits the corresponding audit event with each mutation. The production workspace uses the existing application shell and React Query. IndexedDB persists scoped daily submissions and the authenticated layout retries eligible work on reconnect. See [production behavior and KPI definitions](./FLOCK_PRODUCTION.md).
+
+## Owner batch costing
+
+FinanceModule uses the shared auth guards and parameterized PostgreSQL queries through TypeORM. Financial writes lock the batch row before reading the current entry and history. Each transaction stores the change and audit event together. Financial reads use PostgreSQL numeric aggregates. The production module reads only dispatch IDs, dates and bird counts for population checks. Sales and daily corrections share the timeline validator and the same batch lock. Financial snapshots are separate from flock history.
+
+The dashboard and six costing routes share user/farm-scoped queries, responsive directories and a financial summary. The [diesel reference contract](./BATCH_COSTING.md#generator-integration) is the entry point for future generator costs.

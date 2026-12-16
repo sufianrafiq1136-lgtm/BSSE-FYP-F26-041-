@@ -119,7 +119,7 @@ export function AppShell({
       <nav aria-label="Primary navigation" className="space-y-1">
         {primaryNav.map((item) => {
           const baseHref = item.href.split("#")[0];
-          const isActive = pathname === baseHref && !item.href.includes("#");
+          const isActive = baseHref === "/costing/overview" ? pathname.startsWith("/costing/") : pathname === baseHref && !item.href.includes("#");
           return (
             <Link
               key={item.href}

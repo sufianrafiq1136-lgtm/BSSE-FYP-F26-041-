@@ -1,3 +1,4 @@
+import { soldBirds, validatePopulation } from './population';
 import {
   BadRequestException,
   ConflictException,
@@ -26,7 +27,15 @@ export class ProductionService {
       order: { placement: 'DESC', code: 'ASC' },
     });
     const losses: { batchId: string; loss: number }[] = await this.db.query(
-      `SELECT r.batch_id AS "batchId",sum(r.mortality::bigint+r.culls)::float8 AS loss FROM flock_records r JOIN flock_batches b ON b.id=r.batch_id WHERE b.farm_id=$1 GROUP BY r.batch_id`,
+      `SELECT removals.batch_id AS "batchId", sum(removals.n)::float8 AS loss
+       FROM (
+         SELECT r.batch_id, r.mortality::bigint + r.culls AS n
+         FROM flock_records r JOIN flock_batches b ON b.id=r.batch_id
+         WHERE b.farm_id=$1
+         UNION ALL
+         SELECT batch_id, birds FROM batch_finance_entries
+         WHERE farm_id=$1 AND kind='sale'
+       ) removals GROUP BY removals.batch_id`,
       [farmId],
     );
     const byBatch = new Map(losses.map((v) => [v.batchId, v.loss]));
@@ -82,6 +91,7 @@ export class ProductionService {
         batch,
         records,
         new Map(standards.map((s) => [s.age, s.grams])),
+        await soldBirds(this.db.manager, id),
       ),
     };
   }
@@ -274,17 +284,11 @@ export class ProductionService {
         recordedBy: prior?.recordedBy ?? actor,
         version: (prior?.version ?? 0) + 1,
       });
-      let live = batch.chicks;
-      for (const entry of [
-        ...entries.filter((r) => r.id !== recordId),
-        changed,
-      ].sort((a, b) => a.day.localeCompare(b.day))) {
-        live -= entry.mortality + entry.culls;
-        if (live < 0 || entry.sample > live)
-          throw new BadRequestException(
-            'Losses or sample count exceed the available birds.',
-          );
-      }
+      validatePopulation(
+        batch.chicks,
+        [...entries.filter((r) => r.id !== recordId), changed],
+        await soldBirds(m, batchId),
+      );
       const saved = await m.save(changed);
       await m.save(History, {
         batchId,

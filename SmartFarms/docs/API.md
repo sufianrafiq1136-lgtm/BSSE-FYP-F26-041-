@@ -70,7 +70,7 @@ Guarded by `JwtAuthGuard`, `CsrfGuard`, `FarmScopeGuard` (`404` on cross-farm ac
 
 ## 5. Pending Business Endpoints (`Pending Confirmation`)
 
-- Operational endpoints (batches, alerts, environmental settings, lighting control, financial reports), pagination conventions, and OpenAPI/Swagger setup remain **Planned / Pending Confirmation**.
+- Operational endpoints (alerts, environmental settings and lighting control), pagination conventions, and OpenAPI/Swagger setup remain **Planned / Pending Confirmation**.
 
 ## Farm management API
 
@@ -110,3 +110,19 @@ Routes are relative to `/api/v1/farms/:farmId`. Existing session, farm scope, ro
 | PATCH batches/:id/records/:recordId | Same fields plus the version currently being corrected |
 
 Duplicate days and stale versions return 409. Replays of the same request key, actor and payload return the original saved record. Cross-farm resources return 404. Invalid counts, samples and date ranges return 400. See [production definitions](./FLOCK_PRODUCTION.md).
+
+## Owner batch finances
+
+Base path `/api/v1/farms/:farmId/costing`. Every route requires an active Farm Owner membership in that farm. Mutations use the existing session and CSRF protections.
+
+| Method | Relative path | Request or result |
+|---|---|---|
+| GET | / | Batch IDs, codes, production and financial status, exact category totals, expenses, revenue, recorded net, margin, sold birds, measured kg and unit costs |
+| GET | /:batch | Current entries and financial history with actors, timestamps and before/after snapshots |
+| POST | /:batch/expenses | day, amount, category (Chicks, Feed, Medicine or Diesel), notes (required description), optional quantity, unitCost and dieselRef |
+| PATCH | /:batch/expenses/:id | Full replacement expense values plus current version |
+| POST | /:batch/sales | day, birds (positive integer), weightKg, amount (total revenue), optional unitCost (price per kg) and notes |
+| PATCH | /:batch/sales/:id | Full replacement sale values plus current version |
+| PATCH | /:batch/status | finalized boolean. Only completed batches can be finalized. Reopen to allow corrections. |
+
+Use ISO calendar dates and decimal strings for PKR amounts (2 places maximum) and measurements (3 places maximum). Include a UUID requestKey on each mutation. An identical replay returns the original response. Success is 201 for creation and 200 for updates and reads. Invalid input or overselling gives 400. The role guard returns 403 to non-owner members and the scope guard returns 404 for inaccessible farms. Stale versions, reused keys with changed values, duplicate diesel references and conflicting finalization states give 409. See the [costing guide](./BATCH_COSTING.md).

@@ -36,8 +36,8 @@ Cached directly from Figma file `3bFCTZasxL3wtEeKKRq5jR` (`https://www.figma.com
 | `8:498` | `V5 / Owner/Batch history` | 1280×600 | Cached ID (domain CRUD pending) |
 | `8:633` | `V5 / Owner/Daily feed consumption` | 1280×600 | Cached ID (domain CRUD pending) |
 | `8:773` | `V5 / Owner/Feed and water records` | 1280×600 | Cached ID (domain CRUD pending) |
-| `8:908` | `V5 / Owner/Batch sales summary` | 1280×600 | Cached ID (domain CRUD pending) |
-| `8:1053` | `V5 / Owner/Batch costing` | 1280×600 | Cached ID (domain CRUD pending) |
+| `8:908` | `V5 / Owner/Batch sales summary` | 1280×600 | Implemented in `/costing/sales` and `/costing/sale` |
+| `8:1053` | `V5 / Owner/Batch costing` | 1280×600 | Implemented in `/costing/overview`, `/costing/expenses`, `/costing/expense` and `/costing/profitability` |
 | `8:1195` | `V5 / Owner/Team & roles` | 1280×600 | Cached ID (domain CRUD pending) |
 | `8:1332` | `V5 / Owner/Environmental settings` | 1280×600 | Cached ID (domain CRUD pending) |
 | `8:1463` | `V5 / Admin/Overview` | 1280×600 | Aligned with V5 shell (`/dashboard/admin`) |

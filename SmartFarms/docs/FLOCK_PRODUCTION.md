@@ -19,11 +19,11 @@ Each trend point uses the record date. A recorded zero is a measurement. A missi
 | Metric | Formula and interpretation |
 |---|---|
 | Age | Calendar days since placement. Closed batches stop ageing at closure. |
-| Recorded live birds | Initial chicks minus all recorded deaths and culls through the date. Gaps can conceal unrecorded losses. |
+| Recorded live birds | Initial chicks minus recorded deaths, culls and birds sold through the date. Each day records sampling before dispatch. Gaps can conceal unrecorded losses. |
 | Cumulative mortality | 100 × recorded deaths / initial chicks. Culls are tracked separately. |
-| Livability | 100 × recorded live birds / initial chicks. Includes removals for culling. |
+| Livability | 100 × (remaining live birds + birds sold alive) / initial chicks. Deaths and culls reduce livability. |
 | Feed and water | Daily quantities in kg and L. Cumulative totals sum entries through the observation date and require a record for each day starting at placement. |
-| Estimated live biomass FCR | Cumulative feed (kg) / [recorded live birds × same-day average sample weight (g) / 1000]. Requires positive feed and biomass and complete daily coverage. Final measured production FCR requires measured marketed biomass and reconciled feed. The application reports the live estimate only. |
+| Estimated live biomass FCR | Cumulative feed (kg) / [recorded live birds × same-day average sample weight (g) / 1000]. Requires positive feed and biomass and complete daily coverage. Starting on the first sale date the live-only estimate and its derived EPEF are unavailable because some of the feed supported birds already sold. Final measured production FCR requires measured marketed biomass and reconciled feed. The application reports the live estimate only. |
 | Estimated EPEF | 100 × livability (percentage points) × mean live weight (kg) / [age (days) × estimated FCR]. Requires age above zero and a valid FCR. |
 | Water-to-feed ratio | Daily water (L) / daily feed (kg), provided feed is positive. A ratio outside the inclusive lower and upper limits chosen at placement is flagged for review. Unconfigured limits or an undefined ratio produce no assessment. |
 | Average daily gain | (Current sample average − initial average), in grams, / age in days. Requires a sample and positive age. |

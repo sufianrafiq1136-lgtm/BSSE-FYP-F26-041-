@@ -43,3 +43,7 @@ This document outlines the phased roadmap for **SmartFarms**, separating complet
 ## Batch and flock record milestone
 
 Batch placement, lifecycle, daily flock entry, scoped offline synchronization and sample-based production trends are implemented. Field research follows the [pilot collection protocol](./FLOCK_PRODUCTION.md#partner-farm-evidence-collection).
+
+## P3 batch costing
+
+The owner costing workflow is implemented. Reconcile the recorded amounts and results with pilot documents as specified in the [evaluation protocol](./RESEARCH_EVALUATION.md). P4 can use each diesel event's farm-scoped reference to avoid duplicate costing.

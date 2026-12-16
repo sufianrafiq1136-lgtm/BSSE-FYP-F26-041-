@@ -42,3 +42,7 @@ Last verified: **2026-12-15**
 ## Broiler production milestone, 2026-12-16
 
 Implemented batch lifecycle and capacity controls, audited daily corrections, offline English/Urdu flock entry, live dashboard counts and eight production pages. Software verification passed. Field agreement, entry time and usability remain unmeasured. See [flock production](./FLOCK_PRODUCTION.md) and [test evidence](./TESTING.md).
+
+## Batch costing milestone, 2026-12-16
+
+Implemented the four expense categories, measured sales, chronological population checks, versioned corrections, owner review and finalization, dashboard totals and six responsive owner pages. The [costing guide](./BATCH_COSTING.md) records the assumptions. Partner-farm receipt reconciliation remains unmeasured under P3. Generator monitoring remains planned under P4.

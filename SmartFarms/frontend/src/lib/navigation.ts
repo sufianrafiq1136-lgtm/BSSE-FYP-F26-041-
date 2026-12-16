@@ -67,6 +67,13 @@ const ROLE_NAVIGATION: Record<EffectiveRole, NavItem[]> = {
   ],
   FARM_OWNER: [
     {
+      label: "Batch costing",
+      href: "/costing/overview",
+      icon: "dollar",
+      tone: "amber",
+      section: "primary",
+    },
+    {
       label: "Flock production",
       href: "/production/batches",
       icon: "activity",

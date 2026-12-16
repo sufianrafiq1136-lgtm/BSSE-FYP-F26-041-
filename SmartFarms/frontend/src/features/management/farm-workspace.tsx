@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { OwnerCostSummary } from "../costing/summary";
 import type { Batch } from "../production/types";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -141,6 +142,7 @@ function FarmRecords({
             View batches and daily records
           </Link>
         </section>
+        {owner && <OwnerCostSummary farm={farm.farmId} />}
         <section className="sf-panel">
           <h2>Manage this farm</h2>
           <div className="flex flex-wrap gap-4">

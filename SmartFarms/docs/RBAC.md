@@ -28,7 +28,7 @@ All authorization rules are enforced on the backend via guards and permission po
 | Assign Farm Workers (`farm:members:manage_workers`) | Denied (`404`) | Allowed | Allowed | Denied (`403`) | Policy (`canAssignFarmRole`) Unit Tested |
 | Transfer / Assign Owner Role | Denied | Denied | Denied | Denied | Blocked by `canAssignFarmRole` (Unit Tested) |
 | Register / Rotate / Revoke Controller Devices (`farm:devices:manage`) | Denied (`404`) | **Allowed** | Denied (`403`) | Denied (`403`) | Endpoints Implemented & E2E Tested |
-| Owner-Only Financial Reports (`farm:financials:read`) | Denied (`404`) | **Allowed** | Denied (`403`) | Denied (`403`) | Guards Implemented & E2E Tested; report endpoints planned |
+| Owner-Only Financial Reports (`farm:financials:read`) | Denied (`404`) | **Allowed** | Denied (`403`) | Denied (`403`) | Owner costing and reporting implemented and tested |
 | Manage Farm Operations / Batches / Alerts (`farm:operations:manage`) | Denied (`404`) | Allowed | Allowed | Denied (`403`) | Policy & Guards Implemented; domain endpoints planned |
 | Authorized Environmental Settings (`environment:settings:manage`) | Denied (`404`) | Allowed | Allowed | **Denied (`403`)** | Guards Implemented & E2E Tested; domain endpoints planned |
 | Closed-Loop Environmental Control (`environment:closed_loop:control` + `@RequireTestbed()`) | Denied (`404`) | **Testbed Only** (`403` on prod farms) | **Testbed Only** (`403` on prod farms) | **Denied (`403`)** | Guards Implemented & E2E Tested; physical loop is Hardware Pending |
@@ -61,7 +61,7 @@ All authorization rules are enforced on the backend via guards and permission po
 ## 4. Remaining / Deferred Items
 
 - Frontend authentication screens and role-based UI views (**Pending Figma V5 review**).
-- Domain endpoints utilizing these guards for platform account management, farm membership CRUD, batches, alerts, environmental thresholds, lighting actuation, and financials (**Pending domain confirmation**).
+- Domain endpoints for alerts, environmental thresholds and lighting actuation (**Pending domain confirmation**).
 - Physical on-site controller relay/sensor integration and offline controller authentication (**Hardware Integration Pending**).
 
 ## Implemented management permissions
@@ -71,3 +71,7 @@ Super Admin manages farm registrations, owner assignments and owner account stat
 ## Production access
 
 Owners and managers use their assigned active farm membership to create batches, change lifecycle and maintain daily entries. Owners set shed capacity. Worker controller permissions exclude production management. Platform administration alone grants no production access. Queued writes must also match the current account ID and pass the normal farm guard.
+
+## Financial operations
+
+Only an active Farm Owner in the requested farm may list financial summaries, view entries or history, add or correct expenses and sales, finalize results or reopen them. A Farm Manager or Farm Worker membership grants no financial privileges. Platform status alone grants none. A user's ownership of one farm does not confer financial rights on other farms. Operational batch counts account for birds sold while excluding sale amounts, prices, financial histories and expense records.
