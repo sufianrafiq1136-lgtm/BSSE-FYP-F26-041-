@@ -75,3 +75,9 @@ Owners and managers use their assigned active farm membership to create batches,
 ## Financial operations
 
 Only an active Farm Owner in the requested farm may list financial summaries, view entries or history, add or correct expenses and sales, finalize results or reopen them. A Farm Manager or Farm Worker membership grants no financial privileges. Platform status alone grants none. A user's ownership of one farm does not confer financial rights on other farms. Operational batch counts account for birds sold while excluding sale amounts, prices, financial histories and expense records.
+
+## Environmental monitoring
+
+Owners and Managers can read monitoring data, configure reporting and anomaly policies, record calibration pairs and review faults in their assigned farms. Only Owners register sensor nodes. Workers have no environmental mutation or read endpoints in this milestone. Platform status alone grants no access.
+
+Machine ingestion uses the existing DeviceAuthGuard. It does not grant a human session or financial access. An upload can address only sensors assigned to the authenticated controller and farm, and its source must match the registered source. Device key rotation, revocation and farm suspension invalidate ingestion credentials through the existing verification service.

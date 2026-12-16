@@ -189,3 +189,7 @@ Do not start business feature implementation until specifications are confirmed 
 2. **Backend Validation & API Standards**: Confirm global request validation (`StandardSchemaValidationPipe` with Zod or `ValidationPipe`), API prefixing/versioning, error contract, and OpenAPI/Swagger setup in `docs/API.md`.
 3. **Browser Connectivity Check**: Verify `http://localhost:3000` communicating live with `http://localhost:3001/health` in a browser and update `docs/PROGRESS.md` and `docs/TESTING.md`.
 4. **Confirm Specifications**: Capture approved business requirements (`docs/REQUIREMENTS.md`), database schema (`docs/DATABASE.md`), RBAC matrix (`docs/RBAC.md`), and Figma V5 designs (`docs/FIGMA.md`) before writing domain modules.
+
+## Environmental development
+
+Read [IOT_TELEMETRY.md](./docs/IOT_TELEMETRY.md) and [SENSOR_RELIABILITY.md](./docs/SENSOR_RELIABILITY.md) before changing sensor ingestion, edge synchronization or monitoring. Preserve immutable reading identities and source labels, historical reporting schedules and teacher-defined field evaluation thresholds.

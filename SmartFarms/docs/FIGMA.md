@@ -78,3 +78,7 @@ The administration overview and directories use the cached V5 overview and Users
 ## Flock production screens
 
 The production routes apply the cached active batch, batch history, daily feed, manager operations, daily flock record and performance references to the existing responsive management shell. The mobile record form supports Urdu RTL.
+
+## Environmental monitoring screens
+
+The eight /environment routes apply cached V5 Device overview (8:2279), Sensors (8:2775), Device errors (8:3254), Equipment history (8:3407) and Sensor reliability (9:78) references to the shared responsive shell. They use the cached Inter, canvas, card, heading, primary action, summary banner and active navigation tokens. No new Figma API calls were needed. Monitoring pages display stored readings and label simulator sources.

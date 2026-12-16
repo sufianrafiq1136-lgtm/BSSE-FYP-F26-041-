@@ -83,3 +83,9 @@ Migration `CreateSheds1765740005000` adds `sheds` with a UUID primary key, farm 
 A composite key on flock_batches(id, farm_id) anchors the farm and batch association of batch_finance_entries. Each entry stores an expense or sale, calendar day, PKR amount and optional rate as numeric(16,2), optional quantity or measured kg as numeric(16,3), birds sold, category, notes, recorder, timestamps and version. Checks enforce each entry type. A batch/day index supports lookups and the unique (farm_id, diesel_ref) pair protects linked diesel events across batches.
 
 Batch_finance_history stores the event, actor, time, request fingerprint, UUID key and JSONB snapshots. The unique batch/key pair supports safe retries. Batch_finance_closures contains one owner and closure timestamp per finalized batch. Reopening removes that lock and preserves the audit events.
+
+## SensorTelemetry1765740008000
+
+The forward migration creates sensor_nodes, sensor_schedules, sensor_readings, sensor_faults, sensor_fault_reviews, sensor_outages and sensor_calibrations. It changes no existing account, farm, flock or financial records.
+
+Nodes link to farms, sheds and registered controllers. Readings use composite node/UUID primary keys, unique node/sequence constraints and a node/measurement-time index. Values are double precision measurements, and timestamps retain timezones. Policies are JSONB snapshots. Unique partial indexes allow one open silent fault and one open outage per node. Calibration request IDs prevent duplicate submission. The migration was applied to SmartFarms_db and SmartFarms_test_db.

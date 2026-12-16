@@ -92,3 +92,7 @@ Owners and managers can select **Flock production** from the sidebar. Set shed c
 ## Owner batch costing
 
 After running migrations, open **Batch costing** in the Farm Owner workspace. Select a farm and batch to record expenses and measured sales, review correction history and finalize completed batches. See the [costing guide](./docs/BATCH_COSTING.md).
+
+## Environmental monitoring
+
+Owners and Managers can open /environment/overview to inspect shed conditions, sensors, trends, reliability, fault reviews and calibration records. Owners register nodes against existing controllers. See [telemetry and simulator instructions](./docs/IOT_TELEMETRY.md) and [research protocols](./docs/SENSOR_RELIABILITY.md). Simulator output is explicitly labelled. Physical hardware remains pending.

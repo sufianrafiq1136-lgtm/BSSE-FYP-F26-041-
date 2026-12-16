@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { EnvironmentSummary } from "../environment/summary";
 import { OwnerCostSummary } from "../costing/summary";
 import type { Batch } from "../production/types";
 import Link from "next/link";
@@ -142,6 +143,7 @@ function FarmRecords({
             View batches and daily records
           </Link>
         </section>
+        <EnvironmentSummary farm={farm.farmId} />
         {owner && <OwnerCostSummary farm={farm.farmId} />}
         <section className="sf-panel">
           <h2>Manage this farm</h2>

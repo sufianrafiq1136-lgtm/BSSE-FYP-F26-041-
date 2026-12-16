@@ -60,3 +60,7 @@ The [traceability matrix](./REQUIREMENTS_TRACEABILITY.md) maps the five core mod
 ## Production records
 
 Batch management and flock requirements C4.1 and C4.2 have software implementations. Research acceptance requires the partner-farm measurements in the [traceability matrix](./REQUIREMENTS_TRACEABILITY.md).
+
+## Environmental monitoring
+
+C1.1?C1.6 now have software support through sensor management, ingestion, persistent simulation, reference pairs and reliability evaluation. Physical hardware integration and all field acceptance targets remain planned. Owner/Manager environmental reporting and anomaly policies are implemented. [The protocol](./SENSOR_RELIABILITY.md) records engineering defaults and their limitations.

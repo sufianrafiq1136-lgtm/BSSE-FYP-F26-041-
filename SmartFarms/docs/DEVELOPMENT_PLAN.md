@@ -47,3 +47,7 @@ Batch placement, lifecycle, daily flock entry, scoped offline synchronization an
 ## P3 batch costing
 
 The owner costing workflow is implemented. Reconcile the recorded amounts and results with pilot documents as specified in the [evaluation protocol](./RESEARCH_EVALUATION.md). P4 can use each diesel event's farm-scoped reference to avoid duplicate costing.
+
+## Reliable environmental monitoring
+
+Software ingestion, persistent simulation and monitoring are implemented. Continue with approved physical sensor commissioning, clock audit, reference calibration and labelled fault trials before claiming C1 research acceptance. Heat-stress prediction, external alert delivery and power monitoring remain separate milestones.

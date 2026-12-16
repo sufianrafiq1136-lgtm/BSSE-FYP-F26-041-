@@ -66,3 +66,7 @@ The [daily comparison and SUS worksheets](./FLOCK_PRODUCTION.md#partner-farm-evi
 ## P3 batch reconciliation
 
 Use the [batch costing formulas](./BATCH_COSTING.md#formulas) to independently compare the four receipt totals and sale proceeds with the owner's final batch result. Keep weights, sale quantities, corrections and source documents with the private pilot evidence. P3 field results remain unmeasured.
+
+## C1 evidence preparation
+
+The [sensor reliability protocol](./SENSOR_RELIABILITY.md) defines controlled outage, reference calibration and independent fault-labelling procedures. Monitoring calculates reporting-slot completeness, missing counts, replay counts and P95 synchronization delay. The edge evaluation CLI calculates calibration error and labelled-case precision/recall. Every physical target remains planned and unmeasured. Simulator verification does not establish hardware integration or research acceptance.

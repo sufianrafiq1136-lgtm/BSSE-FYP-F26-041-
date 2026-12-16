@@ -67,6 +67,13 @@ const ROLE_NAVIGATION: Record<EffectiveRole, NavItem[]> = {
   ],
   FARM_OWNER: [
     {
+      label: "Environmental monitoring",
+      href: "/environment/overview",
+      icon: "activity",
+      tone: "sky",
+      section: "primary",
+    },
+    {
       label: "Batch costing",
       href: "/costing/overview",
       icon: "dollar",
@@ -117,6 +124,13 @@ const ROLE_NAVIGATION: Record<EffectiveRole, NavItem[]> = {
     },
   ],
   FARM_MANAGER: [
+    {
+      label: "Environmental monitoring",
+      href: "/environment/overview",
+      icon: "activity",
+      tone: "sky",
+      section: "primary",
+    },
     {
       label: "Flock production",
       href: "/production/batches",

@@ -403,6 +403,377 @@ describe('Authentication, Controller Auth & RBAC (e2e against SmartFarms_test_db
     };
   }
 
+  it('ingests scoped telemetry, detects faults, preserves schedules and reconciles duplicate and late readings', async () => {
+    const server = request(app.getHttpServer());
+    const session = async (name: string) => {
+      const { cookies } = await loginBrowser(name);
+      return {
+        Cookie: cookies.header,
+        Origin: 'http://localhost:3000',
+        [CSRF_HEADER]: cookies.map[CSRF_TOKEN_COOKIE],
+      };
+    };
+    const owner = await session(ownerAUser.username),
+      manager = await session(managerAUser.username),
+      other = await session(ownerBUser.username),
+      admin = await session(superAdminUser.username);
+    const prefix = '/api/v1/farms/' + farmA.id,
+      base = prefix + '/environment';
+    const device = await provisionDeviceAsOwnerA(farmA.id);
+    const deviceHeaders = {
+      [DEVICE_ID_HEADER]: device.deviceIdentifier,
+      [DEVICE_KEY_HEADER]: device.deviceKey,
+    };
+    const shed = await server
+      .post(prefix + '/sheds')
+      .set(owner)
+      .send({ name: 'Telemetry house' })
+      .expect(201);
+    const start = new Date(Date.now() - 3600000);
+    const setup = {
+      identifier: 'test-temperature',
+      name: 'Temperature east',
+      shedId: shed.body.id,
+      controllerId: device.id,
+      type: 'temperature',
+      source: 'simulator',
+      installedAt: start.toISOString(),
+      intervalSeconds: 60,
+    };
+    await server
+      .post(base + '/nodes')
+      .set(manager)
+      .send(setup)
+      .expect(403);
+    const created = await server
+      .post(base + '/nodes')
+      .set(owner)
+      .send(setup)
+      .expect(201);
+    const id = created.body.id;
+    await server.get(base + '/nodes').expect(401);
+    await server
+      .get(base + '/nodes')
+      .set(other)
+      .expect(404);
+    await server
+      .get(base + '/nodes')
+      .set(admin)
+      .expect(404);
+    await server
+      .get(base + '/nodes')
+      .set(manager)
+      .expect(200);
+    await server.get('/api/v1/telemetry/time').expect(401);
+    await server.get('/api/v1/telemetry/time').set(deviceHeaders).expect(200);
+    const readings = Array.from({ length: 10 }, (_, sequence) => ({
+      id: randomUUID(),
+      nodeId: id,
+      sequence,
+      measuredAt: new Date(+start + sequence * 60000).toISOString(),
+      value: 25,
+    }));
+    const payload = {
+      source: 'simulator',
+      sentAt: new Date().toISOString(),
+      readings,
+    };
+    await server.post('/api/v1/telemetry/bulk').send(payload).expect(401);
+    await server
+      .post('/api/v1/telemetry/bulk')
+      .set(deviceHeaders)
+      .send({ ...payload, source: 'physical' })
+      .expect(400);
+    await server
+      .post('/api/v1/telemetry/readings')
+      .set(deviceHeaders)
+      .send({ source: 'simulator', sentAt: payload.sentAt, ...readings[9] })
+      .expect(201);
+    const uploaded = await server
+      .post('/api/v1/telemetry/bulk')
+      .set(deviceHeaders)
+      .send(payload)
+      .expect(201);
+    expect(
+      uploaded.body.acknowledged.filter(
+        (r: { duplicate: boolean }) => r.duplicate,
+      ),
+    ).toHaveLength(1);
+    const replay = await server
+      .post('/api/v1/telemetry/bulk')
+      .set(deviceHeaders)
+      .send(payload)
+      .expect(201);
+    expect(
+      replay.body.acknowledged.every(
+        (r: { duplicate: boolean }) => r.duplicate,
+      ),
+    ).toBe(true);
+    await server
+      .post('/api/v1/telemetry/bulk')
+      .set(deviceHeaders)
+      .send({ ...payload, readings: [{ ...readings[0], value: 99 }] })
+      .expect(409);
+    await server
+      .post('/api/v1/telemetry/bulk')
+      .set(deviceHeaders)
+      .send({ ...payload, readings: [{ ...readings[0], id: randomUUID() }] })
+      .expect(409);
+    await server
+      .post('/api/v1/telemetry/bulk')
+      .set(deviceHeaders)
+      .send({
+        ...payload,
+        readings: [{ ...readings[0], nodeId: randomUUID() }],
+      })
+      .expect(404);
+    const range =
+      '?from=' +
+      encodeURIComponent(start.toISOString()) +
+      '&to=' +
+      encodeURIComponent(new Date(+start + 600000).toISOString());
+    const stats = await server
+      .get(base + '/reliability' + range)
+      .set(owner)
+      .expect(200);
+    expect(stats.body[0]).toMatchObject({
+      expected: 10,
+      received_slots: 10,
+      missing: 0,
+      completeness: 100,
+      duplicate_count: '11',
+    });
+    const history = await server
+      .get(base + '/readings' + range + '&limit=3&page=2')
+      .set(owner)
+      .expect(200);
+    expect(history.body.total).toBe(10);
+    expect(history.body.rows).toHaveLength(3);
+    await server
+      .get(base + '/trends' + range)
+      .set(manager)
+      .expect(200);
+    const faults = await server
+      .get(base + '/faults')
+      .set(owner)
+      .expect(200);
+    expect(
+      faults.body.rows.some((f: { kind: string }) => f.kind === 'stuck'),
+    ).toBe(true);
+    const stuck = faults.body.rows.find(
+      (f: { kind: string }) => f.kind === 'stuck',
+    );
+    await server
+      .patch(base + '/faults/' + stuck.id)
+      .set(manager)
+      .send({
+        assessment: 'confirmed',
+        resolved: false,
+        notes: 'Controlled test case',
+      })
+      .expect(200);
+    const conditions = await server
+      .get(base + '/conditions')
+      .set(owner)
+      .expect(200);
+    expect(conditions.body[0].status).toBe('faulty');
+    expect(conditions.body[0].stale).toBe(true);
+    const bad = {
+      id: randomUUID(),
+      nodeId: id,
+      sequence: 10,
+      measuredAt: new Date(+start + 600000).toISOString(),
+      value: 200,
+    };
+    await server
+      .post('/api/v1/telemetry/readings')
+      .set(deviceHeaders)
+      .send({
+        ...bad,
+        source: 'simulator',
+        sentAt: new Date(Date.now() - 300000).toISOString(),
+      })
+      .expect(201);
+    const flags = await server
+      .get(base + '/faults')
+      .set(owner)
+      .expect(200);
+    expect(flags.body.rows.map((f: { kind: string }) => f.kind)).toEqual(
+      expect.arrayContaining(['range', 'jump', 'clock']),
+    );
+    await dataSource.query(
+      "UPDATE sensor_nodes SET last_communication_at=now()-interval '1 hour' WHERE id=$1",
+      [id],
+    );
+    expect(
+      (
+        await server
+          .get(base + '/conditions')
+          .set(owner)
+          .expect(200)
+      ).body[0].status,
+    ).toBe('offline');
+    expect(
+      (
+        await server
+          .get(base + '/outages')
+          .set(owner)
+          .expect(200)
+      ).body.rows.filter(
+        (r: { ended_at: string | null }) => r.ended_at === null,
+      ),
+    ).toHaveLength(1);
+    await server
+      .post('/api/v1/telemetry/bulk')
+      .set(deviceHeaders)
+      .send(payload)
+      .expect(201);
+    expect(
+      (
+        await server
+          .get(base + '/outages')
+          .set(owner)
+          .expect(200)
+      ).body.rows[0].ended_at,
+    ).not.toBeNull();
+    await server
+      .patch(base + '/nodes/' + id)
+      .set(manager)
+      .send({
+        intervalSeconds: 120,
+        enabled: true,
+        policy: created.body.policy,
+      })
+      .expect(200);
+    const [schedule] = await dataSource.query(
+      'SELECT count(*)::int AS count FROM sensor_schedules WHERE node_id=$1',
+      [id],
+    );
+    expect(schedule.count).toBe(2);
+    expect(
+      (
+        await server
+          .get(base + '/reliability' + range)
+          .set(owner)
+          .expect(200)
+      ).body[0].expected,
+    ).toBe(10);
+    const calibration = {
+      requestId: randomUUID(),
+      measuredAt: start.toISOString(),
+      referenceInstrument: 'Test reference',
+      sensorValue: 25,
+      referenceValue: 24.8,
+      notes: 'Synthetic pair',
+    };
+    await server
+      .post(base + '/nodes/' + id + '/calibrations')
+      .set(manager)
+      .send(calibration)
+      .expect(201);
+    await server
+      .post(base + '/nodes/' + id + '/calibrations')
+      .set(manager)
+      .send(calibration)
+      .expect(201);
+    expect(
+      (
+        await server
+          .get(base + '/calibrations')
+          .set(owner)
+          .expect(200)
+      ).body.total,
+    ).toBe(1);
+    const neighbors: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      const n = await server
+        .post(base + '/nodes')
+        .set(owner)
+        .send({ ...setup, identifier: 'neighbor-' + i, name: 'Neighbor ' + i })
+        .expect(201);
+      neighbors.push(n.body.id);
+    }
+    const measuredAt = new Date().toISOString();
+    await server
+      .post('/api/v1/telemetry/bulk')
+      .set(deviceHeaders)
+      .send({
+        source: 'simulator',
+        sentAt: new Date().toISOString(),
+        readings: neighbors.map((nodeId, i) => ({
+          id: randomUUID(),
+          nodeId,
+          sequence: 0,
+          measuredAt,
+          value: 25 + i,
+        })),
+      })
+      .expect(201);
+    await server
+      .post('/api/v1/telemetry/readings')
+      .set(deviceHeaders)
+      .send({
+        id: randomUUID(),
+        nodeId: id,
+        sequence: 11,
+        measuredAt,
+        value: 40,
+        source: 'simulator',
+        sentAt: new Date().toISOString(),
+      })
+      .expect(201);
+    expect(
+      (
+        await server
+          .get(base + '/faults')
+          .set(owner)
+          .expect(200)
+      ).body.rows.some((r: { kind: string }) => r.kind === 'drift'),
+    ).toBe(true);
+    const secondDevice = await provisionDeviceAsOwnerA(farmA.id);
+    await server
+      .post('/api/v1/telemetry/bulk')
+      .set({
+        [DEVICE_ID_HEADER]: secondDevice.deviceIdentifier,
+        [DEVICE_KEY_HEADER]: secondDevice.deviceKey,
+      })
+      .send(payload)
+      .expect(404);
+    const workerSession = await server
+      .post('/api/v1/auth/controller/login')
+      .set(deviceHeaders)
+      .send({ username: workerAUser.username, password: 'ValidPassword123!' })
+      .expect(200);
+    await server
+      .get(base + '/nodes')
+      .set(deviceHeaders)
+      .set('Authorization', 'Bearer ' + workerSession.body.accessToken)
+      .expect(403);
+    await dataSource.query(
+      "UPDATE sensor_nodes SET last_communication_at=now()-interval '1 hour' WHERE id=$1",
+      [id],
+    );
+    await server
+      .post('/api/v1/telemetry/bulk')
+      .set(deviceHeaders)
+      .send(payload)
+      .expect(201);
+    const [recovered] = await dataSource.query(
+      'SELECT count(*)::int AS count FROM sensor_outages WHERE node_id=$1 AND ended_at IS NOT NULL',
+      [id],
+    );
+    expect(recovered.count).toBeGreaterThanOrEqual(2);
+    await server
+      .patch(prefix + '/devices/' + device.id + '/revoke')
+      .set(owner)
+      .expect(200);
+    await server
+      .post('/api/v1/telemetry/bulk')
+      .set(deviceHeaders)
+      .send(payload)
+      .expect(401);
+  });
+
   it('keeps costing owner-only and reconciles decimal amounts, sales, corrections and finalization', async () => {
     const server = request(app.getHttpServer());
     async function session(name: string) {

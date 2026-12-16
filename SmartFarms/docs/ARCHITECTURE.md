@@ -94,3 +94,9 @@ ProductionModule uses shared authentication and TypeORM transactions. Production
 FinanceModule uses the shared auth guards and parameterized PostgreSQL queries through TypeORM. Financial writes lock the batch row before reading the current entry and history. Each transaction stores the change and audit event together. Financial reads use PostgreSQL numeric aggregates. The production module reads only dispatch IDs, dates and bird counts for population checks. Sales and daily corrections share the timeline validator and the same batch lock. Financial snapshots are separate from flock history.
 
 The dashboard and six costing routes share user/farm-scoped queries, responsive directories and a financial summary. The [diesel reference contract](./BATCH_COSTING.md#generator-integration) is the entry point for future generator costs.
+
+## Environmental monitoring
+
+TelemetryModule adds device-authenticated ingestion and farm-scoped monitoring. Controller credentials bind each upload to registered nodes. Node row locks serialize uploads, schedule changes and availability checks. Atomic writes persist unique readings, anomaly observations, duplicate counts and acknowledgements. Reporting schedules retain interval history. The edge simulator uses Python SQLite WAL and a separate synchronization thread.
+
+The environmental workspace reuses the existing authenticated shell and user/farm-scoped queries. Owner and Manager dashboards display stored sensor conditions. See [telemetry contract](./IOT_TELEMETRY.md) and [reliability protocol](./SENSOR_RELIABILITY.md).

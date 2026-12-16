@@ -1,3 +1,4 @@
+import { TelemetryModule } from './telemetry/telemetry.module';
 import { FinanceModule } from './finance/finance.module';
 import { ProductionModule } from './production/production.module';
 import { ManagementModule } from './management/management.module';
@@ -23,6 +24,7 @@ import { createTypeOrmModuleOptions } from './database/database.config';
     ManagementModule,
     ProductionModule,
     FinanceModule,
+    TelemetryModule,
   ],
   controllers: [AppController],
   providers: [

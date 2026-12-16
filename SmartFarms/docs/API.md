@@ -126,3 +126,9 @@ Base path `/api/v1/farms/:farmId/costing`. Every route requires an active Farm O
 | PATCH | /:batch/status | finalized boolean. Only completed batches can be finalized. Reopen to allow corrections. |
 
 Use ISO calendar dates and decimal strings for PKR amounts (2 places maximum) and measurements (3 places maximum). Include a UUID requestKey on each mutation. An identical replay returns the original response. Success is 201 for creation and 200 for updates and reads. Invalid input or overselling gives 400. The role guard returns 403 to non-owner members and the scope guard returns 404 for inaccessible farms. Stale versions, reused keys with changed values, duplicate diesel references and conflicting finalization states give 409. See the [costing guide](./BATCH_COSTING.md).
+
+## Environmental monitoring and ingestion
+
+[The telemetry contract](./IOT_TELEMETRY.md) documents all request schemas, filters, acknowledgement and retry semantics. Device-authenticated GET /api/v1/telemetry/time, POST /api/v1/telemetry/readings and POST /api/v1/telemetry/bulk reuse registered controller credentials without a human session.
+
+Human routes use /api/v1/farms/:farmId/environment. GET nodes, conditions, readings, trends, reliability, faults, outages and calibrations provide scoped monitoring. POST nodes registers a sensor. PATCH nodes/:id changes monitoring settings. POST nodes/:id/calibrations appends a reference pair. PATCH faults/:id records inspection and resolution. Owners register nodes. Owners and Managers perform the remaining operations in their assigned farms.

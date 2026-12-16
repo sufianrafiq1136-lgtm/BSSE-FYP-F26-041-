@@ -89,3 +89,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - Initialized `SmartFarms/backend` (NestJS 12, TypeORM 1, PostgreSQL `SmartFarms_db`, `GET /health`), `SmartFarms/frontend` (Next.js 16, React 19, Tailwind CSS 4, TanStack Query, Axios, Zod), and centralized `SmartFarms/` Markdown documentation (`3aa55cb`).
+
+## Environmental monitoring milestone
+
+Added authenticated individual/bulk sensor telemetry, persistent SQLite edge simulation, unique reading/sequence protection, reporting schedules, sensor inspections, calibration pairs and eight environmental monitoring pages. Owner and Manager dashboards now show database-backed sensor summaries. Research targets remain unmeasured.

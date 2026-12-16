@@ -46,3 +46,9 @@ Implemented batch lifecycle and capacity controls, audited daily corrections, of
 ## Batch costing milestone, 2026-12-16
 
 Implemented the four expense categories, measured sales, chronological population checks, versioned corrections, owner review and finalization, dashboard totals and six responsive owner pages. The [costing guide](./BATCH_COSTING.md) records the assumptions. Partner-farm receipt reconciliation remains unmeasured under P3. Generator monitoring remains planned under P4.
+
+## Environmental monitoring milestone, 2026-12-16
+
+Implemented sensor registration, individual/bulk authenticated telemetry, durable simulator buffering, idempotency, late readings, timestamp checks, configurable anomaly detection, fault reviews, calibration pairs, reporting schedules, completeness and communication gaps. Eight monitoring pages and Owner/Manager summaries read PostgreSQL. Software verification and screenshots are recorded in [TESTING.md](./TESTING.md).
+
+Physical instruments, reference calibration, four-week data collection and actual outage/fault research evaluation remain pending. See [IOT_TELEMETRY.md](./IOT_TELEMETRY.md) and [SENSOR_RELIABILITY.md](./SENSOR_RELIABILITY.md).
