@@ -8,7 +8,7 @@ This document records the exact handover state after completing the **Heat-Stres
 
 - **Active Branch**: `main`
 - **Previous Verified Commit**: `d251786` (`docs: record power monitoring commit hash in agent handover`)
-- **Latest Milestone Commit**: Pending C2 commit on `d251786` (recorded immediately after commit)
+- **Latest Milestone Commit**: `efca259` (`feat: implement heat-stress risk engine, AI forecasting pipeline, and weather integration`)
 
 ---
 
