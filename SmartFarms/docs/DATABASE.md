@@ -89,3 +89,7 @@ Batch_finance_history stores the event, actor, time, request fingerprint, UUID k
 The forward migration creates sensor_nodes, sensor_schedules, sensor_readings, sensor_faults, sensor_fault_reviews, sensor_outages and sensor_calibrations. It changes no existing account, farm, flock or financial records.
 
 Nodes link to farms, sheds and registered controllers. Readings use composite node/UUID primary keys, unique node/sequence constraints and a node/measurement-time index. Values are double precision measurements, and timestamps retain timezones. Policies are JSONB snapshots. Unique partial indexes allow one open silent fault and one open outage per node. Calibration request IDs prevent duplicate submission. The migration was applied to SmartFarms_db and SmartFarms_test_db.
+
+## PowerGeneratorMonitoring1765740009000
+
+Extends `sensor_nodes.type` check to include `main_current` and `generator_current` (amperes) and creates `power_configs`, `electricity_outages`, `generator_sessions`, `generator_hour_meters`, `diesel_consumption_logs`, and `diesel_batch_allocations`. `diesel_batch_allocations` links allocated actual diesel receipts to `batch_finance_entries` with `UNIQUE(farm_id, diesel_ref)` and `UNIQUE(diesel_log_id, batch_id)` to prevent duplicate financial entries. Applied cleanly to `SmartFarms_db` and `SmartFarms_test_db` (`[X] 9`) without altering existing account, farm, flock, or financial records.

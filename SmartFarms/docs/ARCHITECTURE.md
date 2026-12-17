@@ -100,3 +100,7 @@ The dashboard and six costing routes share user/farm-scoped queries, responsive 
 TelemetryModule adds device-authenticated ingestion and farm-scoped monitoring. Controller credentials bind each upload to registered nodes. Node row locks serialize uploads, schedule changes and availability checks. Atomic writes persist unique readings, anomaly observations, duplicate counts and acknowledgements. Reporting schedules retain interval history. The edge simulator uses Python SQLite WAL and a separate synchronization thread.
 
 The environmental workspace reuses the existing authenticated shell and user/farm-scoped queries. Owner and Manager dashboards display stored sensor conditions. See [telemetry contract](./IOT_TELEMETRY.md) and [reliability protocol](./SENSOR_RELIABILITY.md).
+
+## Power and generator architecture (P4)
+
+`PowerModule` (`SmartFarms/backend/src/power/`) hooks into `TelemetryService.ingest()` so incoming `main_current` and `generator_current` readings atomically recompute confirmed `electricity_outages` and `generator_sessions` using pure hysteresis/debounce state machines (`power-state.ts`). Missing telemetry never creates confirmed electricity outages. Owner-only diesel allocation writes exact integer-paisa splits into `batch_finance_entries` via `diesel_ref`. Six Figma V5 routes live under `/power/{overview,outages,generator,runtime,diesel,analytics}` plus `PowerSummary` on Owner and Manager dashboards. See [POWER_MONITORING.md](./POWER_MONITORING.md).

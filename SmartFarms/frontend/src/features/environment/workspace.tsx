@@ -459,6 +459,12 @@ function Workspace({ view }: { view: View }) {
                           </option>
                           <option value="ammonia">Ammonia · ppm</option>
                           <option value="co2">CO₂ · ppm</option>
+                          <option value="main_current">
+                            Main electricity current · A
+                          </option>
+                          <option value="generator_current">
+                            Generator current · A
+                          </option>
                         </select>
                       </label>
                       <label>

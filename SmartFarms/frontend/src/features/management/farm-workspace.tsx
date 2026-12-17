@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { EnvironmentSummary } from "../environment/summary";
+import { PowerSummary } from "../power/summary";
 import { OwnerCostSummary } from "../costing/summary";
 import type { Batch } from "../production/types";
 import Link from "next/link";
@@ -144,6 +145,7 @@ function FarmRecords({
           </Link>
         </section>
         <EnvironmentSummary farm={farm.farmId} />
+        <PowerSummary farm={farm.farmId} owner={owner} />
         {owner && <OwnerCostSummary farm={farm.farmId} />}
         <section className="sf-panel">
           <h2>Manage this farm</h2>

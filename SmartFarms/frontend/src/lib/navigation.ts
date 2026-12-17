@@ -74,6 +74,13 @@ const ROLE_NAVIGATION: Record<EffectiveRole, NavItem[]> = {
       section: "primary",
     },
     {
+      label: "Power & generator",
+      href: "/power/overview",
+      icon: "activity",
+      tone: "amber",
+      section: "primary",
+    },
+    {
       label: "Batch costing",
       href: "/costing/overview",
       icon: "dollar",
@@ -129,6 +136,13 @@ const ROLE_NAVIGATION: Record<EffectiveRole, NavItem[]> = {
       href: "/environment/overview",
       icon: "activity",
       tone: "sky",
+      section: "primary",
+    },
+    {
+      label: "Power & generator",
+      href: "/power/overview",
+      icon: "activity",
+      tone: "amber",
       section: "primary",
     },
     {

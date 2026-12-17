@@ -13,6 +13,8 @@ export const units: Record<string, string> = {
   humidity: '% RH',
   ammonia: 'ppm',
   co2: 'ppm',
+  main_current: 'A',
+  generator_current: 'A',
 };
 export function defaultPolicy(type: string): Policy {
   const ranges: Record<string, number[]> = {
@@ -20,6 +22,8 @@ export function defaultPolicy(type: string): Policy {
     humidity: [0, 100, 30, 10],
     ammonia: [0, 1000, 100, 20],
     co2: [0, 50000, 5000, 500],
+    main_current: [0, 500, 300, 50],
+    generator_current: [0, 500, 300, 50],
   };
   const [min, max, jumpPerMinute, drift] = ranges[type];
   return {

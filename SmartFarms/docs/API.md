@@ -132,3 +132,10 @@ Use ISO calendar dates and decimal strings for PKR amounts (2 places maximum) an
 [The telemetry contract](./IOT_TELEMETRY.md) documents all request schemas, filters, acknowledgement and retry semantics. Device-authenticated GET /api/v1/telemetry/time, POST /api/v1/telemetry/readings and POST /api/v1/telemetry/bulk reuse registered controller credentials without a human session.
 
 Human routes use /api/v1/farms/:farmId/environment. GET nodes, conditions, readings, trends, reliability, faults, outages and calibrations provide scoped monitoring. POST nodes registers a sensor. PATCH nodes/:id changes monitoring settings. POST nodes/:id/calibrations appends a reference pair. PATCH faults/:id records inspection and resolution. Owners register nodes. Owners and Managers perform the remaining operations in their assigned farms.
+
+## Power and generator monitoring
+
+See [POWER_MONITORING.md](./POWER_MONITORING.md) for full schemas, thresholds, and allocation rules. Base path `/api/v1/farms/:farmId/power` (guarded by `CsrfGuard`, `FarmScopeGuard`, `RbacGuard`). Main electricity (`main_current`) and generator (`generator_current`) readings reuse `/api/v1/telemetry/{time,readings,bulk}`.
+
+- **Owner & Manager**: `GET /overview`, `GET /config`, `PATCH /config`, `GET /outages`, `GET /generator`, `GET /sessions`, `GET /hour-meters`, `POST /hour-meters`, `GET /analytics` (PKR financial fields are omitted/`null` for Managers).
+- **Owner only** (`@Roles(FARM_OWNER)` + `farm:financials:read`): `GET /diesel`, `POST /diesel`, `POST /diesel/:id/allocate` (writes `Diesel` expenses to `batch_finance_entries` with unique `diesel_ref` duplicate prevention).

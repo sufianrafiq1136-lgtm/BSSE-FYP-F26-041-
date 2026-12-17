@@ -1,5 +1,6 @@
 import { verifyCosting } from "./costing-workflow.mjs";
 import { verifyEnvironment } from "./environment-workflow.mjs";
+import { verifyPower } from "./power-workflow.mjs";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import fs from "node:fs";
@@ -101,6 +102,25 @@ async function start(cwd, args, env, url) {
       .fill("Broiler house " + suffix);
     await page.getByRole("button", { name: "Add shed", exact: true }).click();
     await page.getByRole("cell", { name: "Broiler house " + suffix }).waitFor();
+    if (process.argv.includes("--power")) {
+      const select = await page.context().request.get(api + "/api/v1/auth/me");
+      const profile = await select.json();
+      const farm = (profile.user ?? profile).memberships.find(
+        (m) => m.role === "FARM_OWNER",
+      ).farmId;
+      const sheds = await (
+        await page
+          .context()
+          .request.get(api + "/api/v1/farms/" + farm + "/sheds")
+      ).json();
+      await verifyPower(
+        page,
+        base,
+        sheds.find((s) => s.name === "Broiler house " + suffix).id,
+        login,
+      );
+      return;
+    }
     if (process.argv.includes("--environment")) {
       const select = await page.context().request.get(api + "/api/v1/auth/me");
       const profile = await select.json();

@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import type { AuthenticatedDevice } from '../auth/auth.types';
+import { PowerService } from '../power/power.service';
 import {
   CalibrationDto,
   FilterDto,
@@ -35,7 +36,10 @@ type Node = {
 export class TelemetryService implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>;
   private sweeping = false;
-  constructor(private db: DataSource) {}
+  constructor(
+    private db: DataSource,
+    private powerService: PowerService,
+  ) {}
   onModuleInit() {
     this.timer = setInterval(() => {
       void this.sweep().catch(() =>
@@ -276,6 +280,12 @@ export class TelemetryService implements OnModuleInit, OnModuleDestroy {
           "UPDATE sensor_faults SET resolved_at=$2 WHERE node_id=$1 AND kind='silent' AND resolved_at IS NULL",
           [id, now],
         );
+        if (
+          changed.length &&
+          (n.type === 'main_current' || n.type === 'generator_current')
+        ) {
+          await this.powerService.recomputeNode(em, device.farmId, id);
+        }
       }
       await em.query(
         'UPDATE controller_devices SET last_seen_at=$2 WHERE id=$1',

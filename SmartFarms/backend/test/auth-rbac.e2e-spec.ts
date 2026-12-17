@@ -403,6 +403,310 @@ describe('Authentication, Controller Auth & RBAC (e2e against SmartFarms_test_db
     };
   }
 
+  it('monitors main supply outages, generator runtime, hour-meters and owner-only diesel batch allocation', async () => {
+    const server = request(app.getHttpServer());
+    const session = async (name: string) => {
+      const { cookies } = await loginBrowser(name);
+      return {
+        Cookie: cookies.header,
+        Origin: 'http://localhost:3000',
+        [CSRF_HEADER]: cookies.map[CSRF_TOKEN_COOKIE],
+      };
+    };
+    const owner = await session(ownerAUser.username);
+    const manager = await session(managerAUser.username);
+    const other = await session(ownerBUser.username);
+    const admin = await session(superAdminUser.username);
+
+    const prefix = `/api/v1/farms/${farmA.id}`;
+    const envBase = `${prefix}/environment`;
+    const powerBase = `${prefix}/power`;
+    const device = await provisionDeviceAsOwnerA(farmA.id);
+    const deviceHeaders = {
+      [DEVICE_ID_HEADER]: device.deviceIdentifier,
+      [DEVICE_KEY_HEADER]: device.deviceKey,
+    };
+
+    const shed = await server
+      .post(`${prefix}/sheds`)
+      .set(owner)
+      .send({ name: 'Power house shed' })
+      .expect(201);
+    await server
+      .patch(`${prefix}/sheds/${shed.body.id}/capacity`)
+      .set(owner)
+      .send({ capacity: 5000 })
+      .expect(200);
+
+    const shed2 = await server
+      .post(`${prefix}/sheds`)
+      .set(owner)
+      .send({ name: 'Power house shed 2' })
+      .expect(201);
+    await server
+      .patch(`${prefix}/sheds/${shed2.body.id}/capacity`)
+      .set(owner)
+      .send({ capacity: 5000 })
+      .expect(200);
+
+    const today = new Date().toISOString().slice(0, 10);
+    const expected = new Date(Date.now() + 35 * 86400000)
+      .toISOString()
+      .slice(0, 10);
+    const batch1 = await server
+      .post(`${prefix}/batches`)
+      .set(owner)
+      .send({
+        shedId: shed.body.id,
+        code: 'PWR-B1',
+        breed: 'Cobb500',
+        placement: today,
+        expected,
+        chicks: 3000,
+        initialWeight: 42,
+        status: 'Active',
+      })
+      .expect(201);
+    const batch2 = await server
+      .post(`${prefix}/batches`)
+      .set(owner)
+      .send({
+        shedId: shed2.body.id,
+        code: 'PWR-B2',
+        breed: 'Cobb500',
+        placement: today,
+        expected,
+        chicks: 1000,
+        initialWeight: 42,
+        status: 'Active',
+      })
+      .expect(201);
+
+    // Cross-farm and Super Admin isolation (404)
+    await server.get(`${powerBase}/overview`).set(other).expect(404);
+    await server.get(`${powerBase}/overview`).set(admin).expect(404);
+
+    // Register main_current and generator_current simulator nodes
+    const installedAt = new Date(Date.now() - 3600_000).toISOString();
+    const mainNode = await server
+      .post(`${envBase}/nodes`)
+      .set(owner)
+      .send({
+        identifier: 'pwr-main-1',
+        name: 'Main Supply Clamp',
+        shedId: shed.body.id,
+        controllerId: device.id,
+        type: 'main_current',
+        source: 'simulator',
+        installedAt,
+        intervalSeconds: 60,
+      })
+      .expect(201);
+    const genNode = await server
+      .post(`${envBase}/nodes`)
+      .set(owner)
+      .send({
+        identifier: 'pwr-gen-1',
+        name: 'Standby Generator Clamp',
+        shedId: shed.body.id,
+        controllerId: device.id,
+        type: 'generator_current',
+        source: 'simulator',
+        installedAt,
+        intervalSeconds: 60,
+      })
+      .expect(201);
+
+    // Before readings: status must be 'unknown' (not 'outage')
+    const emptyOverview = await server
+      .get(`${powerBase}/overview`)
+      .set(owner)
+      .expect(200);
+    expect(emptyOverview.body.mainSupply.status).toBe('unknown');
+    expect(emptyOverview.body.generator.status).toBe('unknown');
+
+    // Ingest main supply outage (10 minutes) + generator session (10 minutes)
+    const t0 = Date.now() - 18 * 60_000;
+    const mainReadings = [
+      18, 18, 0.1, 18, // single dip must be debounced (no outage)
+      0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, // 10-min confirmed outage
+      18, 18, // restored
+    ].map((value, i) => ({
+      id: randomUUID(),
+      nodeId: mainNode.body.id,
+      sequence: i,
+      measuredAt: new Date(t0 + i * 60_000).toISOString(),
+      value,
+    }));
+    const genReadings = [
+      0, 0, 0, 0,
+      14, 14, 14, 14, 14, 14, 14, 14, 14, 14, // 10-min generator run
+      0, 0,
+    ].map((value, i) => ({
+      id: randomUUID(),
+      nodeId: genNode.body.id,
+      sequence: i,
+      measuredAt: new Date(t0 + i * 60_000).toISOString(),
+      value,
+    }));
+
+    const upload = {
+      source: 'simulator',
+      sentAt: new Date().toISOString(),
+      readings: [...mainReadings, ...genReadings],
+    };
+    await server
+      .post('/api/v1/telemetry/bulk')
+      .set(deviceHeaders)
+      .send(upload)
+      .expect(201);
+
+    // Replay identical bulk upload -> idempotent duplicates, no duplicate outages/sessions
+    await server
+      .post('/api/v1/telemetry/bulk')
+      .set(deviceHeaders)
+      .send(upload)
+      .expect(201);
+
+    const outages = await server
+      .get(`${powerBase}/outages`)
+      .set(owner)
+      .expect(200);
+    expect(outages.body.total).toBe(1);
+    expect(outages.body.rows[0].duration_seconds).toBe(600);
+
+    const sessions = await server
+      .get(`${powerBase}/sessions`)
+      .set(owner)
+      .expect(200);
+    expect(sessions.body.total).toBe(1);
+    expect(sessions.body.rows[0].durationSeconds).toBe(600);
+    expect(sessions.body.rows[0].estimatedCostPkr).not.toBeNull();
+
+    // Manager can read overview/sessions (without PKR financials) and record hour-meters,
+    // but is forbidden (403) from diesel cost endpoints
+    const mgrOverview = await server
+      .get(`${powerBase}/overview`)
+      .set(manager)
+      .expect(200);
+    expect(mgrOverview.body.financials).toBeNull();
+    const mgrSessions = await server
+      .get(`${powerBase}/sessions`)
+      .set(manager)
+      .expect(200);
+    expect(mgrSessions.body.rows[0].estimatedCostPkr).toBeNull();
+    await server.get(`${powerBase}/diesel`).set(manager).expect(403);
+
+    // Manual hour-meter readings & measured-vs-calculated comparison
+    await server
+      .post(`${powerBase}/hour-meters`)
+      .set(manager)
+      .send({
+        requestId: randomUUID(),
+        nodeId: genNode.body.id,
+        recordedAt: new Date(t0).toISOString(),
+        meterHours: 100.0,
+        notes: 'Start meter',
+      })
+      .expect(201);
+    await server
+      .post(`${powerBase}/hour-meters`)
+      .set(manager)
+      .send({
+        requestId: randomUUID(),
+        nodeId: genNode.body.id,
+        recordedAt: new Date(t0 + 16 * 60_000).toISOString(),
+        meterHours: 100.18,
+        notes: 'End meter',
+      })
+      .expect(201);
+
+    const genView = await server
+      .get(`${powerBase}/generator`)
+      .set(owner)
+      .expect(200);
+    expect(genView.body.comparisons[0].measuredDeltaHours).toBe(0.18);
+    expect(genView.body.comparisons[0].calculatedRuntimeHours).toBe(0.17);
+
+    // Owner records actual diesel consumption and allocates bird-count-weighted across 2 batches
+    const dieselReq = randomUUID();
+    const dieselLog = await server
+      .post(`${powerBase}/diesel`)
+      .set(owner)
+      .send({
+        requestId: dieselReq,
+        nodeId: genNode.body.id,
+        day: today,
+        actualLiters: 20,
+        unitPricePkr: 280,
+        totalCostPkr: 5600,
+        notes: 'Fuel refill receipt #42',
+      })
+      .expect(201);
+
+    // Idempotent retry returns same log
+    await server
+      .post(`${powerBase}/diesel`)
+      .set(owner)
+      .send({
+        requestId: dieselReq,
+        nodeId: genNode.body.id,
+        day: today,
+        actualLiters: 20,
+        unitPricePkr: 280,
+        totalCostPkr: 5600,
+        notes: 'Fuel refill receipt #42',
+      })
+      .expect(201);
+
+    const alloc = await server
+      .post(`${powerBase}/diesel/${dieselLog.body.id}/allocate`)
+      .set(owner)
+      .send({
+        requestId: randomUUID(),
+        method: 'bird_count_weighted',
+        batches: [{ batchId: batch1.body.id }, { batchId: batch2.body.id }],
+      })
+      .expect(200);
+    expect(alloc.body.allocations).toHaveLength(2);
+    expect(alloc.body.allocations[0].allocatedCostPkr).toBe(4200);
+    expect(alloc.body.allocations[1].allocatedCostPkr).toBe(1400);
+
+    // Duplicate allocation is rejected with 409 Conflict
+    await server
+      .post(`${powerBase}/diesel/${dieselLog.body.id}/allocate`)
+      .set(owner)
+      .send({
+        requestId: randomUUID(),
+        method: 'single_batch',
+        batches: [{ batchId: batch1.body.id }],
+      })
+      .expect(409);
+
+    // Verify batch costing module reflects the allocated diesel expenses
+    const costing = await server
+      .get(`${prefix}/costing`)
+      .set(owner)
+      .expect(200);
+    const b1Cost = costing.body.find(
+      (b: { id: string }) => b.id === batch1.body.id,
+    );
+    const b2Cost = costing.body.find(
+      (b: { id: string }) => b.id === batch2.body.id,
+    );
+    expect(Number(b1Cost.diesel)).toBe(4200);
+    expect(Number(b2Cost.diesel)).toBe(1400);
+
+    // Analytics endpoint returns completeness & daily series
+    const analytics = await server
+      .get(`${powerBase}/analytics`)
+      .set(owner)
+      .expect(200);
+    expect(analytics.body.telemetryReliability).toHaveLength(2);
+    expect(analytics.body.dailySeries.length).toBeGreaterThanOrEqual(1);
+    expect(analytics.body.dieselAccuracy.actualLiters).toBe(20);
+  });
+
   it('ingests scoped telemetry, detects faults, preserves schedules and reconciles duplicate and late readings', async () => {
     const server = request(app.getHttpServer());
     const session = async (name: string) => {

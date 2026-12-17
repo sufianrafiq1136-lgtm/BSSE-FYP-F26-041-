@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from evaluate import evaluate
-from simulator import Queue
+from simulator import Queue, collect_power_scenario
 
 
 class QueueTests(unittest.TestCase):
@@ -103,6 +103,63 @@ class EvaluationTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             evaluate([], "faults")
+
+    def test_power_scenario_offline_buffering_and_restart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = str(Path(folder) / "power.sqlite")
+            q = Queue(path)
+            ids = collect_power_scenario(q, "main-1", "gen-1", outage_minutes=5, step_seconds=60)
+            # (3 + 5 + 3) * 2 = 22 readings
+            self.assertEqual(len(ids), 22)
+            with self.assertRaises(ConnectionError):
+                q.synchronize(lambda _: (_ for _ in ()).throw(ConnectionError("offline")))
+            q.close()
+            q = Queue(path)
+            sent = []
+            def deliver(payload):
+                sent.extend(payload["readings"])
+                return {"acknowledged": payload["readings"]}
+            self.assertEqual(q.synchronize(deliver, force=True), 22)
+            self.assertEqual(len(sent), 22)
+            main_vals = [r["value"] for r in sent if r["nodeId"] == "main-1"]
+            gen_vals = [r["value"] for r in sent if r["nodeId"] == "gen-1"]
+            self.assertEqual(main_vals.count(0.0), 5)
+            self.assertEqual(gen_vals.count(14.5), 5)
+            q.close()
+
+    def test_power_evaluation_modes(self):
+        outages = evaluate(
+            [
+                {"event_id": "e1", "actual": "1", "detected": "1", "actual_start_epoch": "1000", "detected_start_epoch": "1015"},
+                {"event_id": "e2", "actual": "1", "detected": "0"},
+                {"event_id": "e3", "actual": "0", "detected": "1"},
+            ],
+            "power-outages",
+        )
+        self.assertEqual(outages["tp"], 1)
+        self.assertEqual(outages["fp"], 1)
+        self.assertEqual(outages["fn"], 1)
+        self.assertAlmostEqual(outages["mean_start_error_seconds"], 15.0)
+
+        runtime = evaluate(
+            [
+                {"period_id": "p1", "calculated_hours": "4.2", "meter_hours": "4.0"},
+                {"period_id": "p2", "calculated_hours": "5.8", "meter_hours": "6.0"},
+            ],
+            "runtime",
+        )
+        self.assertAlmostEqual(runtime["total_calculated_hours"], 10.0)
+        self.assertAlmostEqual(runtime["total_meter_hours"], 10.0)
+        self.assertAlmostEqual(runtime["mae_hours"], 0.2)
+
+        diesel = evaluate(
+            [
+                {"period_id": "d1", "estimated_liters": "18.0", "actual_liters": "20.0"},
+            ],
+            "diesel",
+        )
+        self.assertAlmostEqual(diesel["bias_liters"], -2.0)
+        self.assertAlmostEqual(diesel["percent_error"], 10.0)
 
 
 if __name__ == "__main__":

@@ -70,3 +70,7 @@ Use the [batch costing formulas](./BATCH_COSTING.md#formulas) to independently c
 ## C1 evidence preparation
 
 The [sensor reliability protocol](./SENSOR_RELIABILITY.md) defines controlled outage, reference calibration and independent fault-labelling procedures. Monitoring calculates reporting-slot completeness, missing counts, replay counts and P95 synchronization delay. The edge evaluation CLI calculates calibration error and labelled-case precision/recall. Every physical target remains planned and unmeasured. Simulator verification does not establish hardware integration or research acceptance.
+
+## P4 power and generator evidence preparation
+
+[Power and generator monitoring](./POWER_MONITORING.md) tracks confirmed load-shedding outages, generator runtime sessions, manual hour-meter deltas, and Owner-only diesel logs linked to batch costing. `SmartFarms/edge/evaluate.py` provides `power-outages`, `runtime`, and `diesel` CSV evaluation modes for partner-farm evidence without adding new teacher-mandated numeric thresholds. Physical current clamps, hour-meter comparisons, and receipt reconciliation remain planned and unmeasured.

@@ -1,3 +1,4 @@
+import { PowerModule } from './power/power.module';
 import { TelemetryModule } from './telemetry/telemetry.module';
 import { FinanceModule } from './finance/finance.module';
 import { ProductionModule } from './production/production.module';
@@ -25,6 +26,7 @@ import { createTypeOrmModuleOptions } from './database/database.config';
     ProductionModule,
     FinanceModule,
     TelemetryModule,
+    PowerModule,
   ],
   controllers: [AppController],
   providers: [

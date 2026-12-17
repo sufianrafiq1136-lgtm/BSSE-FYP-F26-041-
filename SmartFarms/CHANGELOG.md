@@ -93,3 +93,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## Environmental monitoring milestone
 
 Added authenticated individual/bulk sensor telemetry, persistent SQLite edge simulation, unique reading/sequence protection, reporting schedules, sensor inspections, calibration pairs and eight environmental monitoring pages. Owner and Manager dashboards now show database-backed sensor summaries. Research targets remain unmeasured.
+
+## Power and generator monitoring milestone (P4)
+
+Added additive migration `PowerGeneratorMonitoring1765740009000`, `PowerModule` (`/api/v1/farms/:farmId/power/*`), hysteresis/debounce electricity outage & generator session detection, manual hour-meter runtime comparison, Owner-only diesel logging and multi-batch costing allocation via unique `diesel_ref`, Python `simulator.py power-scenario` + `evaluate.py` power modes, six Figma V5 `/power/*` pages, and Owner/Manager dashboard summaries. Physical current-clamp hardware and partner-farm field measurements remain unmeasured.

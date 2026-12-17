@@ -32,7 +32,15 @@ export class NodeDto {
   @IsString() @Length(1, 120) name: string;
   @IsUUID() shedId: string;
   @IsUUID() controllerId: string;
-  @IsIn(['temperature', 'humidity', 'ammonia', 'co2']) type: string;
+  @IsIn([
+    'temperature',
+    'humidity',
+    'ammonia',
+    'co2',
+    'main_current',
+    'generator_current',
+  ])
+  type: string;
   @IsIn(['physical', 'simulator']) source: string;
   @IsISO8601({ strict: true }) installedAt: string;
   @IsInt() @Min(1) @Max(86400) intervalSeconds: number;

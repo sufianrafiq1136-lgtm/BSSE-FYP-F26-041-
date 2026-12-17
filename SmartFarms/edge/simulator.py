@@ -8,7 +8,7 @@ import time
 import threading
 import urllib.request
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 
 def utc_now():
@@ -98,23 +98,74 @@ def transport(base):
     return send
 
 
+def collect_power_scenario(
+    queue,
+    main_node,
+    gen_node,
+    main_amps=18.0,
+    gen_amps=14.5,
+    outage_minutes=10,
+    step_seconds=60,
+    end_time=None,
+):
+    """Queue synthetic main-supply outage, generator startup/run, and restoration readings."""
+    if outage_minutes < 2:
+        raise ValueError("outage_minutes must be at least 2")
+    if step_seconds < 1:
+        raise ValueError("step_seconds must be at least 1")
+    steps_before = 3
+    steps_outage = max(2, int((outage_minutes * 60) // step_seconds))
+    steps_after = 3
+    total_steps = steps_before + steps_outage + steps_after
+    anchor = end_time or datetime.now(timezone.utc)
+    start = anchor - timedelta(seconds=(total_steps - 1) * step_seconds)
+    created = []
+    for idx in range(total_steps):
+        ts = (start + timedelta(seconds=idx * step_seconds)).isoformat()
+        in_outage = steps_before <= idx < steps_before + steps_outage
+        m_val = 0.0 if in_outage else float(main_amps)
+        g_val = float(gen_amps) if in_outage else 0.0
+        created.append(queue.collect(main_node, m_val, measured_at=ts))
+        created.append(queue.collect(gen_node, g_val, measured_at=ts))
+    return created
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["collect", "sync", "run", "status"])
+    parser.add_argument("command", choices=["collect", "sync", "run", "status", "power-scenario"])
     parser.add_argument("--queue", required=True)
     parser.add_argument("--node")
+    parser.add_argument("--main-node")
+    parser.add_argument("--gen-node")
+    parser.add_argument("--main-amps", type=float, default=18.0)
+    parser.add_argument("--gen-amps", type=float, default=14.5)
+    parser.add_argument("--outage-minutes", type=int, default=10)
+    parser.add_argument("--step-seconds", type=int, default=60)
     parser.add_argument("--value", type=float, default=25)
     parser.add_argument("--interval", type=float, default=60)
     parser.add_argument("--url", default="http://localhost:3001")
     args = parser.parse_args()
     if args.command in ("collect", "run") and not args.node:
         parser.error("--node is required")
+    if args.command == "power-scenario" and (not args.main_node or not args.gen_node):
+        parser.error("--main-node and --gen-node are required for power-scenario")
     if args.interval < 1:
         parser.error("--interval must be at least 1 second")
     queue = Queue(args.queue)
     try:
         if args.command == "collect":
             print(queue.collect(args.node, args.value))
+        elif args.command == "power-scenario":
+            ids = collect_power_scenario(
+                queue,
+                args.main_node,
+                args.gen_node,
+                main_amps=args.main_amps,
+                gen_amps=args.gen_amps,
+                outage_minutes=args.outage_minutes,
+                step_seconds=args.step_seconds,
+            )
+            print(json.dumps({"queued": len(ids), "source": "simulator"}))
         elif args.command == "status":
             print(json.dumps(dict(queue.db.execute(
                 "SELECT CASE WHEN acknowledged_at IS NULL THEN 'pending' ELSE 'acknowledged' END,count(*) FROM readings GROUP BY 1"
