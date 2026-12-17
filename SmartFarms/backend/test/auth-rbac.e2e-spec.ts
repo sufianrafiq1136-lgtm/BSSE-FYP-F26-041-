@@ -403,6 +403,222 @@ describe('Authentication, Controller Auth & RBAC (e2e against SmartFarms_test_db
     };
   }
 
+  it('evaluates shed heat-stress risk, hysteresis, forecasts with graceful baseline fallback, weather, and deduplicated risk events', async () => {
+    const server = request(app.getHttpServer());
+    const session = async (name: string) => {
+      const { cookies } = await loginBrowser(name);
+      return {
+        Cookie: cookies.header,
+        Origin: 'http://localhost:3000',
+        [CSRF_HEADER]: cookies.map[CSRF_TOKEN_COOKIE],
+      };
+    };
+    const owner = await session(ownerAUser.username);
+    const manager = await session(managerAUser.username);
+    const other = await session(ownerBUser.username);
+    const admin = await session(superAdminUser.username);
+
+    const prefix = `/api/v1/farms/${farmA.id}`;
+    const hsBase = `${prefix}/heat-stress`;
+    const envBase = `${prefix}/environment`;
+    const device = await provisionDeviceAsOwnerA(farmA.id);
+    const deviceHeaders = {
+      [DEVICE_ID_HEADER]: device.deviceIdentifier,
+      [DEVICE_KEY_HEADER]: device.deviceKey,
+    };
+
+    // Farm isolation & Super Admin isolation (404)
+    await server.get(`${hsBase}/overview`).set(other).expect(404);
+    await server.get(`${hsBase}/overview`).set(admin).expect(404);
+
+    // Worker controller token rejected with 403
+    const workerSession = await server
+      .post('/api/v1/auth/controller/login')
+      .set(deviceHeaders)
+      .send({ username: workerAUser.username, password: 'ValidPassword123!' })
+      .expect(200);
+    await server
+      .get(`${hsBase}/overview`)
+      .set(deviceHeaders)
+      .set('Authorization', 'Bearer ' + workerSession.body.accessToken)
+      .expect(403);
+
+    // Create shed + active finisher batch (placed 30 days ago => target 19-22 C)
+    const shed = await server
+      .post(`${prefix}/sheds`)
+      .set(owner)
+      .send({ name: 'Heat stress shed' })
+      .expect(201);
+    await server
+      .patch(`${prefix}/sheds/${shed.body.id}/capacity`)
+      .set(owner)
+      .send({ capacity: 5000 })
+      .expect(200);
+    const placed = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+    const expected = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
+    await server
+      .post(`${prefix}/batches`)
+      .set(owner)
+      .send({
+        shedId: shed.body.id,
+        code: 'HS-FINISHER',
+        breed: 'Cobb500',
+        placement: placed,
+        expected,
+        chicks: 2000,
+        initialWeight: 42,
+        status: 'Active',
+      })
+      .expect(201);
+
+    // Evaluate before any sensors => Unknown risk, no fabricated forecasts
+    const unknownRes = await server
+      .post(`${hsBase}/sheds/${shed.body.id}/evaluate`)
+      .set(manager)
+      .expect(201);
+    expect(unknownRes.body.assessment.risk_level).toBe('Unknown');
+    expect(unknownRes.body.forecasts).toHaveLength(0);
+
+    // Weather service disabled by default => graceful unavailable
+    const weatherUnavail = await server
+      .get(`${hsBase}/weather`)
+      .set(owner)
+      .expect(200);
+    expect(weatherUnavail.body.source).toBe('unavailable');
+
+    // Record simulated weather for testing
+    await server
+      .post(`${hsBase}/weather/simulated`)
+      .set(owner)
+      .send({ outsideTempC: 38.5, outsideHumidity: 45 })
+      .expect(201);
+    const weatherSim = await server
+      .get(`${hsBase}/weather`)
+      .set(owner)
+      .expect(200);
+    expect(weatherSim.body.source).toBe('simulated');
+    expect(weatherSim.body.outsideTempC).toBe(38.5);
+
+    // Register temperature + humidity simulator sensors and ingest high-heat readings
+    const installedAt = new Date(Date.now() - 4 * 3600_000).toISOString();
+    const tempNode = await server
+      .post(`${envBase}/nodes`)
+      .set(owner)
+      .send({
+        identifier: 'hs-temp-1',
+        name: 'Shed Temp 1',
+        shedId: shed.body.id,
+        controllerId: device.id,
+        type: 'temperature',
+        source: 'simulator',
+        installedAt,
+        intervalSeconds: 60,
+      })
+      .expect(201);
+    const humNode = await server
+      .post(`${envBase}/nodes`)
+      .set(owner)
+      .send({
+        identifier: 'hs-hum-1',
+        name: 'Shed Humidity 1',
+        shedId: shed.body.id,
+        controllerId: device.id,
+        type: 'humidity',
+        source: 'simulator',
+        installedAt,
+        intervalSeconds: 60,
+      })
+      .expect(201);
+
+    const now = Date.now();
+    await server
+      .post('/api/v1/telemetry/bulk')
+      .set(deviceHeaders)
+      .send({
+        source: 'simulator',
+        sentAt: new Date(now).toISOString(),
+        readings: [
+          {
+            id: randomUUID(),
+            nodeId: tempNode.body.id,
+            sequence: 0,
+            measuredAt: new Date(now - 3 * 3600_000).toISOString(),
+            value: 25.0,
+          },
+          {
+            id: randomUUID(),
+            nodeId: tempNode.body.id,
+            sequence: 1,
+            measuredAt: new Date(now - 2 * 3600_000).toISOString(),
+            value: 26.5,
+          },
+          {
+            id: randomUUID(),
+            nodeId: tempNode.body.id,
+            sequence: 2,
+            measuredAt: new Date(now - 3600_000).toISOString(),
+            value: 27.5,
+          },
+          {
+            id: randomUUID(),
+            nodeId: tempNode.body.id,
+            sequence: 3,
+            measuredAt: new Date(now - 30_000).toISOString(),
+            value: 29.0,
+          },
+          {
+            id: randomUUID(),
+            nodeId: humNode.body.id,
+            sequence: 0,
+            measuredAt: new Date(now - 30_000).toISOString(),
+            value: 72.0,
+          },
+        ],
+      })
+      .expect(201);
+
+    // Evaluate shed => High risk + 3 horizons (1h, 2h, 3h); graceful baseline when AI service offline
+    const eval1 = await server
+      .post(`${hsBase}/sheds/${shed.body.id}/evaluate`)
+      .set(owner)
+      .expect(201);
+    expect(eval1.body.assessment.risk_level).toBe('High');
+    expect(eval1.body.assessment.thi).toBeGreaterThan(26);
+    expect(eval1.body.forecasts).toHaveLength(3);
+    expect(
+      eval1.body.forecasts.map((f: { horizon_hours: number }) => f.horizon_hours),
+    ).toEqual([1, 2, 3]);
+    expect(['trained_ai', 'persistence_baseline']).toContain(
+      eval1.body.forecasts[0].model_type,
+    );
+
+    // Re-evaluating immediately must NOT create duplicate risk events
+    await server
+      .post(`${hsBase}/sheds/${shed.body.id}/evaluate`)
+      .set(manager)
+      .expect(201);
+    const history = await server
+      .get(`${hsBase}/history?shedId=${shed.body.id}`)
+      .set(owner)
+      .expect(200);
+    const heatEvents = history.body.events.filter(
+      (e: { event_type: string }) => e.event_type === 'heat_stress_risk',
+    );
+    expect(heatEvents).toHaveLength(1);
+
+    // Overview & forecasts endpoints return stored records
+    const overview = await server
+      .get(`${hsBase}/overview`)
+      .set(manager)
+      .expect(200);
+    expect(overview.body.counts.High).toBe(1);
+    const fcList = await server
+      .get(`${hsBase}/forecasts?shedId=${shed.body.id}`)
+      .set(owner)
+      .expect(200);
+    expect(fcList.body.total).toBe(6);
+  });
+
   it('monitors main supply outages, generator runtime, hour-meters and owner-only diesel batch allocation', async () => {
     const server = request(app.getHttpServer());
     const session = async (name: string) => {

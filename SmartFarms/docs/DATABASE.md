@@ -93,3 +93,7 @@ Nodes link to farms, sheds and registered controllers. Readings use composite no
 ## PowerGeneratorMonitoring1765740009000
 
 Extends `sensor_nodes.type` check to include `main_current` and `generator_current` (amperes) and creates `power_configs`, `electricity_outages`, `generator_sessions`, `generator_hour_meters`, `diesel_consumption_logs`, and `diesel_batch_allocations`. `diesel_batch_allocations` links allocated actual diesel receipts to `batch_finance_entries` with `UNIQUE(farm_id, diesel_ref)` and `UNIQUE(diesel_log_id, batch_id)` to prevent duplicate financial entries. Applied cleanly to `SmartFarms_db` and `SmartFarms_test_db` (`[X] 9`) without altering existing account, farm, flock, or financial records.
+
+## HeatStressAndForecasting1765740010000
+
+Creates `heat_stress_configs`, `weather_observations`, `shed_risk_assessments`, `temperature_forecasts`, and `risk_events` (with `UNIQUE(dedup_key)` duplicate event prevention ready for C3 alerting). Applied cleanly to `SmartFarms_db` and `SmartFarms_test_db` (`[X] 10`) without altering existing records.

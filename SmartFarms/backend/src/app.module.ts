@@ -1,3 +1,4 @@
+import { HeatStressModule } from './heat-stress/heat-stress.module';
 import { PowerModule } from './power/power.module';
 import { TelemetryModule } from './telemetry/telemetry.module';
 import { FinanceModule } from './finance/finance.module';
@@ -27,6 +28,7 @@ import { createTypeOrmModuleOptions } from './database/database.config';
     FinanceModule,
     TelemetryModule,
     PowerModule,
+    HeatStressModule,
   ],
   controllers: [AppController],
   providers: [

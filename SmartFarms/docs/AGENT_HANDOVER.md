@@ -1,14 +1,14 @@
 # Agent Handover — SmartFarms
 
-This document records the exact handover state after completing the **Power and Generator Monitoring (P4)** milestone (`2026-12-17`).
+This document records the exact handover state after completing the **Heat-Stress Risk and Environmental Forecasting (C2)** milestone (`2026-12-17`).
 
 ---
 
 ## 1. Repository State
 
 - **Active Branch**: `main`
-- **Previous Verified Commit**: `ca2604e` (`docs: record IoT milestone commit hash in agent handover`)
-- **Latest Milestone Commit**: `f56c42c` (`feat: implement power and generator monitoring with diesel batch costing allocation`)
+- **Previous Verified Commit**: `d251786` (`docs: record power monitoring commit hash in agent handover`)
+- **Latest Milestone Commit**: Pending C2 commit on `d251786` (recorded immediately after commit)
 
 ---
 
@@ -21,26 +21,21 @@ This document records the exact handover state after completing the **Power and 
 5. Broiler batch lifecycle, offline Urdu/English daily records, and Cobb500 analytics (`cfba927`)
 6. Owner-only batch costing, measured sales, and profitability (`5362a5a`)
 7. Reliable IoT sensor network, persistent edge simulator, and environmental monitoring (`f7f4cc1`, `ca2604e`)
-8. **Power and generator monitoring (P4)** (`2026-12-17`):
-   - Additive migration `PowerGeneratorMonitoring1765740009000` (`power_configs`, `electricity_outages`, `generator_sessions`, `generator_hour_meters`, `diesel_consumption_logs`, `diesel_batch_allocations`, plus `main_current`/`generator_current` on `sensor_nodes`).
-   - Backend `PowerModule` (`SmartFarms/backend/src/power/`) hooked into `TelemetryService.ingest()` with hysteresis/debounce state machines (`power-state.ts`), missing-telemetry safety, hour-meter comparison, and Owner-only multi-batch diesel costing allocation (`single_batch`, `equal_split`, `bird_count_weighted`, `custom_percentage`) using `UNIQUE(farm_id, diesel_ref)`.
-   - Extended `SmartFarms/edge/simulator.py` (`power-scenario`) and `SmartFarms/edge/evaluate.py` (`power-outages`, `runtime`, `diesel`).
-   - Six Figma V5 frontend pages (`/power/{overview,outages,generator,runtime,diesel,analytics}`), navigation updates, and Owner/Manager dashboard `PowerSummary`.
+8. Power and generator monitoring (P4) with diesel batch costing allocation (`f56c42c`, `d251786`)
+9. **Heat-stress risk & environmental forecasting (C2)** (`2026-12-17`):
+   - Recovered `AI & datasets/S1_Dataset.csv` (read-only; 9,708 rows across 15 zones, no prior models).
+   - Built `SmartFarms/ai/` (pure Python stdlib `features.py`, `train.py`, `service.py`, `evaluate_forecast.py`, `test_ai.py`, versioned artifact `models/temp_forecast_v1.json`) with chronological 70/15/15 per-zone splits and real offline metrics (`1h MAE 0.7792°C`, `+19.88%` vs persistence; `2h +29.18%`; `3h +39.89%`; `partnerFarmValidated: false`).
+   - Added additive migration `HeatStressAndForecasting1765740010000` (`heat_stress_configs`, `weather_observations`, `shed_risk_assessments`, `temperature_forecasts`, `risk_events`).
+   - Built `HeatStressModule` (`risk-engine.ts`, `weather.service.ts`, `ai-client.service.ts`, `heat-stress.service.ts`, `heat-stress.controller.ts`) with broiler THI (Tao & Xin 2003), age/breed targets, hysteresis, graceful AI/weather fallback, advisory-only ventilation recommendations, and deduplicated `risk_events`.
+   - Built six Figma V5 frontend pages (`/heat-stress/{overview,shed,forecasts,ventilation,history,settings}`), Owner/Manager dashboard `HeatStressSummary`, and Playwright verification.
 
 ---
 
 ## 3. Database Migration Status
 
-Verified via `npm run migration:show` on `SmartFarms_db` (and executed on `SmartFarms_test_db` during E2E):
-- `[X] 1 CreateUsersTable1765740001000`
-- `[X] 2 CreateFarmsAndMembershipsTables1765740002000`
-- `[X] 3 CreateControllerDevicesTable1765740003000`
-- `[X] 4 CreateAuthSessionsTable1765740004000`
-- `[X] 5 CreateSheds1765740005000`
-- `[X] 6 FlockProduction1765740006000`
-- `[X] 7 BatchCosting1765740007000`
-- `[X] 8 SensorTelemetry1765740008000`
-- `[X] 9 PowerGeneratorMonitoring1765740009000`
+Verified `[X] 1` through `[X] 10` on `SmartFarms_db` and `SmartFarms_test_db`:
+- `[X] 1`–`[X] 9` prior milestones intact
+- `[X] 10 HeatStressAndForecasting1765740010000`
 
 Existing `SmartFarms_db` data and `superadmin` account preserved untouched.
 
@@ -50,22 +45,22 @@ Existing `SmartFarms_db` data and `superadmin` account preserved untouched.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend Build & Lint | `Set-Location SmartFarms\backend; npm run build; npm run lint` | Passed (`0` warnings, `0` errors across 84 files) |
-| Backend Unit Tests | `Set-Location SmartFarms\backend; npm test -- --runInBand` | Passed (`11` suites, `45` tests) |
-| Backend PostgreSQL E2E | `Set-Location SmartFarms\backend; npm run test:e2e -- --runInBand` | Passed (`3` suites, `29` tests on `SmartFarms_test_db`) |
-| Edge Python Tests | `Set-Location SmartFarms\edge; python -m unittest -v test_simulator.py` | Passed (`7` tests) |
-| Frontend Lint & Build | `Set-Location SmartFarms\frontend; npm run lint; npm run build` | Passed (`46` static routes) |
-| Browser E2E (Power + RBAC) | `Set-Location SmartFarms\frontend; node test/production-browser.mjs --power` | Passed (Owner + Manager RBAC, simulator sync, batch allocation, `6` screenshots including `390×844` mobile) |
+| Backend Build & Lint | `Set-Location SmartFarms\backend; npm run build; npm run lint` | Passed (`0` warnings, `0` errors across 93 files) |
+| Backend Unit Tests | `Set-Location SmartFarms\backend; npm test -- --runInBand` | Passed (`12` suites, `49` tests) |
+| Backend PostgreSQL E2E | `Set-Location SmartFarms\backend; npm run test:e2e -- --runInBand` | Passed (`3` suites, `30` tests on `SmartFarms_test_db`) |
+| Python AI Tests | `Set-Location SmartFarms\ai; python -m unittest -v test_ai.py` | Passed (`2` tests + chronological `temp-ridge-v1` training) |
+| Frontend Lint & Build | `Set-Location SmartFarms\frontend; npm run lint; npm run build` | Passed (`52` static routes) |
+| Browser E2E (Heat-Stress + AI) | `Set-Location SmartFarms\frontend; node test/production-browser.mjs --heat-stress` | Passed (live AI `temp-ridge-v1` forecasts, advisories, risk history, Owner/Manager summaries, `390×844` mobile) |
 
 ---
 
 ## 5. Known Limitations & Remaining Blockers
 
-- Software verification uses synthetic test fixtures and `simulator.py` only; physical current clamps, real partner-farm hour-meter readings, diesel receipt reconciliation, and all 16 recorded quantitative research targets remain `Planned` / `Unmeasured`.
-- Remaining software milestones: **C2** (Heat-Stress Risk & 1–3h Temperature Forecasting), **C3** (Priority SMS/WhatsApp Alerts & Escalation), **C5** (Fixed-Camera Bird Activity & Possible Dead-Bird Flags), and **P2** (Daily Owner Urdu WhatsApp Summary).
+- Offline `S1_Dataset.csv` metrics do not establish partner-farm validation; all 16 recorded quantitative research targets remain `Planned` / `Unmeasured` until partner-farm data collection and pilot trials are conducted.
+- Remaining software milestones: **C3** (Priority SMS/WhatsApp Alerts, Grouping & Manager-to-Owner Escalation), **P2** (Owner Daily Urdu WhatsApp Summary), and **C5** (Fixed-Camera Bird Activity Heatmaps & Possible Dead-Bird Flags).
 
 ---
 
 ## 6. Exact Next Development Task
 
-Implement **C2 (Heat-Stress Risk Classification & 1–3 Hour Temperature Forecasting)** on top of `sensor_readings` and `flock_batches` (THI + age-specific broiler targets, 1–3h temperature forecasting vs persistence baseline, pre-breach warnings with hysteresis).
+Implement **C3 (Priority SMS & WhatsApp Alerts, Lifecycle & Escalation)** consuming the deduplicated `risk_events` table created in migration `1765740010000`, with durable pending delivery queue, restart recovery, Open/Acknowledged/Resolved states, and timed Manager-to-Owner escalation.

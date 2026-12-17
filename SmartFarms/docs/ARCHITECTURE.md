@@ -104,3 +104,7 @@ The environmental workspace reuses the existing authenticated shell and user/far
 ## Power and generator architecture (P4)
 
 `PowerModule` (`SmartFarms/backend/src/power/`) hooks into `TelemetryService.ingest()` so incoming `main_current` and `generator_current` readings atomically recompute confirmed `electricity_outages` and `generator_sessions` using pure hysteresis/debounce state machines (`power-state.ts`). Missing telemetry never creates confirmed electricity outages. Owner-only diesel allocation writes exact integer-paisa splits into `batch_finance_entries` via `diesel_ref`. Six Figma V5 routes live under `/power/{overview,outages,generator,runtime,diesel,analytics}` plus `PowerSummary` on Owner and Manager dashboards. See [POWER_MONITORING.md](./POWER_MONITORING.md).
+
+## Heat-stress risk & forecasting architecture (C2)
+
+`HeatStressModule` (`SmartFarms/backend/src/heat-stress/`) combines broiler-specific THI (Tao & Xin 2003), age/breed target ranges, configurable hysteresis (`risk-engine.ts`), outside weather (`weather.service.ts`), and versioned 1–3h temperature forecasts via `AiClientService` calling `SmartFarms/ai/service.py` (with graceful persistence-baseline fallback). Advisory ventilation recommendations remain strictly non-actuating. Six Figma V5 routes live under `/heat-stress/{overview,shed,forecasts,ventilation,history,settings}` plus `HeatStressSummary` on Owner/Manager dashboards. See [HEAT_STRESS_ENGINE.md](./HEAT_STRESS_ENGINE.md) and [AI_MODEL_INTEGRATION.md](./AI_MODEL_INTEGRATION.md).

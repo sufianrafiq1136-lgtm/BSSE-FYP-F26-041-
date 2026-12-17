@@ -81,6 +81,13 @@ const ROLE_NAVIGATION: Record<EffectiveRole, NavItem[]> = {
       section: "primary",
     },
     {
+      label: "Heat-stress & forecasts",
+      href: "/heat-stress/overview",
+      icon: "bell",
+      tone: "rose",
+      section: "primary",
+    },
+    {
       label: "Batch costing",
       href: "/costing/overview",
       icon: "dollar",
@@ -143,6 +150,13 @@ const ROLE_NAVIGATION: Record<EffectiveRole, NavItem[]> = {
       href: "/power/overview",
       icon: "activity",
       tone: "amber",
+      section: "primary",
+    },
+    {
+      label: "Heat-stress & forecasts",
+      href: "/heat-stress/overview",
+      icon: "bell",
+      tone: "rose",
       section: "primary",
     },
     {

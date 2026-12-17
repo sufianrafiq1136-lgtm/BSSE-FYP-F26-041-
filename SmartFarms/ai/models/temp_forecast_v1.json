@@ -1,0 +1,162 @@
+{
+  "modelVersion": "temp-ridge-v1",
+  "modelType": "ridge_regression",
+  "trainedAt": "2026-12-17T12:52:16.894798+00:00",
+  "datasetProvenance": "historical_external_dataset",
+  "datasetFile": "S1_Dataset.csv",
+  "partnerFarmValidated": false,
+  "limitations": [
+    "Trained on historical S1_Dataset.csv (2014 external poultry dataset); lacks CO2, outside weather, and Pakistani hot-weather broiler cycles.",
+    "Historical dataset metrics verify offline software pipeline only and do not establish partner-farm field acceptance."
+  ],
+  "horizons": [
+    1,
+    2,
+    3
+  ],
+  "featureNames": [
+    "temp_now",
+    "temp_lag_1h",
+    "temp_lag_2h",
+    "temp_lag_3h",
+    "delta_1h",
+    "delta_2h",
+    "roll_mean_3h",
+    "roll_std_3h",
+    "roll_min_3h",
+    "roll_max_3h",
+    "humidity_now",
+    "ammonia_now",
+    "outside_temp_c",
+    "sin_hour",
+    "cos_hour"
+  ],
+  "standardization": {
+    "means": [
+      17.61812477,
+      17.64026218,
+      17.66595238,
+      17.67965944,
+      -0.0221374,
+      -0.04782761,
+      17.65099969,
+      1.12964428,
+      16.20766585,
+      19.12027331,
+      77.81092535,
+      6.08094329,
+      17.61812477,
+      -0.0003394,
+      0.0259267
+    ],
+    "stds": [
+      3.88366247,
+      3.8894385,
+      3.89873267,
+      3.89079729,
+      1.53732431,
+      2.58258077,
+      3.62226457,
+      0.86076128,
+      3.02298727,
+      4.34431395,
+      12.12633219,
+      4.76451114,
+      3.88366247,
+      0.7077811,
+      0.70595581
+    ]
+  },
+  "splits": {
+    "zonesIncluded": 13,
+    "trainExamples": 1048,
+    "valExamples": 225,
+    "testExamples": 233,
+    "splitMethod": "chronological_70_15_15_per_zone"
+  },
+  "models": {
+    "1": {
+      "alpha": 25.0,
+      "weights": [
+        0.81153169,
+        0.60426989,
+        0.51844173,
+        -0.86401743,
+        0.52132435,
+        0.43772084,
+        0.28721914,
+        0.3542784,
+        0.23826184,
+        0.21471552,
+        -0.030442,
+        -0.14833033,
+        0.81153169,
+        0.36135983,
+        -0.50306099
+      ],
+      "bias": 17.60995047
+    },
+    "2": {
+      "alpha": 100.0,
+      "weights": [
+        0.62646127,
+        0.48578113,
+        0.17754716,
+        -0.6554886,
+        0.35356773,
+        0.67403708,
+        0.17007424,
+        0.47998398,
+        -0.03501597,
+        0.23661827,
+        0.00963989,
+        -0.23478131,
+        0.62646127,
+        0.81432555,
+        -0.89592039
+      ],
+      "bias": 17.61105462
+    },
+    "3": {
+      "alpha": 100.0,
+      "weights": [
+        0.49346427,
+        0.33235964,
+        0.05279182,
+        -0.54767197,
+        0.40574151,
+        0.66237133,
+        0.08862423,
+        0.55520593,
+        -0.19697776,
+        0.19242863,
+        0.21992191,
+        -0.34344758,
+        0.49346427,
+        1.30035071,
+        -1.10992253
+      ],
+      "bias": 17.61496456
+    }
+  },
+  "historicalTestMetrics": {
+    "1h": {
+      "val_mae_c": 0.8941,
+      "test_mae_c": 0.7792,
+      "persistence_baseline_mae_c": 0.9725,
+      "improvement_over_persistence_pct": 19.88
+    },
+    "2h": {
+      "val_mae_c": 1.3617,
+      "test_mae_c": 1.1528,
+      "persistence_baseline_mae_c": 1.6277,
+      "improvement_over_persistence_pct": 29.18
+    },
+    "3h": {
+      "val_mae_c": 1.6764,
+      "test_mae_c": 1.3443,
+      "persistence_baseline_mae_c": 2.2365,
+      "improvement_over_persistence_pct": 39.89
+    }
+  }
+}

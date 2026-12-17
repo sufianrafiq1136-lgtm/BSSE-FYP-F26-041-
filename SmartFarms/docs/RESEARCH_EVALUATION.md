@@ -74,3 +74,7 @@ The [sensor reliability protocol](./SENSOR_RELIABILITY.md) defines controlled ou
 ## P4 power and generator evidence preparation
 
 [Power and generator monitoring](./POWER_MONITORING.md) tracks confirmed load-shedding outages, generator runtime sessions, manual hour-meter deltas, and Owner-only diesel logs linked to batch costing. `SmartFarms/edge/evaluate.py` provides `power-outages`, `runtime`, and `diesel` CSV evaluation modes for partner-farm evidence without adding new teacher-mandated numeric thresholds. Physical current clamps, hour-meter comparisons, and receipt reconciliation remain planned and unmeasured.
+
+## C2 heat-stress and forecasting evidence preparation
+
+[Forecast evaluation](./FORECAST_EVALUATION.md) records the offline chronological benchmark of `temp-ridge-v1` on `AI & datasets/S1_Dataset.csv` (`1h MAE 0.7792°C`, `+19.88%` vs persistence; `2h +29.18%`; `3h +39.89%`) and provides `SmartFarms/ai/evaluate_forecast.py` (`forecast`, `warnings`, `risk`) for partner-farm evidence. All four C2 quantitative targets remain `Planned` / `Unmeasured` until real partner-farm data is collected.

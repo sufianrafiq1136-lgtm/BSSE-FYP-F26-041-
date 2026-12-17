@@ -139,3 +139,9 @@ See [POWER_MONITORING.md](./POWER_MONITORING.md) for full schemas, thresholds, a
 
 - **Owner & Manager**: `GET /overview`, `GET /config`, `PATCH /config`, `GET /outages`, `GET /generator`, `GET /sessions`, `GET /hour-meters`, `POST /hour-meters`, `GET /analytics` (PKR financial fields are omitted/`null` for Managers).
 - **Owner only** (`@Roles(FARM_OWNER)` + `farm:financials:read`): `GET /diesel`, `POST /diesel`, `POST /diesel/:id/allocate` (writes `Diesel` expenses to `batch_finance_entries` with unique `diesel_ref` duplicate prevention).
+
+## Heat-stress risk & environmental forecasting (C2)
+
+See [HEAT_STRESS_ENGINE.md](./HEAT_STRESS_ENGINE.md) and [AI_MODEL_INTEGRATION.md](./AI_MODEL_INTEGRATION.md). Base path `/api/v1/farms/:farmId/heat-stress` (Owner & Manager; `CsrfGuard`, `FarmScopeGuard`, `RbacGuard`):
+- `GET /overview`, `POST /sheds/:shedId/evaluate`, `GET /sheds/:shedId`, `GET /forecasts`, `GET /ventilation`, `GET /history`, `GET /config`, `PATCH /config`, `GET /weather`, `POST /weather/simulated`, `GET /model-status`.
+- Python AI inference service (`SmartFarms/ai/service.py`, default `http://127.0.0.1:8001`): `GET /health`, `GET /model/metadata`, `POST /predict` (graceful persistence baseline fallback if unreachable).

@@ -97,3 +97,7 @@ Added authenticated individual/bulk sensor telemetry, persistent SQLite edge sim
 ## Power and generator monitoring milestone (P4)
 
 Added additive migration `PowerGeneratorMonitoring1765740009000`, `PowerModule` (`/api/v1/farms/:farmId/power/*`), hysteresis/debounce electricity outage & generator session detection, manual hour-meter runtime comparison, Owner-only diesel logging and multi-batch costing allocation via unique `diesel_ref`, Python `simulator.py power-scenario` + `evaluate.py` power modes, six Figma V5 `/power/*` pages, and Owner/Manager dashboard summaries. Physical current-clamp hardware and partner-farm field measurements remain unmeasured.
+
+## Heat-stress risk & environmental forecasting milestone (C2)
+
+Added additive migration `HeatStressAndForecasting1765740010000`, `HeatStressModule` (`/api/v1/farms/:farmId/heat-stress/*`), poultry-specific broiler THI + hysteresis risk engine, advisory ventilation recommendations, outside weather integration with graceful failure, Python stdlib 1–3h Ridge forecasting pipeline & HTTP service (`SmartFarms/ai/`, `temp-ridge-v1` with persistence baseline fallback), evaluation CLI, six Figma V5 `/heat-stress/*` pages, and Owner/Manager dashboard summaries. Partner-farm field targets remain unmeasured.
