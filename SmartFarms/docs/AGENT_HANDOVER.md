@@ -8,7 +8,7 @@ This document records the exact handover state after completing the **Intelligen
 
 - **Active Branch**: `main`
 - **Previous Verified Commit**: `d79562f` (`docs: record heat-stress milestone commit hash in agent handover`)
-- **Latest Milestone Commit**: *(recording after C3 + P2 commit)*
+- **Latest Milestone Commit**: `8e96a7e` (`feat: implement intelligent alerts, escalation, and daily Urdu WhatsApp summary`)
 
 ---
 
