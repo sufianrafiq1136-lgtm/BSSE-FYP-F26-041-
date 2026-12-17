@@ -81,3 +81,13 @@ Only an active Farm Owner in the requested farm may list financial summaries, vi
 Owners and Managers can read monitoring data, configure reporting and anomaly policies, record calibration pairs and review faults in their assigned farms. Only Owners register sensor nodes. Workers have no environmental mutation or read endpoints in this milestone. Platform status alone grants no access.
 
 Machine ingestion uses the existing DeviceAuthGuard. It does not grant a human session or financial access. An upload can address only sensors assigned to the authenticated controller and farm, and its source must match the registered source. Device key rotation, revocation and farm suspension invalidate ingestion credentials through the existing verification service.
+
+
+---
+
+## Alerts & Daily Urdu Summary Permissions (C3 + P2)
+
+- **Farm Owner**: Full access to farm alerts, acknowledge/resolve, escalation policy configuration (`PATCH /policy`), personal notification preferences, delivery history, notification audit logs, and all Daily Urdu WhatsApp Summary endpoints/pages.
+- **Farm Manager**: View, scan, acknowledge, and resolve farm alerts; manage personal notification preferences; view delivery history and escalation policy (read-only). Denied (`403`) from modifying farm escalation policies, viewing audit logs, or accessing Owner-only Daily Urdu Summary routes.
+- **Farm Worker**: No smartphone alert or summary access (restricted to verified on-site controller lighting).
+- **Super Admin**: No unrestricted access to private farm alert content or summaries (`404`).

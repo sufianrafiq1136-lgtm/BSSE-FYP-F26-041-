@@ -97,3 +97,20 @@ Extends `sensor_nodes.type` check to include `main_current` and `generator_curre
 ## HeatStressAndForecasting1765740010000
 
 Creates `heat_stress_configs`, `weather_observations`, `shed_risk_assessments`, `temperature_forecasts`, and `risk_events` (with `UNIQUE(dedup_key)` duplicate event prevention ready for C3 alerting). Applied cleanly to `SmartFarms_db` and `SmartFarms_test_db` (`[X] 10`) without altering existing records.
+
+
+---
+
+## Migration 11 — Alerts, Notifications & Daily Urdu Summary (`1765740011000-AlertsNotificationsAndUrduSummary.ts`)
+
+Applied cleanly on `SmartFarms_db` and `SmartFarms_test_db` (`[X] 11`):
+
+- `alerts`: Farm/shed/batch-scoped alerts (`Low|Medium|High|Critical`, `Open|Acknowledged|Resolved`), `dedup_key`, `occurrence_count`, escalation due/escalated/cancelled timestamps, source & simulation provenance.
+- `alert_events`: Immutable raw event log preserving original event history when repeated alerts are grouped.
+- `alert_actions`: Lifecycle audit trail (`created`, `grouped`, `acknowledged`, `resolved`, `escalated`, `farm_action_logged`).
+- `alert_policies`: Per-farm grouping window, cooldown, and priority-based Manager-to-Owner escalation intervals.
+- `notification_preferences`: Per-user per-farm E.164 phone, verification, channel toggles, minimum priority, consent, and opt-out timestamp.
+- `notification_deliveries`: Persistent outbound queue with `UNIQUE(idempotency_key)`, retry backoff (`attempt_count`, `next_retry_at`, `failure_history`), provider message IDs, mock provenance, and `sent_at`/`delivered_at`/`read_at` timestamps.
+- `notification_audit_logs`: Audit trail for changes to escalation, preference, and Urdu summary settings.
+- `daily_urdu_summary_configs`: Per-farm Owner daily Urdu summary schedule (`HH:MM`, default `Asia/Karachi`), verified phone, consent, and WhatsApp template name.
+- `daily_urdu_summaries`: Generated Urdu daily reports with partial unique index `uq_daily_urdu_summary_scheduled(farm_id, report_date) WHERE is_test = false` preventing duplicate scheduled daily sends.

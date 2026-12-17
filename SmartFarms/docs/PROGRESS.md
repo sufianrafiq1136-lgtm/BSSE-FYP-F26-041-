@@ -60,3 +60,14 @@ Implemented main electricity and generator current monitoring (`main_current`, `
 ## Heat-stress risk & environmental forecasting milestone (C2), 2026-12-17
 
 Recovered `AI & datasets/S1_Dataset.csv` (read-only), implemented poultry-specific broiler THI (Tao & Xin 2003), age/breed targets, configurable hysteresis, advisory ventilation recommendations, outside weather integration with graceful unavailability, Python stdlib Ridge forecasting pipeline (`SmartFarms/ai/`, `temp-ridge-v1` trained on strict chronological splits with graceful persistence-baseline fallback), deduplicated `risk_events` for C3, six Figma V5 `/heat-stress/*` pages, and Owner/Manager dashboard summaries. Verified via unit, PostgreSQL E2E, Python AI, and desktop/mobile Playwright browser tests (`TESTING.md`). Partner-farm C2 field targets remain unmeasured. See [HEAT_STRESS_ENGINE.md](./HEAT_STRESS_ENGINE.md), [AI_MODEL_INTEGRATION.md](./AI_MODEL_INTEGRATION.md), and [FORECAST_EVALUATION.md](./FORECAST_EVALUATION.md).
+
+
+---
+
+## Milestone 10 — Intelligent Alerts, Escalation & Daily Urdu WhatsApp Summary (C3 + P2) — Completed (`2026-12-17`)
+
+- Added additive migration `AlertsNotificationsAndUrduSummary1765740011000` (`[X] 11`) creating 9 tables (`alerts`, `alert_events`, `alert_actions`, `alert_policies`, `notification_preferences`, `notification_deliveries`, `notification_audit_logs`, `daily_urdu_summary_configs`, `daily_urdu_summaries`).
+- Implemented `AlertsModule` (`alert-engine.ts`, `notification-provider.ts`, `alerts.service.ts`, `urdu-summary.service.ts`, `alerts.controller.ts`) with unattended background scanning, grouping/deduplication/cooldown, persisted Manager-to-Owner escalation, durable retry queue with restart recovery, HMAC-SHA256 delivery/read webhooks, mock/live provider adapters, `c5-camera-alert-v1` contract, and Owner-only Daily Urdu WhatsApp Summary (`Asia/Karachi` default).
+- Implemented 9 Figma V5 frontend routes (`/alerts/{center,priority,details,history,escalation,preferences,deliveries,urdu-summary,whatsapp-settings}`) and connected the `AppShell` header notification bell to live database-backed alerts.
+- Added `SmartFarms/edge/evaluate_alerts.py` + unit tests, `src/alerts/alert-engine.spec.ts`, `test/alerts-urdu.e2e-spec.ts`, and Playwright browser verification (`--alerts`).
+- Verified: backend build & `oxlint` (`0` warnings/errors across `103` files), `13` unit suites (`55` tests), `4` PostgreSQL E2E suites (`33` tests), Python alert evaluation tests, frontend `eslint` & `next build` (`61` static routes), and desktop + `390×844` mobile browser workflows.

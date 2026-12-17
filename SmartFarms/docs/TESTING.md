@@ -127,3 +127,13 @@ In `SmartFarms/ai`, `python train.py` trained `temp-ridge-v1` on strictly chrono
 Browser verification (`node test/production-browser.mjs --heat-stress` with Playwright + Chrome + live `SmartFarms/ai/service.py` on port `8001` against `SmartFarms_test_db` on ports `3100`/`3101`) verified High-risk assessment, live `Trained AI (temp-ridge-v1)` 1–3h Recharts forecast vs persistence baseline, advisory ventilation recommendations, deduplicated risk events, Owner & Manager dashboard summaries, and `390×844` mobile layout with zero horizontal overflow.
 
 [Overview](./verification/heat-stress/overview.png) · [Forecasts](./verification/heat-stress/forecasts.png) · [Ventilation](./verification/heat-stress/ventilation.png) · [History](./verification/heat-stress/history.png) · [Mobile overview](./verification/heat-stress/mobile-overview.png)
+
+
+---
+
+## Intelligent Alerts, Escalation & Daily Urdu WhatsApp Summary (C3 + P2)
+
+- **Backend Unit Tests**: `src/alerts/alert-engine.spec.ts` — grouping/cooldown windows, priority escalation timers, exponential backoff, phone masking, HMAC-SHA256 webhook verification, `Asia/Karachi` timezone conversion, and natural Urdu summary formatting with `دستیاب نہیں` unavailable labels.
+- **Backend PostgreSQL E2E (`SmartFarms_test_db`)**: `test/alerts-urdu.e2e-spec.ts` — automatic event scanning (`risk_events`, `shed_risk_assessments`, camera contract), repeated alert grouping preserving `alert_events`, acknowledge/resolve cancelling escalation, timed Manager-to-Owner escalation, stuck delivery restart recovery, retry backoff, HMAC-SHA256 webhook `401`/`200` receipts, Owner-only Daily Urdu Summary preview/test/daily duplicate prevention (`409`), audit logs, cross-farm `404`, Super Admin `404`, and Manager `403`.
+- **Python Evaluation Tests**: `SmartFarms/edge/test_evaluate_alerts.py` — P95 latency (`< 60s`), duplicate reduction, escalation success, delivery failure rate, and owner engagement with explicit `mock_provider` provenance.
+- **Playwright Browser Verification**: `node test/production-browser.mjs --alerts` — verified Alert Center, live header notification bell badge, grouped alert details & acknowledgement, WhatsApp summary settings, RTL Daily Urdu Summary preview + authorized test send, `390×844` mobile layout, and Delivery History (`docs/verification/alerts/`).

@@ -108,3 +108,12 @@ The environmental workspace reuses the existing authenticated shell and user/far
 ## Heat-stress risk & forecasting architecture (C2)
 
 `HeatStressModule` (`SmartFarms/backend/src/heat-stress/`) combines broiler-specific THI (Tao & Xin 2003), age/breed target ranges, configurable hysteresis (`risk-engine.ts`), outside weather (`weather.service.ts`), and versioned 1–3h temperature forecasts via `AiClientService` calling `SmartFarms/ai/service.py` (with graceful persistence-baseline fallback). Advisory ventilation recommendations remain strictly non-actuating. Six Figma V5 routes live under `/heat-stress/{overview,shed,forecasts,ventilation,history,settings}` plus `HeatStressSummary` on Owner/Manager dashboards. See [HEAT_STRESS_ENGINE.md](./HEAT_STRESS_ENGINE.md) and [AI_MODEL_INTEGRATION.md](./AI_MODEL_INTEGRATION.md).
+
+
+---
+
+## Alerts, Escalation & Daily Urdu Summary Module (C3 + P2)
+
+- **Backend (`SmartFarms/backend/src/alerts/`)**: `AlertsModule` integrates events from `risk_events`, `shed_risk_assessments`, `sensor_faults`, `electricity_outages`, `generator_sessions`, `flock_records`, and the `c5-camera-alert-v1` contract. Background interval timers handle unattended alert ingestion, persisted Manager-to-Owner escalations, durable notification queue dispatch with restart recovery and exponential backoff, and scheduled daily Urdu summaries in `Asia/Karachi`.
+- **Frontend (`SmartFarms/frontend/src/app/alerts/*` + `AppShell`)**: 9 Figma V5 routes (`/alerts/{center,priority,details,history,escalation,preferences,deliveries,urdu-summary,whatsapp-settings}`) plus a real database-backed notification bell in the header for Farm Owners and Managers.
+- **Research Evaluation (`SmartFarms/edge/evaluate_alerts.py`)**: Computes P50/P95 generation-to-delivery and recovery-to-delivery latency (`< 60s` target), duplicate reduction, escalation success, failure rate, owner summary engagement, and farm actions while separating `mock_provider` from `partner_farm` evidence.

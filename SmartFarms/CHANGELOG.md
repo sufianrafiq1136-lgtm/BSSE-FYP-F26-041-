@@ -101,3 +101,12 @@ Added additive migration `PowerGeneratorMonitoring1765740009000`, `PowerModule` 
 ## Heat-stress risk & environmental forecasting milestone (C2)
 
 Added additive migration `HeatStressAndForecasting1765740010000`, `HeatStressModule` (`/api/v1/farms/:farmId/heat-stress/*`), poultry-specific broiler THI + hysteresis risk engine, advisory ventilation recommendations, outside weather integration with graceful failure, Python stdlib 1–3h Ridge forecasting pipeline & HTTP service (`SmartFarms/ai/`, `temp-ridge-v1` with persistence baseline fallback), evaluation CLI, six Figma V5 `/heat-stress/*` pages, and Owner/Manager dashboard summaries. Partner-farm field targets remain unmeasured.
+
+
+## [0.11.0] - 2026-12-17 — Intelligent Alerts, Escalation & Daily Urdu WhatsApp Summary (C3 + P2)
+
+### Added
+- Migration `1765740011000-AlertsNotificationsAndUrduSummary.ts` (`alerts`, `alert_events`, `alert_actions`, `alert_policies`, `notification_preferences`, `notification_deliveries`, `notification_audit_logs`, `daily_urdu_summary_configs`, `daily_urdu_summaries`).
+- Backend `AlertsModule` with multi-module event ingestion, grouping/cooldown, Manager-to-Owner escalation, durable retry queue with crash recovery, HMAC-SHA256 delivery webhooks, mock/live provider adapter, `c5-camera-alert-v1` contract, and Owner-only Daily Urdu WhatsApp Summary (`Asia/Karachi`).
+- 9 Figma V5 frontend routes under `/alerts/*` and real database-backed header notification bell in `AppShell`.
+- Research evaluation utility `SmartFarms/edge/evaluate_alerts.py` and documentation (`ALERTS_AND_ESCALATION.md`, `NOTIFICATION_INTEGRATION.md`, `URDU_WHATSAPP_SUMMARY.md`).

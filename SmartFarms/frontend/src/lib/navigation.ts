@@ -67,6 +67,13 @@ const ROLE_NAVIGATION: Record<EffectiveRole, NavItem[]> = {
   ],
   FARM_OWNER: [
     {
+      label: "Alerts & summaries",
+      href: "/alerts/center",
+      icon: "bell",
+      tone: "rose",
+      section: "primary",
+    },
+    {
       label: "Environmental monitoring",
       href: "/environment/overview",
       icon: "activity",
@@ -138,6 +145,13 @@ const ROLE_NAVIGATION: Record<EffectiveRole, NavItem[]> = {
     },
   ],
   FARM_MANAGER: [
+    {
+      label: "Alerts & escalations",
+      href: "/alerts/center",
+      icon: "bell",
+      tone: "rose",
+      section: "primary",
+    },
     {
       label: "Environmental monitoring",
       href: "/environment/overview",

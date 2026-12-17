@@ -19,8 +19,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { BrandMark } from "@/components/shared/brand-mark";
+import { listAlerts, type AlertItem } from "@/lib/alerts-api";
 import {
   getNavigationForRole,
   getWorkspaceHeading,
@@ -78,6 +79,10 @@ export function AppShell({
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [alertsMenuOpen, setAlertsMenuOpen] = useState(false);
+  const [openAlertCount, setOpenAlertCount] = useState(0);
+  const [priorityAlertCount, setPriorityAlertCount] = useState(0);
+  const [recentAlerts, setRecentAlerts] = useState<AlertItem[]>([]);
 
   const navItems = useMemo(
     () => getNavigationForRole(primaryRole),
@@ -92,6 +97,27 @@ export function AppShell({
     (user?.memberships.length ?? 0) > 0;
 
   const activeFarmId = selectedFarmId ?? user?.memberships[0]?.farmId ?? "";
+  const canViewFarmAlerts =
+    (primaryRole === "FARM_OWNER" || primaryRole === "FARM_MANAGER") &&
+    Boolean(activeFarmId);
+
+  useEffect(() => {
+    if (!canViewFarmAlerts || !activeFarmId) return;
+    let cancelled = false;
+    void listAlerts(activeFarmId, { status: "Open", limit: 5 })
+      .then((res) => {
+        if (cancelled) return;
+        setOpenAlertCount(res.summary.openCount);
+        setPriorityAlertCount(res.summary.openPriorityCount);
+        setRecentAlerts(res.alerts);
+      })
+      .catch(() => {
+        // Keep header non-blocking if alerts endpoint fails transiently
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canViewFarmAlerts, activeFarmId, pathname]);
 
   const initials = (user?.fullName || user?.username || "SF")
     .split(/\s+/)
@@ -119,7 +145,18 @@ export function AppShell({
       <nav aria-label="Primary navigation" className="space-y-1">
         {primaryNav.map((item) => {
           const baseHref = item.href.split("#")[0];
-          const isActive = baseHref === "/costing/overview" ? pathname.startsWith("/costing/") : pathname === baseHref && !item.href.includes("#");
+          const isActive =
+            baseHref === "/costing/overview"
+              ? pathname.startsWith("/costing/")
+              : baseHref === "/alerts/center"
+                ? pathname.startsWith("/alerts/")
+                : baseHref === "/heat-stress/overview"
+                  ? pathname.startsWith("/heat-stress/")
+                  : baseHref === "/power/overview"
+                    ? pathname.startsWith("/power/")
+                    : baseHref === "/environment/overview"
+                      ? pathname.startsWith("/environment/")
+                      : pathname === baseHref && !item.href.includes("#");
           return (
             <Link
               key={item.href}
@@ -279,6 +316,96 @@ export function AppShell({
                 </select>
 
 
+              </div>
+            )}
+
+            {/* Real DB-backed Notification Bell (Owner & Manager) */}
+            {canViewFarmAlerts && (
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-label="Open farm alerts"
+                  aria-expanded={alertsMenuOpen}
+                  onClick={() => {
+                    setAlertsMenuOpen((prev) => !prev);
+                    setProfileMenuOpen(false);
+                  }}
+                  className="relative flex h-9 items-center gap-1.5 rounded-[8px] border border-[#d6e3d8] bg-white px-2.5 text-xs font-semibold text-[#173d30] hover:bg-[#e5f2e8]"
+                >
+                  <Bell size={15} aria-hidden="true" />
+                  {openAlertCount > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white ${
+                        priorityAlertCount > 0 ? "bg-[#b91c1c]" : "bg-[#24684d]"
+                      }`}
+                    >
+                      {openAlertCount}
+                    </span>
+                  )}
+                </button>
+
+                {alertsMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl border border-[#e2ebe3] bg-white p-3 shadow-lg">
+                    <div className="flex items-center justify-between border-b border-[#e2ebe3] pb-2">
+                      <p className="text-xs font-bold text-[#173d30]">
+                        Open farm alerts ({openAlertCount})
+                      </p>
+                      <Link
+                        href={`/alerts/priority?farm=${activeFarmId}`}
+                        onClick={() => setAlertsMenuOpen(false)}
+                        className="text-[11px] font-semibold text-[#24684d] hover:underline"
+                      >
+                        Priority ({priorityAlertCount})
+                      </Link>
+                    </div>
+                    <div className="mt-2 max-h-60 space-y-2 overflow-y-auto">
+                      {recentAlerts.length === 0 ? (
+                        <p className="py-3 text-center text-xs text-[#657a70]">
+                          No open alerts right now.
+                        </p>
+                      ) : (
+                        recentAlerts.map((a) => (
+                          <Link
+                            key={a.id}
+                            href={`/alerts/details?farm=${activeFarmId}&id=${a.id}`}
+                            onClick={() => setAlertsMenuOpen(false)}
+                            className="block rounded-lg bg-[#f3f6f3] p-2.5 text-xs hover:bg-[#e5f2e8]"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-[#173d30] truncate">
+                                {a.title}
+                              </span>
+                              <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#991b1b]">
+                                {a.priority}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 line-clamp-2 text-[11px] text-[#657a70]">
+                              {a.recommendedAction}
+                            </p>
+                          </Link>
+                        ))
+                      )}
+                    </div>
+                    <div className="mt-2 flex items-center justify-between border-t border-[#e2ebe3] pt-2 text-[11px]">
+                      <Link
+                        href={`/alerts/center?farm=${activeFarmId}`}
+                        onClick={() => setAlertsMenuOpen(false)}
+                        className="font-semibold text-[#24684d] hover:underline"
+                      >
+                        Open Alert Center
+                      </Link>
+                      {primaryRole === "FARM_OWNER" && (
+                        <Link
+                          href={`/alerts/urdu-summary?farm=${activeFarmId}`}
+                          onClick={() => setAlertsMenuOpen(false)}
+                          className="font-semibold text-[#173d30] hover:underline"
+                        >
+                          Daily Urdu Summary
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

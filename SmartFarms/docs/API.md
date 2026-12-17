@@ -145,3 +145,31 @@ See [POWER_MONITORING.md](./POWER_MONITORING.md) for full schemas, thresholds, a
 See [HEAT_STRESS_ENGINE.md](./HEAT_STRESS_ENGINE.md) and [AI_MODEL_INTEGRATION.md](./AI_MODEL_INTEGRATION.md). Base path `/api/v1/farms/:farmId/heat-stress` (Owner & Manager; `CsrfGuard`, `FarmScopeGuard`, `RbacGuard`):
 - `GET /overview`, `POST /sheds/:shedId/evaluate`, `GET /sheds/:shedId`, `GET /forecasts`, `GET /ventilation`, `GET /history`, `GET /config`, `PATCH /config`, `GET /weather`, `POST /weather/simulated`, `GET /model-status`.
 - Python AI inference service (`SmartFarms/ai/service.py`, default `http://127.0.0.1:8001`): `GET /health`, `GET /model/metadata`, `POST /predict` (graceful persistence baseline fallback if unreachable).
+
+
+---
+
+## Intelligent Alerts, Escalation & Daily Urdu WhatsApp Summary (C3 + P2)
+
+Farm-scoped endpoints require authenticated `FARM_OWNER` or `FARM_MANAGER` (cross-farm and Super Admin return `404`). Owner-only endpoints return `403` for Managers.
+
+- `GET /api/v1/farms/:farmId/alerts` — List farm alerts (`status`, `priority`, `category`, `shedId`, `priorityOnly`, `limit`) with summary counts
+- `GET /api/v1/farms/:farmId/alerts/provider-status` — Active notification provider availability (In-App, SMS, WhatsApp live vs mock; no credentials exposed)
+- `POST /api/v1/farms/:farmId/alerts/scan` — Trigger immediate event scan, escalation check, and pending delivery dispatch
+- `POST /api/v1/farms/:farmId/alerts/camera-event` — Integration contract (`c5-camera-alert-v1`) for future camera-generated alerts
+- `GET /api/v1/farms/:farmId/alerts/:alertId` — Full alert details, preserved grouped `alert_events`, `alert_actions`, and `notification_deliveries`
+- `POST /api/v1/farms/:farmId/alerts/:alertId/acknowledge` — Acknowledge alert (cancels pending escalation)
+- `POST /api/v1/farms/:farmId/alerts/:alertId/resolve` — Resolve alert (cancels pending escalation)
+- `GET /api/v1/farms/:farmId/alerts/policy` — View farm grouping/cooldown/escalation policy
+- `PATCH /api/v1/farms/:farmId/alerts/policy` — Update escalation policy (**Owner-only**, audited)
+- `GET /api/v1/farms/:farmId/alerts/preferences` — View current user's notification preferences (masked phone)
+- `PATCH /api/v1/farms/:farmId/alerts/preferences` — Update channels, verified phone, consent/opt-out (audited)
+- `GET /api/v1/farms/:farmId/alerts/deliveries` — Notification delivery history with mock/live provenance and masked phone
+- `GET /api/v1/farms/:farmId/alerts/audit-logs` — Notification and escalation settings audit log (**Owner-only**)
+- `GET /api/v1/farms/:farmId/alerts/urdu-summary/config` — Daily Urdu summary config (**Owner-only**)
+- `PATCH /api/v1/farms/:farmId/alerts/urdu-summary/config` — Update schedule (`Asia/Karachi`), verified phone, consent, template (**Owner-only**, audited)
+- `GET /api/v1/farms/:farmId/alerts/urdu-summary/preview` — Generate natural Urdu RTL daily summary preview (**Owner-only**)
+- `POST /api/v1/farms/:farmId/alerts/urdu-summary/send-test` — Authorized manual test Urdu WhatsApp delivery (**Owner-only**)
+- `POST /api/v1/farms/:farmId/alerts/urdu-summary/send-daily` — Trigger scheduled daily Urdu summary with duplicate prevention (`409`) (**Owner-only**)
+- `GET /api/v1/farms/:farmId/alerts/urdu-summary/history` — Daily Urdu summary delivery history (**Owner-only**)
+- `POST /api/v1/notifications/webhook` — Public delivery/read receipt callback verified via HMAC-SHA256 (`x-smartfarms-signature`)
