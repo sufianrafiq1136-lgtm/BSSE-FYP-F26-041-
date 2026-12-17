@@ -8,7 +8,7 @@ This document records the exact handover state after completing the **Power and 
 
 - **Active Branch**: `main`
 - **Previous Verified Commit**: `ca2604e` (`docs: record IoT milestone commit hash in agent handover`)
-- **Latest Milestone Commit**: Pending P4 commit on `ca2604e` (recorded immediately after commit)
+- **Latest Milestone Commit**: `f56c42c` (`feat: implement power and generator monitoring with diesel batch costing allocation`)
 
 ---
 
