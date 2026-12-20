@@ -18,7 +18,46 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { ApiError } from "@/lib/api";
-import { resolveDefaultRoute, useAuth } from "@/providers/auth-provider";
+import {
+  resolveDefaultRoute,
+  resolvePrimaryRole,
+  useAuth,
+} from "@/providers/auth-provider";
+import type { AuthUser } from "@/types/auth";
+
+function resolvePostLoginTarget(
+  user: AuthUser,
+  nextPath: string | null,
+): string {
+  const defaultRoute = resolveDefaultRoute(user);
+  if (
+    user.mustChangePassword ||
+    !nextPath ||
+    !nextPath.startsWith("/") ||
+    nextPath.startsWith("//") ||
+    nextPath === "/login" ||
+    nextPath === "/forbidden"
+  ) {
+    return defaultRoute;
+  }
+  const role = resolvePrimaryRole(user);
+  if (nextPath.startsWith("/dashboard/admin") && role !== "SUPER_ADMIN") {
+    return defaultRoute;
+  }
+  if (nextPath.startsWith("/dashboard/owner") && role !== "FARM_OWNER") {
+    return defaultRoute;
+  }
+  if (nextPath.startsWith("/dashboard/manager") && role !== "FARM_MANAGER") {
+    return defaultRoute;
+  }
+  if (nextPath.startsWith("/dashboard/worker") && role !== "FARM_WORKER") {
+    return defaultRoute;
+  }
+  if (nextPath.startsWith("/costing") && role !== "FARM_OWNER") {
+    return defaultRoute;
+  }
+  return nextPath;
+}
 
 const loginSchema = z.object({
   identifier: z
@@ -60,15 +99,7 @@ function LoginPageContent() {
 
   useEffect(() => {
     if (status === "authenticated" && user) {
-      const target =
-        !user.mustChangePassword &&
-        nextPath &&
-        nextPath.startsWith("/") &&
-        !nextPath.startsWith("//") &&
-        nextPath !== "/login"
-          ? nextPath
-          : resolveDefaultRoute(user);
-      router.replace(target);
+      router.replace(resolvePostLoginTarget(user, nextPath));
     }
   }, [nextPath, router, status, user]);
 
@@ -79,15 +110,7 @@ function LoginPageContent() {
 
     try {
       const authenticated = await login(values.identifier, values.password);
-      const target =
-        !authenticated.mustChangePassword &&
-        nextPath &&
-        nextPath.startsWith("/") &&
-        !nextPath.startsWith("//") &&
-        nextPath !== "/login"
-          ? nextPath
-          : resolveDefaultRoute(authenticated);
-      router.replace(target);
+      router.replace(resolvePostLoginTarget(authenticated, nextPath));
     } catch (error) {
       if (error instanceof ApiError) {
         setSubmitError(error.message);
