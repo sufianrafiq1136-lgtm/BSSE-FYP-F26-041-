@@ -82,3 +82,12 @@ Recovered `AI & datasets/S1_Dataset.csv` (read-only), implemented poultry-specif
 - **Global Filters & Overview (`scope-provider.tsx`, `overview-dashboard.tsx`)**: Added shared URL/session-synchronized Farm and Shed dropdown filters (defaulting to `All Farms` + `All Sheds`, auto-resetting Shed on Farm change), six clickable DB-backed summary cards (`Total Farms`, `Total Sheds`, `Active Sheds`, `Active Batches`, `Team Members`, `Connected Devices`), concise `Priority Alerts`, and `Current Farm Conditions`.
 - **Global Search & Card Views (`global-search.tsx`, `farm-workspace.tsx`, `platform.tsx`)**: Implemented authorized header Global Search and upgraded Farms (`/dashboard/{owner,manager}/farms`), Sheds, Team Management, Devices & Controllers, and Super Admin directories to responsive card layouts.
 - **Verified**: Backend `nest build` & `oxlint` (`0` warnings/errors across `105` files), `13` unit suites (`55` tests), `5` PostgreSQL E2E suites (`35` tests on `SmartFarms_test_db`, including `test/overview-search.e2e-spec.ts`), frontend `eslint` (`0` errors/warnings) & `next build` (`63` static routes), and live desktop (`1280×800`) + mobile (`390×844`) browser verification across Super Admin, Farm Owner, and Farm Manager (`0` console errors, `0` HTTP 4xx/5xx errors).
+
+
+---
+
+## Milestone 12 — Super Admin Farm Owner Capacity, Intelligent Assignment & Quick Create Modal — Completed (`2026-12-20`)
+
+- Applied additive migration `AddFarmMaxOwners1765740012000` (`[X] 12`) to `SmartFarms_db` and `SmartFarms_test_db`.
+- Implemented `FOR UPDATE` transaction-safe owner capacity enforcement, leading-zero-preserving unique farm codes, owner farm reassignment with slot release, and red inline validation across Create Farm, Edit Farm, and `+ Create New Farm` popup modal.
+- Verified: backend build & `oxlint` (`0` warnings, `0` errors across `108` files), `6` PostgreSQL E2E suites (`37` tests including `test/farm-owner-capacity.e2e-spec.ts`), frontend `eslint` & `next build` (`63` routes), and live Super Admin browser verification (`0` console errors, `0` HTTP 4xx/5xx errors).

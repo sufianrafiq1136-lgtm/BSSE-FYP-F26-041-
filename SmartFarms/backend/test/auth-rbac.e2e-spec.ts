@@ -223,6 +223,7 @@ describe('Authentication, Controller Auth & RBAC (e2e against SmartFarms_test_db
         code: 'FARM-BETA',
         isExperimentalTestbed: false,
         isActive: true,
+        maxOwners: 2,
       }),
     );
 

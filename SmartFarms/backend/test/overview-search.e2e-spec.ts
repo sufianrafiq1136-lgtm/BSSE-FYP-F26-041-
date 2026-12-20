@@ -49,7 +49,6 @@ describe('Overview Aggregation, Filtering & Global Search (e2e)', () => {
   let farm1Id: string;
   let farm2Id: string;
   let otherFarmId: string;
-  let shed1ActiveId: string;
   let shed1InactiveId: string;
   let shed2ActiveId: string;
   let otherShedId: string;
@@ -174,7 +173,6 @@ describe('Overview Aggregation, Filtering & Global Search (e2e)', () => {
       isActive: true,
       capacity: 6000,
     });
-    shed1ActiveId = s1a.id;
     shed1InactiveId = s1b.id;
     shed2ActiveId = s2a.id;
     otherShedId = so.id;

@@ -186,3 +186,13 @@ All routes use the `/api/v1` prefix, `JwtAuthGuard`, and `@AllowedChannels(AuthC
 | `GET` | `/api/v1/overview/summary` | Farm Owner, Farm Manager (`403` for Super Admin / Worker) | `farmId?`, `shedId?` | Returns resolved 4-scenario scope (`All+All`, `Farm+All`, `Farm+Shed`, `All+Shed`), enriched authorized `farms` and `sheds`, 6 DB-backed KPIs (`totalFarms`, `totalSheds`, `activeSheds`, `activeBatches`, distinct `teamMembers`, verified `connectedDevices`), top 5 unresolved `priorityAlerts`, and high-level `operationalSummary`. Returns `404` for unauthorized or mismatched farm/shed IDs. |
 | `GET` | `/api/v1/overview/team` | Farm Owner, Farm Manager | `farmId?`, `shedId?` | Returns authorized farm team memberships across the resolved farm scope (farm-level assignments with `farmName`, `role`, `isActive`, `accountStatus`). |
 | `GET` | `/api/v1/search` | Super Admin, Farm Owner, Farm Manager | `q`, `farmId?`, `shedId?` | Returns role-scoped search results (`farm`, `shed`, `batch`, `team`, `device`, `alert` for operational roles; `farm` and `owner` only for Super Admin; controller devices included only for owned farms). |
+
+
+---
+
+## Super Admin Farm Capacity & Owner Assignment Updates (`2026-12-20`)
+
+- `GET /api/v1/platform/farms` now returns `maxOwners`, `assignedOwnersCount`, `availableOwnerSlots`, and `shedCount` per farm.
+- `POST /api/v1/platform/farms` accepts `{ name, code, maxOwners? (default 1, min 1), isActive? (default true) }`, preserves leading zeros in `code`, and returns `409 Conflict` with `Farm code "<code>" already exists. Please enter a unique farm code.` on duplicates.
+- `PATCH /api/v1/platform/farms/:id` updates `{ name, code, maxOwners?, isActive }` inside a `FOR UPDATE` transaction and rejects (`400`) reducing `maxOwners` below `assignedOwnersCount`.
+- `POST /api/v1/platform/farms/:id/owners`, `POST /api/v1/platform/farms/:id/assign-owner`, and `PATCH /api/v1/platform/farms/:id/owners/:userId` (supporting optional `targetFarmId` reassignment) enforce `max_owners` capacity with `FOR UPDATE` row locking to prevent concurrent over-assignment, block inactive farms (`400`) and duplicate assignments (`409`), and release slots on deactivation or reassignment.

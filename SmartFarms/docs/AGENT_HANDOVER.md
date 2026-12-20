@@ -75,3 +75,13 @@ Implement **C5 (Fixed-Camera Bird Activity Heatmaps & Possible Dead-Bird Flags)*
 - **Frontend**: Placed `Overview` at the top of the grouped role-based sidebar (`navigation.ts`, `app-shell.tsx`), added shared `ScopeProvider` Farm/Shed filters, built farmer-friendly `OverviewDashboardPage` with 6 clickable DB-backed summary cards + Priority Alerts + Current Farm Conditions, implemented authorized header `GlobalSearch`, and upgraded Farms (`/dashboard/{owner,manager}/farms`), Sheds, Team Management, Devices & Controllers, and Super Admin views to responsive card layouts.
 - **Verification**: Backend build & `oxlint` (`0` warnings/errors, `105` files), `13` unit suites (`55` tests), `5` PostgreSQL E2E suites (`35` tests on `SmartFarms_test_db`), frontend `eslint` & `next build` (`63` static routes), and desktop (`1280×800`) + mobile (`390×844`) browser verification (`0` console errors, `0` HTTP 4xx/5xx errors).
 - **Next Development Task**: Implement **C5 (Fixed-Camera Bird Activity Heatmaps & Possible Dead-Bird Flags)** integrating with `c5-camera-alert-v1` (currently marked `Planned` in the sidebar).
+
+
+---
+
+## 8. Latest Milestone Update — Super Admin Farm Capacity, Owner Assignment & Quick Create Modal (`2026-12-20`)
+
+- **Database**: Applied additive migration `AddFarmMaxOwners1765740012000` (`[X] 12`) on `SmartFarms_db` and `SmartFarms_test_db` (`farms.max_owners integer NOT NULL DEFAULT 1 CHECK (max_owners >= 1)` with safe backfill).
+- **Backend**: Implemented `FOR UPDATE` transaction-safe owner capacity enforcement, leading-zero-preserving unique farm code conflict messages, minimum-capacity reduction validation, and owner farm reassignment slot release in `PlatformController`.
+- **Frontend**: Added `CreateFarmModal` (`+ Create New Farm` popup in Create Owner preserving entered owner fields and auto-selecting new farm), Maximum Owners in Create/Edit Farm, capacity-filtered Select Farm dropdowns (`Farm Name (X/Y assigned)`), Edit Owner retaining full current farm, and unified red inline validation.
+- **Verification**: Backend build & `oxlint` (`0` warnings/errors, `108` files), `6` PostgreSQL E2E suites (`37` tests), frontend `eslint` & `next build` (`63` routes), and live Super Admin browser E2E (`0` console errors, `0` HTTP 4xx/5xx errors).

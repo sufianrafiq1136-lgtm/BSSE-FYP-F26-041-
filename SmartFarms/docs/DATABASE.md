@@ -114,3 +114,10 @@ Applied cleanly on `SmartFarms_db` and `SmartFarms_test_db` (`[X] 11`):
 - `notification_audit_logs`: Audit trail for changes to escalation, preference, and Urdu summary settings.
 - `daily_urdu_summary_configs`: Per-farm Owner daily Urdu summary schedule (`HH:MM`, default `Asia/Karachi`), verified phone, consent, and WhatsApp template name.
 - `daily_urdu_summaries`: Generated Urdu daily reports with partial unique index `uq_daily_urdu_summary_scheduled(farm_id, report_date) WHERE is_test = false` preventing duplicate scheduled daily sends.
+
+
+---
+
+## Farm Owner Capacity Column (`2026-12-20`)
+
+- **Migration `[X] 12 AddFarmMaxOwners1765740012000`**: Added `farms.max_owners integer NOT NULL DEFAULT 1 CHECK (max_owners >= 1)` and safely backfilled existing farms to `GREATEST(1, active_owner_count)`. `farms.code` remains `varchar(64) UNIQUE` to preserve leading zeros (e.g., `"001"`). Existing `Farm -> Multiple Sheds` relationships are untouched.

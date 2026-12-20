@@ -1,5 +1,7 @@
 import {
+  BadRequestException,
   Body,
+  ConflictException,
   Controller,
   ForbiddenException,
   Get,
@@ -32,17 +34,58 @@ import {
   UserEntity,
 } from '../database/entities';
 import {
-  AssignmentStatusDto,
-  OwnerStatusDto,
   AccountDto,
+  AssignmentStatusDto,
   FarmDto,
   FarmEditDto,
   MembershipEditDto,
   NameDto,
   OwnerAssignmentDto,
+  OwnerStatusDto,
   ShedEditDto,
   StaffDto,
 } from './management.dto';
+
+interface LockedFarmRow {
+  id: string;
+  name: string;
+  code: string;
+  is_active: boolean;
+  max_owners: number;
+}
+
+async function lockFarmForUpdate(
+  manager: EntityManager,
+  farmId: string,
+): Promise<LockedFarmRow> {
+  const rows = (await manager.query(
+    `SELECT id, name, code, is_active, max_owners
+     FROM farms
+     WHERE id = $1
+     FOR UPDATE`,
+    [farmId],
+  )) as LockedFarmRow[];
+  const farm = rows[0];
+  if (!farm) {
+    throw new NotFoundException('Farm not found.');
+  }
+  return farm;
+}
+
+async function countActiveFarmOwners(
+  manager: EntityManager,
+  farmId: string,
+): Promise<number> {
+  const rows = (await manager.query(
+    `SELECT COUNT(*)::int AS count
+     FROM farm_memberships
+     WHERE farm_id = $1
+       AND role = 'FARM_OWNER'
+       AND is_active = true`,
+    [farmId],
+  )) as Array<{ count: number }>;
+  return rows[0]?.count ?? 0;
+}
 
 async function createMember(
   manager: EntityManager,
@@ -78,34 +121,143 @@ export class PlatformController {
 
   @Get('farms')
   farms() {
-    return this.db.manager.find(FarmEntity, { order: { name: 'ASC' } });
+    return this.db.query(
+      `SELECT f.id,
+              f.name,
+              f.code,
+              f.is_active AS "isActive",
+              f.max_owners AS "maxOwners",
+              COALESCE(oc.cnt, 0)::int AS "assignedOwnersCount",
+              GREATEST(0, f.max_owners - COALESCE(oc.cnt, 0))::int AS "availableOwnerSlots",
+              COALESCE(sc.cnt, 0)::int AS "shedCount"
+       FROM farms f
+       LEFT JOIN (
+         SELECT farm_id, COUNT(*)::int AS cnt
+         FROM farm_memberships
+         WHERE role = 'FARM_OWNER' AND is_active = true
+         GROUP BY farm_id
+       ) oc ON oc.farm_id = f.id
+       LEFT JOIN (
+         SELECT farm_id, COUNT(*)::int AS cnt
+         FROM sheds
+         GROUP BY farm_id
+       ) sc ON sc.farm_id = f.id
+       ORDER BY f.name ASC`,
+    );
   }
 
   @Post('farms')
-  register(@Body() dto: FarmDto) {
-    return this.db.manager.save(FarmEntity, {
-      name: dto.name,
-      code: dto.code.toUpperCase(),
-    });
+  async register(@Body() dto: FarmDto) {
+    const normalizedCode = dto.code.trim().toUpperCase();
+    const maxOwners = dto.maxOwners ?? 1;
+    const isActive = dto.isActive ?? true;
+
+    const existing = (await this.db.query(
+      `SELECT id FROM farms WHERE UPPER(code) = $1 LIMIT 1`,
+      [normalizedCode],
+    )) as Array<{ id: string }>;
+    if (existing.length > 0) {
+      throw new ConflictException(
+        `Farm code "${dto.code.trim()}" already exists. Please enter a unique farm code.`,
+      );
+    }
+
+    try {
+      const saved = await this.db.manager.save(FarmEntity, {
+        name: dto.name.trim(),
+        code: normalizedCode,
+        maxOwners,
+        isActive,
+      });
+      return {
+        id: saved.id,
+        name: saved.name,
+        code: saved.code,
+        isActive: saved.isActive,
+        maxOwners: saved.maxOwners,
+        assignedOwnersCount: 0,
+        availableOwnerSlots: saved.maxOwners,
+        shedCount: 0,
+      };
+    } catch (error: unknown) {
+      const pgCode =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      if (pgCode === '23505') {
+        throw new ConflictException(
+          `Farm code "${dto.code.trim()}" already exists. Please enter a unique farm code.`,
+        );
+      }
+      throw error;
+    }
   }
 
   @Patch('farms/:id')
-  async edit(@Param('id', ParseUUIDPipe) id: string, @Body() dto: FarmEditDto) {
-    const result = await this.db.manager.update(FarmEntity, id, {
-      name: dto.name,
-      isActive: dto.isActive,
-      code: dto.code.toUpperCase(),
+  async edit(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: FarmEditDto,
+  ) {
+    const normalizedCode = dto.code.trim().toUpperCase();
+
+    return this.db.transaction(async (manager) => {
+      const farm = await lockFarmForUpdate(manager, id);
+
+      const dup = (await manager.query(
+        `SELECT id FROM farms WHERE UPPER(code) = $1 AND id <> $2 LIMIT 1`,
+        [normalizedCode, id],
+      )) as Array<{ id: string }>;
+      if (dup.length > 0) {
+        throw new ConflictException(
+          `Farm code "${dto.code.trim()}" already exists. Please enter a unique farm code.`,
+        );
+      }
+
+      const assignedCount = await countActiveFarmOwners(manager, id);
+      const nextMaxOwners = dto.maxOwners ?? farm.max_owners;
+
+      if (nextMaxOwners < assignedCount) {
+        throw new BadRequestException(
+          `Maximum owners cannot be reduced below the currently assigned owner count (${assignedCount}).`,
+        );
+      }
+
+      await manager.update(FarmEntity, id, {
+        name: dto.name.trim(),
+        code: normalizedCode,
+        isActive: dto.isActive,
+        maxOwners: nextMaxOwners,
+      });
+
+      return {
+        id,
+        name: dto.name.trim(),
+        code: normalizedCode,
+        isActive: dto.isActive,
+        maxOwners: nextMaxOwners,
+        assignedOwnersCount: assignedCount,
+        availableOwnerSlots: Math.max(0, nextMaxOwners - assignedCount),
+      };
     });
-    if (!result.affected) throw new NotFoundException();
-    return { id };
   }
 
   @Get('owners')
   owners() {
-    return this.db
-      .query(`SELECT u.id, u.full_name AS name, u.username, u.status, m.is_active AS "isActive", f.id AS "farmId", f.name AS farm
-      FROM farm_memberships m JOIN users u ON m.user_id=u.id JOIN farms f ON f.id=m.farm_id
-      WHERE m.role='FARM_OWNER' ORDER BY u.full_name, f.name`);
+    return this.db.query(
+      `SELECT u.id,
+              u.full_name AS name,
+              u.username,
+              u.status,
+              m.is_active AS "isActive",
+              f.id AS "farmId",
+              f.name AS farm,
+              f.max_owners AS "farmMaxOwners"
+       FROM farm_memberships m
+       JOIN users u ON m.user_id = u.id
+       JOIN farms f ON f.id = m.farm_id
+       WHERE m.role = 'FARM_OWNER'
+       ORDER BY u.full_name, f.name`,
+    );
   }
 
   @Patch('owners/:id/status')
@@ -131,14 +283,107 @@ export class PlatformController {
     @Param('id', ParseUUIDPipe) farmId: string,
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: AssignmentStatusDto,
+    @CurrentUser() actor: AuthenticatedUser,
   ) {
-    const result = await this.db.manager.update(
-      FarmMembershipEntity,
-      { farmId, userId, role: FarmRole.FARM_OWNER },
-      { isActive: dto.isActive },
-    );
-    if (!result.affected) throw new NotFoundException();
-    return { farmId, userId };
+    return this.db.transaction(async (manager) => {
+      const targetFarmId = dto.targetFarmId ?? farmId;
+      const isReassign = targetFarmId !== farmId;
+
+      // Lock farm rows in deterministic order to avoid deadlocks
+      const farmIdsToLock = isReassign
+        ? [farmId, targetFarmId].sort()
+        : [farmId];
+      const lockedFarms = new Map<string, LockedFarmRow>();
+      for (const fid of farmIdsToLock) {
+        lockedFarms.set(fid, await lockFarmForUpdate(manager, fid));
+      }
+
+      const existing = await manager.findOne(FarmMembershipEntity, {
+        where: { farmId, userId, role: FarmRole.FARM_OWNER },
+      });
+      if (!existing) {
+        throw new NotFoundException('Owner farm assignment not found.');
+      }
+
+      if (!isReassign) {
+        // Editing an already-active owner on the same farm does NOT consume another slot.
+        if (dto.isActive && !existing.isActive) {
+          const currentFarm = lockedFarms.get(farmId)!;
+          if (!currentFarm.is_active) {
+            throw new BadRequestException(
+              'Cannot activate an owner assignment on an inactive farm.',
+            );
+          }
+          const assignedCount = await countActiveFarmOwners(manager, farmId);
+          if (assignedCount >= currentFarm.max_owners) {
+            throw new ConflictException(
+              `${currentFarm.name} has reached its maximum owner capacity (${assignedCount}/${currentFarm.max_owners}).`,
+            );
+          }
+        }
+
+        await manager.update(
+          FarmMembershipEntity,
+          { farmId, userId, role: FarmRole.FARM_OWNER },
+          { isActive: dto.isActive },
+        );
+        return { farmId, userId, isActive: dto.isActive };
+      }
+
+      // Reassigning owner from farmId -> targetFarmId
+      const targetFarm = lockedFarms.get(targetFarmId)!;
+      if (!targetFarm.is_active) {
+        throw new BadRequestException(
+          'Cannot reassign an owner to an inactive farm.',
+        );
+      }
+
+      const targetExisting = await manager.findOne(FarmMembershipEntity, {
+        where: { farmId: targetFarmId, userId },
+      });
+      if (targetExisting?.isActive) {
+        throw new ConflictException(
+          `This owner is already actively assigned to ${targetFarm.name}.`,
+        );
+      }
+
+      const targetAssignedCount = await countActiveFarmOwners(
+        manager,
+        targetFarmId,
+      );
+      if (dto.isActive && targetAssignedCount >= targetFarm.max_owners) {
+        throw new ConflictException(
+          `${targetFarm.name} has reached its maximum owner capacity (${targetAssignedCount}/${targetFarm.max_owners}).`,
+        );
+      }
+
+      // Release slot on previous farm
+      await manager.update(
+        FarmMembershipEntity,
+        { farmId, userId, role: FarmRole.FARM_OWNER },
+        { isActive: false },
+      );
+
+      // Assign on target farm
+      await manager.upsert(
+        FarmMembershipEntity,
+        {
+          farmId: targetFarmId,
+          userId,
+          role: FarmRole.FARM_OWNER,
+          isActive: dto.isActive,
+          assignedByUserId: actor.id,
+        },
+        ['farmId', 'userId'],
+      );
+
+      return {
+        previousFarmId: farmId,
+        farmId: targetFarmId,
+        userId,
+        isActive: dto.isActive,
+      };
+    });
   }
 
   @Post('farms/:id/owners')
@@ -148,9 +393,23 @@ export class PlatformController {
     @CurrentUser() actor: AuthenticatedUser,
   ) {
     const hash = await this.passwords.hash(dto.password);
-    return this.db.transaction((manager) =>
-      createMember(manager, id, actor.id, dto, hash, FarmRole.FARM_OWNER),
-    );
+    return this.db.transaction(async (manager) => {
+      const farm = await lockFarmForUpdate(manager, id);
+      if (!farm.is_active) {
+        throw new BadRequestException(
+          'Cannot assign an owner to an inactive farm.',
+        );
+      }
+
+      const assignedCount = await countActiveFarmOwners(manager, id);
+      if (assignedCount >= farm.max_owners) {
+        throw new ConflictException(
+          `${farm.name} has reached its maximum owner capacity (${assignedCount}/${farm.max_owners}).`,
+        );
+      }
+
+      return createMember(manager, id, actor.id, dto, hash, FarmRole.FARM_OWNER);
+    });
   }
 
   @Post('farms/:id/assign-owner')
@@ -160,7 +419,13 @@ export class PlatformController {
     @CurrentUser() actor: AuthenticatedUser,
   ) {
     return this.db.transaction(async (manager) => {
-      await manager.findOneByOrFail(FarmEntity, { id: farmId, isActive: true });
+      const farm = await lockFarmForUpdate(manager, farmId);
+      if (!farm.is_active) {
+        throw new BadRequestException(
+          'Cannot assign an owner to an inactive farm.',
+        );
+      }
+
       await manager.findOneByOrFail(UserEntity, {
         id: dto.userId,
         platformRole: PlatformRole.NONE,
@@ -169,6 +434,23 @@ export class PlatformController {
         userId: dto.userId,
         role: FarmRole.FARM_OWNER,
       });
+
+      const existing = await manager.findOne(FarmMembershipEntity, {
+        where: { farmId, userId: dto.userId },
+      });
+      if (existing?.isActive) {
+        throw new ConflictException(
+          `This owner is already assigned to ${farm.name}.`,
+        );
+      }
+
+      const assignedCount = await countActiveFarmOwners(manager, farmId);
+      if (assignedCount >= farm.max_owners) {
+        throw new ConflictException(
+          `${farm.name} has reached its maximum owner capacity (${assignedCount}/${farm.max_owners}).`,
+        );
+      }
+
       await manager.upsert(
         FarmMembershipEntity,
         {

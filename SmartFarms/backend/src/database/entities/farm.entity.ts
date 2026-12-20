@@ -32,6 +32,9 @@ export class FarmEntity {
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;
 
+  @Column({ name: 'max_owners', type: 'integer', default: 1 })
+  maxOwners: number;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
