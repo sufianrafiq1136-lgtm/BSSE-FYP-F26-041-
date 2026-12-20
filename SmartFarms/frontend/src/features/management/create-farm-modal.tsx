@@ -1,7 +1,8 @@
 "use client";
 
-import { Building2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { SmartIcon } from "@/components/shared/smart-icon";
 import { ApiError, api } from "@/lib/api";
 
 export interface PlatformFarmRecord {
@@ -188,8 +189,8 @@ export function CreateFarmModal({
       <div className="relative z-10 w-full max-w-md rounded-2xl border border-[#e2ebe3] bg-white p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-3 border-b border-[#e2ebe3] pb-4">
           <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[#e0f2dc] text-[#24684d]">
-              <Building2 size={19} aria-hidden="true" />
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] bg-[#e0f2dc] text-[#24684d]">
+              <SmartIcon name="farm" size={32} animate="hover" />
             </span>
             <div>
               <h3

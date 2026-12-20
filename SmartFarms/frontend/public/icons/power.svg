@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <filter id="sfShadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#173D30" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="pOrb" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+    <linearGradient id="pBolt" x1="22" y1="12" x2="44" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#sfShadow)">
+      <circle cx="32" cy="32" r="22" fill="url(#pOrb)" stroke="#FFFFFF" stroke-width="2"/>
+      <path d="M35.5 13 L20.5 34.5 H31 L28.5 51 L43.5 29.5 H33 Z" fill="url(#pBolt)" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/>
+    </g>
+</svg>

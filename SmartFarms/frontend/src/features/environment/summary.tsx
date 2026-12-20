@@ -1,9 +1,29 @@
 "use client";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { SmartIcon, type SmartIconName } from "@/components/shared/smart-icon";
 import { useAuth } from "@/providers/auth-provider";
 import { api } from "@/lib/api";
 import { Sensor, number, stamp } from "./types";
+
+function sensorIconName(type: string): SmartIconName {
+  switch (type) {
+    case "temperature":
+      return "temperature";
+    case "humidity":
+      return "humidity";
+    case "ammonia":
+      return "ammonia";
+    case "co2":
+      return "co2";
+    case "main_current":
+      return "power";
+    case "generator_current":
+      return "generator";
+    default:
+      return "devices";
+  }
+}
 export function useEnvironment<T>(farm: string, path: string, enabled = true) {
   const { user } = useAuth();
   return useQuery({
@@ -28,11 +48,14 @@ export function Conditions({ nodes }: { nodes: Sensor[] }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {nodes.map((n) => (
-        <article className="sf-panel min-w-0" key={n.id}>
-          <p className="text-xs uppercase tracking-wide">
-            {n.shed_name} ·{" "}
-            {n.source === "simulator" ? "Simulator data" : "Physical sensor"}
-          </p>
+        <article className="sf-panel group min-w-0" key={n.id}>
+          <div className="mb-2 flex items-start justify-between gap-2">
+            <p className="text-xs uppercase tracking-wide">
+              {n.shed_name} ·{" "}
+              {n.source === "simulator" ? "Simulator data" : "Physical sensor"}
+            </p>
+            <SmartIcon name={sensorIconName(n.type)} size={32} animate="hover" />
+          </div>
           <h2 className="my-2">{n.name}</h2>
           <p className="text-2xl font-bold text-[#173D30]">
             {number(n.value)} <span className="text-sm">{n.unit}</span>

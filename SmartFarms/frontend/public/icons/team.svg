@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <filter id="sfShadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#173D30" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="tmMain" x1="14" y1="14" x2="46" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#3730A3"/>
+    </linearGradient>
+    <linearGradient id="tmSec" x1="34" y1="18" x2="54" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#sfShadow)">
+      <!-- Secondary person -->
+      <circle cx="43" cy="24" r="6.5" fill="url(#tmSec)"/>
+      <path d="M35 48 C35 39 39 35 44.5 35 C50 35 54 39 54 48 Z" fill="url(#tmSec)"/>
+      <!-- Primary person -->
+      <circle cx="26" cy="22" r="8.5" fill="url(#tmMain)" stroke="#FFFFFF" stroke-width="1.5"/>
+      <path d="M11 50 C11 39.5 17 34 26 34 C35 34 41 39.5 41 50 Z" fill="url(#tmMain)" stroke="#FFFFFF" stroke-width="1.5"/>
+    </g>
+</svg>

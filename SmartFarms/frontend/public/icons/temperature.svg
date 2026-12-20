@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <filter id="sfShadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#173D30" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="tGlass" x1="22" y1="8" x2="42" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2EBE3"/>
+    </linearGradient>
+    <linearGradient id="tMerc" x1="24" y1="22" x2="36" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB7185"/>
+      <stop offset="100%" stop-color="#DC2626"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#sfShadow)">
+      <rect x="24" y="9" width="14" height="34" rx="7" fill="url(#tGlass)" stroke="#CBD5E1" stroke-width="1.2"/>
+      <circle cx="31" cy="45" r="11" fill="url(#tGlass)" stroke="#CBD5E1" stroke-width="1.2"/>
+      <rect x="28" y="21" width="6" height="22" rx="3" fill="url(#tMerc)"/>
+      <circle cx="31" cy="45" r="7.5" fill="url(#tMerc)"/>
+      <circle cx="28.5" cy="42.5" r="2.2" fill="#FFFFFF" opacity="0.55"/>
+      <path d="M43 18 H48 M43 24 H46.5 M43 30 H48" stroke="#24684D" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+</svg>

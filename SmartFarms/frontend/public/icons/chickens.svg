@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <filter id="sfShadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#173D30" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="chBody" x1="16" y1="16" x2="50" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#sfShadow)">
+      <circle cx="32" cy="32" r="22" fill="#E0F2DC" stroke="#FFFFFF" stroke-width="2"/>
+      <!-- Comb -->
+      <path d="M27 17 C27 14 31 14 31 17 C32 14.5 36 15.5 35 19" fill="#E11D48"/>
+      <!-- Chicken body & head -->
+      <path d="M22 36 C22 28 27 21 34 21 C39 21 43 24.5 43 29 C43 32 41.5 34.5 44 37 C46 39.5 44 46 36 46 H27 C23.5 46 22 42 22 36 Z" fill="url(#chBody)" stroke="#D97706" stroke-width="1.2"/>
+      <!-- Wing -->
+      <path d="M28 34 C32 33 36 35 36 39 C33 41 28 40 27 37 Z" fill="#F59E0B" opacity="0.5"/>
+      <!-- Beak & Eye -->
+      <path d="M43 27 L48 29 L43 31 Z" fill="#EA580C"/>
+      <circle cx="38.5" cy="26.5" r="1.6" fill="#173D30"/>
+    </g>
+</svg>

@@ -2,25 +2,16 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
-  AlertTriangle,
   ArrowUpRight,
-  Building2,
-  CheckCircle2,
-  Feather,
   Filter,
-  Home,
-  Layers,
   RefreshCw,
   RotateCcw,
-  Thermometer,
-  Users,
-  Wifi,
-  Zap,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { AppShell } from "@/components/layout/app-shell";
+import { SmartIcon, type SmartIconName } from "@/components/shared/smart-icon";
 import { TILE_TONE_CLASSES } from "@/lib/navigation";
 import {
   fetchOverviewSummary,
@@ -63,7 +54,7 @@ interface SummaryCardProps {
   caption: string;
   href: string;
   tone: keyof typeof TILE_TONE_CLASSES;
-  icon: React.ReactNode;
+  iconName: SmartIconName;
 }
 
 function SummaryCard({
@@ -72,18 +63,18 @@ function SummaryCard({
   caption,
   href,
   tone,
-  icon,
+  iconName,
 }: SummaryCardProps) {
   return (
     <Link
       href={href}
-      className="sf-card group flex flex-col justify-between p-5 transition duration-150 hover:border-[#24684d]/50 hover:bg-[#fbfdfb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24684d]"
+      className="sf-card group flex flex-col justify-between p-5 transition duration-200 hover:border-[#24684d]/50 hover:bg-[#fbfdfb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24684d]"
     >
       <div className="flex items-start justify-between gap-3">
         <span
-          className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES[tone]}`}
+          className={`grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${TILE_TONE_CLASSES[tone]}`}
         >
-          {icon}
+          <SmartIcon name={iconName} size={34} animate="float" />
         </span>
         <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#657a70] transition group-hover:text-[#24684d]">
           Open
@@ -169,7 +160,7 @@ function OverviewContent({ role }: { role: "owner" | "manager" }) {
               : data.scope.resolvedFarmName ?? "Selected farm",
           href: buildHref(`${home}/farms`),
           tone: "mint",
-          icon: <Building2 size={20} aria-hidden="true" />,
+          iconName: "farm",
         },
         {
           title: "Total Sheds",
@@ -177,7 +168,7 @@ function OverviewContent({ role }: { role: "owner" | "manager" }) {
           caption: data.scope.shedId ? "Selected shed" : "Registered sheds",
           href: buildHref(`${home}/sheds`),
           tone: "sage",
-          icon: <Home size={20} aria-hidden="true" />,
+          iconName: "shed",
         },
         {
           title: "Active Sheds",
@@ -188,7 +179,7 @@ function OverviewContent({ role }: { role: "owner" | "manager" }) {
               : "No sheds registered",
           href: buildHref(`${home}/sheds`, { status: "active" }),
           tone: "emerald",
-          icon: <CheckCircle2 size={20} aria-hidden="true" />,
+          iconName: "active-shed",
         },
         {
           title: "Active Batches",
@@ -202,7 +193,7 @@ function OverviewContent({ role }: { role: "owner" | "manager" }) {
             status: "Active",
           }),
           tone: "sky",
-          icon: <Layers size={20} aria-hidden="true" />,
+          iconName: "active-batch",
         },
         {
           title: "Team Members",
@@ -214,7 +205,7 @@ function OverviewContent({ role }: { role: "owner" | "manager" }) {
             farm: effectiveFarmForLinks || undefined,
           }),
           tone: "indigo",
-          icon: <Users size={20} aria-hidden="true" />,
+          iconName: "team",
         },
         {
           title: "Connected Devices",
@@ -234,7 +225,7 @@ function OverviewContent({ role }: { role: "owner" | "manager" }) {
                   connectivity: "connected",
                 }),
           tone: "purple",
-          icon: <Wifi size={20} aria-hidden="true" />,
+          iconName: "devices",
         },
       ]
     : [];
@@ -375,9 +366,9 @@ function OverviewContent({ role }: { role: "owner" | "manager" }) {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e2ebe3] pb-4">
             <div className="flex items-center gap-3">
               <span
-                className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.rose}`}
+                className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.rose}`}
               >
-                <AlertTriangle size={18} aria-hidden="true" />
+                <SmartIcon name="alerts" size={30} animate="hover" />
               </span>
               <div>
                 <h2 className="text-base font-bold text-[#173d30]">
@@ -492,12 +483,12 @@ function OverviewContent({ role }: { role: "owner" | "manager" }) {
               href={buildHref("/production/batches", {
                 farm: effectiveFarmForLinks || undefined,
               })}
-              className="flex items-start gap-3 rounded-xl bg-white/90 p-4 transition hover:bg-white"
+              className="group flex items-start gap-3 rounded-xl bg-white/90 p-4 transition hover:bg-white"
             >
               <span
-                className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.mint}`}
+                className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.mint}`}
               >
-                <Feather size={18} aria-hidden="true" />
+                <SmartIcon name="chickens" size={32} animate="hover" />
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-[#657a70]">
@@ -518,12 +509,12 @@ function OverviewContent({ role }: { role: "owner" | "manager" }) {
               href={buildHref("/heat-stress/overview", {
                 farm: effectiveFarmForLinks || undefined,
               })}
-              className="flex items-start gap-3 rounded-xl bg-white/90 p-4 transition hover:bg-white"
+              className="group flex items-start gap-3 rounded-xl bg-white/90 p-4 transition hover:bg-white"
             >
               <span
-                className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.sky}`}
+                className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.sky}`}
               >
-                <Thermometer size={18} aria-hidden="true" />
+                <SmartIcon name="temperature" size={32} animate="hover" />
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-[#657a70]">
@@ -546,12 +537,12 @@ function OverviewContent({ role }: { role: "owner" | "manager" }) {
               href={buildHref("/power/overview", {
                 farm: effectiveFarmForLinks || undefined,
               })}
-              className="flex items-start gap-3 rounded-xl bg-white/90 p-4 transition hover:bg-white"
+              className="group flex items-start gap-3 rounded-xl bg-white/90 p-4 transition hover:bg-white"
             >
               <span
-                className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.amber}`}
+                className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.amber}`}
               >
-                <Zap size={18} aria-hidden="true" />
+                <SmartIcon name="generator" size={32} animate="hover" />
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-[#657a70]">

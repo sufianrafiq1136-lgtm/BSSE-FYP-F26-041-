@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <filter id="sfShadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#173D30" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="repPaper" x1="14" y1="10" x2="50" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E5F2E8"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#sfShadow)">
+      <rect x="14" y="10" width="36" height="44" rx="6" fill="url(#repPaper)" stroke="#C2D8C8" stroke-width="1.2"/>
+      <rect x="23" y="7" width="18" height="7" rx="3.5" fill="#24684D"/>
+      <!-- 3D Bar chart -->
+      <rect x="20" y="34" width="6" height="13" rx="2" fill="#60A5FA"/>
+      <rect x="29" y="26" width="6" height="21" rx="2" fill="#34D399"/>
+      <rect x="38" y="20" width="6" height="27" rx="2" fill="#24684D"/>
+      <path d="M20 20 H34" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/>
+    </g>
+</svg>

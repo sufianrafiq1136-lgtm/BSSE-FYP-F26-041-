@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <filter id="sfShadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#173D30" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="fdSilo" x1="18" y1="12" x2="46" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCD34D"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#sfShadow)">
+      <!-- Feed hopper / grain bag -->
+      <path d="M20 22 C20 18 24 15 32 15 C40 15 44 18 44 22 L47 46 C47 50 42 53 32 53 C22 53 17 50 17 46 Z" fill="url(#fdSilo)"/>
+      <path d="M24 15 L21 10 H43 L40 15 Z" fill="#24684D"/>
+      <rect x="20" y="30" width="24" height="9" rx="3" fill="#24684D"/>
+      <circle cx="32" cy="34.5" r="2.6" fill="#FEF3C7"/>
+      <path d="M23 23 H41" stroke="#FEF3C7" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+    </g>
+</svg>

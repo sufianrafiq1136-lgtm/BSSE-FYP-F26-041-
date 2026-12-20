@@ -3,15 +3,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUpRight,
-  Building2,
-  Cpu,
-  Home,
   Layers,
   MapPin,
   RefreshCw,
   Shield,
   Thermometer,
-  Users,
   Wifi,
   WifiOff,
 } from "lucide-react";
@@ -19,6 +15,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { AppShell } from "@/components/layout/app-shell";
+import { SmartIcon } from "@/components/shared/smart-icon";
 import { api } from "@/lib/api";
 import { TILE_TONE_CLASSES } from "@/lib/navigation";
 import {
@@ -190,15 +187,15 @@ function FarmsCardsView({ home }: { home: string }) {
           {farms.map((farm) => (
             <article
               key={farm.id}
-              className="sf-card flex flex-col justify-between p-5 transition hover:border-[#24684d]/50"
+              className="sf-card group flex flex-col justify-between p-5 transition hover:border-[#24684d]/50"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <span
-                      className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.mint}`}
+                      className={`grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${TILE_TONE_CLASSES.mint}`}
                     >
-                      <Building2 size={20} aria-hidden="true" />
+                      <SmartIcon name="farm" size={34} animate="hover" />
                     </span>
                     <div className="min-w-0">
                       <Link
@@ -480,15 +477,19 @@ function ShedsCardsView({
             return (
               <article
                 key={shed.id}
-                className="sf-card flex flex-col justify-between p-5 transition hover:border-[#24684d]/50"
+                className="sf-card group flex flex-col justify-between p-5 transition hover:border-[#24684d]/50"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-3">
                       <span
-                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.sage}`}
+                        className={`grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${TILE_TONE_CLASSES.sage}`}
                       >
-                        <Home size={20} aria-hidden="true" />
+                        <SmartIcon
+                          name={shed.isActive ? "active-shed" : "shed"}
+                          size={34}
+                          animate="hover"
+                        />
                       </span>
                       <div className="min-w-0">
                         <Link
@@ -817,15 +818,15 @@ function TeamCardsView({ isOwnerRole }: { isOwnerRole: boolean }) {
             return (
               <article
                 key={m.id}
-                className="sf-card flex flex-col justify-between p-5"
+                className="sf-card group flex flex-col justify-between p-5"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-3">
                       <span
-                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.indigo}`}
+                        className={`grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${TILE_TONE_CLASSES.indigo}`}
                       >
-                        <Users size={19} aria-hidden="true" />
+                        <SmartIcon name="team" size={32} animate="hover" />
                       </span>
                       <div className="min-w-0">
                         <h3 className="truncate text-base font-bold text-[#173d30]">
@@ -1070,15 +1071,15 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
             return (
               <article
                 key={d.id}
-                className="sf-card flex flex-col justify-between p-5"
+                className="sf-card group flex flex-col justify-between p-5"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-3">
                       <span
-                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.purple}`}
+                        className={`grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${TILE_TONE_CLASSES.purple}`}
                       >
-                        <Cpu size={19} aria-hidden="true" />
+                        <SmartIcon name="devices" size={32} animate="hover" />
                       </span>
                       <div className="min-w-0">
                         <h3 className="truncate text-base font-bold text-[#173d30]">

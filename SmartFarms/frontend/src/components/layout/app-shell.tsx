@@ -3,32 +3,25 @@
 import {
   Activity,
   Bell,
-  Building2,
   Camera,
   ChevronDown,
   ChevronRight,
-  Cpu,
   DollarSign,
-  FileText,
   KeyRound,
-  Layers,
-  LayoutDashboard,
   Lightbulb,
   LogOut,
   Menu,
   Settings,
   Shield,
   SlidersHorizontal,
-  Thermometer,
-  Users,
   X,
-  Zap,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { GlobalSearch } from "@/components/layout/global-search";
 import { BrandMark } from "@/components/shared/brand-mark";
+import { SmartIcon } from "@/components/shared/smart-icon";
 import { listAlerts, type AlertItem } from "@/lib/alerts-api";
 import {
   getNavGroupsForRole,
@@ -44,13 +37,13 @@ function NavIcon({ icon }: { icon: NavIconKey }) {
   const props = { size: 15, strokeWidth: 2, "aria-hidden": true as const };
   switch (icon) {
     case "dashboard":
-      return <LayoutDashboard {...props} />;
+      return <SmartIcon name="overview" size={20} animate="hover" />;
     case "users":
-      return <Users {...props} />;
+      return <SmartIcon name="team" size={20} animate="hover" />;
     case "building":
-      return <Building2 {...props} />;
+      return <SmartIcon name="farm" size={20} animate="hover" />;
     case "cpu":
-      return <Cpu {...props} />;
+      return <SmartIcon name="devices" size={20} animate="hover" />;
     case "dollar":
       return <DollarSign {...props} />;
     case "sliders":
@@ -58,21 +51,21 @@ function NavIcon({ icon }: { icon: NavIconKey }) {
     case "activity":
       return <Activity {...props} />;
     case "bell":
-      return <Bell {...props} />;
+      return <SmartIcon name="alerts" size={20} animate="hover" />;
     case "lightbulb":
       return <Lightbulb {...props} />;
     case "shield":
       return <Shield {...props} />;
     case "layers":
-      return <Layers {...props} />;
+      return <SmartIcon name="active-batch" size={20} animate="hover" />;
     case "thermometer":
-      return <Thermometer {...props} />;
+      return <SmartIcon name="temperature" size={20} animate="hover" />;
     case "zap":
-      return <Zap {...props} />;
+      return <SmartIcon name="power" size={20} animate="hover" />;
     case "camera":
       return <Camera {...props} />;
     case "filetext":
-      return <FileText {...props} />;
+      return <SmartIcon name="reports" size={20} animate="hover" />;
     case "settings":
       return <Settings {...props} />;
   }
@@ -581,7 +574,7 @@ export function AppShell({
             </p>
             <div className="mt-1 flex items-center gap-3">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[#ddebdd] text-[#24684d]">
-                <LayoutDashboard size={20} aria-hidden="true" />
+                <SmartIcon name="overview" size={26} animate="hover" />
               </span>
               <h1 className="text-2xl font-bold tracking-tight text-[#173d30] sm:text-3xl">
                 {pageTitle}

@@ -1,10 +1,11 @@
 "use client";
 
-import { Building2, Plus, Shield, Users } from "lucide-react";
+import { Plus, Shield } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { AppShell } from "@/components/layout/app-shell";
+import { SmartIcon } from "@/components/shared/smart-icon";
 import { ApiError, api } from "@/lib/api";
 import { TILE_TONE_CLASSES } from "@/lib/navigation";
 import {
@@ -1133,15 +1134,15 @@ function Platform({ view }: { view: View }) {
                 {visibleOwners.map((o) => (
                   <article
                     key={o.id + o.farmId}
-                    className="sf-card flex flex-col justify-between p-5"
+                    className="sf-card group flex flex-col justify-between p-5"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-3">
                           <span
-                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.sky}`}
+                            className={`grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${TILE_TONE_CLASSES.sky}`}
                           >
-                            <Users size={19} aria-hidden="true" />
+                            <SmartIcon name="team" size={32} animate="hover" />
                           </span>
                           <div className="min-w-0">
                             <h3 className="truncate text-base font-bold text-[#173d30]">
@@ -1209,15 +1210,15 @@ function Platform({ view }: { view: View }) {
                 return (
                   <article
                     key={f.id}
-                    className="sf-card flex flex-col justify-between p-5"
+                    className="sf-card group flex flex-col justify-between p-5"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-3">
                           <span
-                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.mint}`}
+                            className={`grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${TILE_TONE_CLASSES.mint}`}
                           >
-                            <Building2 size={19} aria-hidden="true" />
+                            <SmartIcon name="farm" size={34} animate="hover" />
                           </span>
                           <div className="min-w-0">
                             <h3 className="truncate text-base font-bold text-[#173d30]">

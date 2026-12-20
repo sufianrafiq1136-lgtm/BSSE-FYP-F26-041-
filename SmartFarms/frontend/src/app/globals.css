@@ -132,3 +132,45 @@ body {
   border-bottom: 1px solid var(--sf-border);
   vertical-align: top;
 }
+
+/* Semi-3D Icon Pack Animations (Lightweight & Reduced-Motion Safe) */
+.sf-icon-3d {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 240ms ease;
+  will-change: transform;
+}
+
+.group:hover .sf-icon-3d,
+.sf-icon-3d:hover {
+  transform: translateY(-2px) scale(1.08);
+  filter: drop-shadow(0 6px 10px rgba(23, 61, 48, 0.16));
+}
+
+@keyframes sf-gentle-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.sf-icon-float {
+  animation: sf-gentle-float 4.2s ease-in-out infinite;
+}
+
+.group:hover .sf-icon-float {
+  animation-play-state: paused;
+  transform: translateY(-3px) scale(1.09);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-icon-3d,
+  .sf-icon-float {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

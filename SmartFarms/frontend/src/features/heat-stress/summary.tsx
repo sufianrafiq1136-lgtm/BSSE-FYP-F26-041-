@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { SmartIcon } from "@/components/shared/smart-icon";
 import { api } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
 import {
@@ -29,7 +30,10 @@ export function HeatStressSummary({ farm }: { farm: string }) {
   return (
     <section className="sf-panel">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="!mb-0">Heat-stress risk &amp; forecasts</h2>
+        <div className="flex items-center gap-2.5">
+          <SmartIcon name="cooling" size={30} animate="hover" />
+          <h2 className="!mb-0">Heat-stress risk &amp; forecasts</h2>
+        </div>
         {q.data && (
           <span className="rounded-full bg-[#e5f2e8] px-2.5 py-0.5 text-xs font-semibold text-[#24684d]">
             {q.data.modelStatus.available

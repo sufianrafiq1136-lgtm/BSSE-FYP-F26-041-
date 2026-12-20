@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { SmartIcon } from "@/components/shared/smart-icon";
 import { api } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
 import {
@@ -46,8 +47,11 @@ export function PowerSummary({
         <p>Loading power status…</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-[#e2ebe3] p-4">
-            <p className="text-xs text-[#657a70]">Main electricity</p>
+          <div className="group rounded-xl border border-[#e2ebe3] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-[#657a70]">Main electricity</p>
+              <SmartIcon name="power" size={28} animate="hover" />
+            </div>
             <p className="mt-1">
               <span
                 className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusBadgeClass(q.data.mainSupply.status)}`}
@@ -61,8 +65,11 @@ export function PowerSummary({
                 : `${formatNumber(q.data.mainSupply.latestAmps)} A`}
             </p>
           </div>
-          <div className="rounded-xl border border-[#e2ebe3] p-4">
-            <p className="text-xs text-[#657a70]">Generator</p>
+          <div className="group rounded-xl border border-[#e2ebe3] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-[#657a70]">Generator</p>
+              <SmartIcon name="generator" size={28} animate="hover" />
+            </div>
             <p className="mt-1">
               <span
                 className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusBadgeClass(q.data.generator.status)}`}
@@ -76,8 +83,11 @@ export function PowerSummary({
                 : `${formatNumber(q.data.generator.latestAmps)} A`}
             </p>
           </div>
-          <div className="rounded-xl border border-[#e2ebe3] p-4">
-            <p className="text-xs text-[#657a70]">Outages (24h)</p>
+          <div className="group rounded-xl border border-[#e2ebe3] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-[#657a70]">Outages (24h)</p>
+              <SmartIcon name="alerts" size={28} animate="hover" />
+            </div>
             <p className="mt-2 text-lg font-bold text-[#173d30]">
               {q.data.mainSupply.outages24hCount} ·{" "}
               {formatNumber(q.data.mainSupply.outage24hMinutes, 1)} min
@@ -87,8 +97,11 @@ export function PowerSummary({
             </p>
           </div>
           {owner && q.data.financials && (
-            <div className="rounded-xl border border-[#e2ebe3] p-4">
-              <p className="text-xs text-[#657a70]">Recorded diesel cost</p>
+            <div className="group rounded-xl border border-[#e2ebe3] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-[#657a70]">Recorded diesel cost</p>
+                <SmartIcon name="reports" size={28} animate="hover" />
+              </div>
               <p className="mt-2 text-lg font-bold text-[#173d30]">
                 {formatPkr(q.data.financials.actualDieselCostPkr)}
               </p>

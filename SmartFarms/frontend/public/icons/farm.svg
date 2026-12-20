@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <filter id="sfShadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#173D30" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="ground" x1="8" y1="22" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#CBE8CF"/>
+      <stop offset="100%" stop-color="#8BC49A"/>
+    </linearGradient>
+    <linearGradient id="groundSide" x1="8" y1="42" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5A9A6E"/>
+      <stop offset="100%" stop-color="#24684D"/>
+    </linearGradient>
+    <linearGradient id="roofTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#358863"/>
+      <stop offset="100%" stop-color="#173D30"/>
+    </linearGradient>
+    <linearGradient id="wallLight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2EBE3"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#sfShadow)">
+      <!-- Isometric green farm compound base -->
+      <path d="M32 16 L58 30 L32 45 L6 30 Z" fill="url(#ground)" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1"/>
+      <path d="M6 30 L32 45 L32 51 L6 36 Z" fill="#3D835F"/>
+      <path d="M58 30 L32 45 L32 51 L58 36 Z" fill="url(#groundSide)"/>
+      <!-- Subtle compound road / lane -->
+      <path d="M20 38 L44 24" stroke="#E8F3EA" stroke-width="2.5" stroke-linecap="round" opacity="0.75"/>
+      <!-- Shed 1 (Top-Left) -->
+      <g>
+        <path d="M18 24 L28 18 L34 21.5 L24 27.5 Z" fill="url(#roofTop)"/>
+        <path d="M18 24 L24 27.5 L24 31.5 L18 28 Z" fill="url(#wallLight)"/>
+        <path d="M24 27.5 L34 21.5 L34 25.5 L24 31.5 Z" fill="#C7DCD0"/>
+        <path d="M20 22.8 L30 17" stroke="#A7E0BA" stroke-width="1" opacity="0.8"/>
+      </g>
+      <!-- Shed 2 (Middle-Right) -->
+      <g>
+        <path d="M31 28 L41 22 L47 25.5 L37 31.5 Z" fill="url(#roofTop)"/>
+        <path d="M31 28 L37 31.5 L37 35.5 L31 32 Z" fill="url(#wallLight)"/>
+        <path d="M37 31.5 L47 25.5 L47 29.5 L37 35.5 Z" fill="#C7DCD0"/>
+        <path d="M33 26.8 L43 21" stroke="#A7E0BA" stroke-width="1" opacity="0.8"/>
+      </g>
+      <!-- Shed 3 (Front-Center) -->
+      <g>
+        <path d="M21 34 L31 28 L37 31.5 L27 37.5 Z" fill="url(#roofTop)"/>
+        <path d="M21 34 L27 37.5 L27 41.5 L21 38 Z" fill="url(#wallLight)"/>
+        <path d="M27 37.5 L37 31.5 L37 35.5 L27 41.5 Z" fill="#C7DCD0"/>
+        <path d="M23 32.8 L33 27" stroke="#A7E0BA" stroke-width="1" opacity="0.8"/>
+      </g>
+      <!-- Subtle green trees on compound corners -->
+      <circle cx="14" cy="30" r="2.6" fill="#24684D"/>
+      <circle cx="13.5" cy="29.2" r="1.1" fill="#63BE89"/>
+      <circle cx="50" cy="30" r="2.4" fill="#24684D"/>
+      <circle cx="49.5" cy="29.2" r="1" fill="#63BE89"/>
+    </g>
+</svg>

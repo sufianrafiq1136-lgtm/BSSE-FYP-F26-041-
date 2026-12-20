@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <filter id="sfShadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#173D30" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="genBody" x1="10" y1="18" x2="54" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="genTop" x1="10" y1="14" x2="54" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#358863"/>
+      <stop offset="100%" stop-color="#173D30"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#sfShadow)">
+      <!-- Exhaust pipe -->
+      <path d="M44 12 H49 V20 H44 Z" rx="2" fill="#475569"/>
+      <!-- Top canopy -->
+      <rect x="10" y="18" width="44" height="8" rx="3" fill="url(#genTop)"/>
+      <!-- Main generator chassis -->
+      <rect x="10" y="24" width="44" height="25" rx="4" fill="url(#genBody)"/>
+      <!-- Vent louvers -->
+      <rect x="15" y="29" width="16" height="15" rx="2.5" fill="#173D30" opacity="0.88"/>
+      <path d="M18 33 H28 M18 36.5 H28 M18 40 H28" stroke="#8CE0B3" stroke-width="1.6" stroke-linecap="round"/>
+      <!-- Lightning badge -->
+      <circle cx="42.5" cy="36.5" r="7" fill="#FEF3C7"/>
+      <path d="M43.5 31.5 L39.5 37 H42.5 L41.5 41.5 L45.5 36 H42.5 Z" fill="#B45309"/>
+      <!-- Base skids -->
+      <rect x="13" y="49" width="10" height="4" rx="2" fill="#173D30"/>
+      <rect x="41" y="49" width="10" height="4" rx="2" fill="#173D30"/>
+    </g>
+</svg>

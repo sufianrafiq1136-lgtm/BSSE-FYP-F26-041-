@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <filter id="sfShadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#173D30" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="abTop" x1="12" y1="10" x2="52" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="abMid" x1="12" y1="24" x2="52" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="abBot" x1="12" y1="36" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#24684D"/>
+      <stop offset="100%" stop-color="#173D30"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#sfShadow)">
+      <path d="M32 34 L54 44 L32 54 L10 44 Z" fill="url(#abBot)"/>
+      <path d="M32 23 L54 33 L32 43 L10 33 Z" fill="url(#abMid)"/>
+      <path d="M32 12 L54 22 L32 32 L10 22 Z" fill="url(#abTop)" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1"/>
+      <circle cx="32" cy="22" r="4" fill="#FEF3C7"/>
+      <circle cx="32" cy="22" r="2" fill="#F59E0B"/>
+    </g>
+</svg>
