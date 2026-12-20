@@ -117,3 +117,11 @@ The environmental workspace reuses the existing authenticated shell and user/far
 - **Backend (`SmartFarms/backend/src/alerts/`)**: `AlertsModule` integrates events from `risk_events`, `shed_risk_assessments`, `sensor_faults`, `electricity_outages`, `generator_sessions`, `flock_records`, and the `c5-camera-alert-v1` contract. Background interval timers handle unattended alert ingestion, persisted Manager-to-Owner escalations, durable notification queue dispatch with restart recovery and exponential backoff, and scheduled daily Urdu summaries in `Asia/Karachi`.
 - **Frontend (`SmartFarms/frontend/src/app/alerts/*` + `AppShell`)**: 9 Figma V5 routes (`/alerts/{center,priority,details,history,escalation,preferences,deliveries,urdu-summary,whatsapp-settings}`) plus a real database-backed notification bell in the header for Farm Owners and Managers.
 - **Research Evaluation (`SmartFarms/edge/evaluate_alerts.py`)**: Computes P50/P95 generation-to-delivery and recovery-to-delivery latency (`< 60s` target), duplicate reduction, escalation success, failure rate, owner summary engagement, and farm actions while separating `mock_provider` from `partner_farm` evidence.
+
+
+---
+
+## Overview Aggregation, Shared Scope & Global Search (`2026-12-20`)
+
+- **Backend (`OverviewController` / `OverviewService` in `ManagementModule`)**: Provides parameterized PostgreSQL aggregation for `GET /api/v1/overview/summary`, `GET /api/v1/overview/team`, and `GET /api/v1/search`. Resolves authorized operational farms from live `farm_memberships` and `farms`, validates farm/shed relationships (`404` on cross-farm or mismatched shed), prevents multi-farm team double-counting via `COUNT(DISTINCT user_id)`, and applies verified connectivity rules (`controller_devices.last_seen_at >= now() - interval '15 minutes'` and `sensor_nodes.last_communication_at >= now() - interval '1 second' * interval_seconds * silentIntervals`).
+- **Frontend (`ScopeProvider`, `GlobalSearch`, `OverviewDashboardPage`, `AppShell`)**: Shared `ScopeProvider` synchronizes `farm` and `shed` query parameters with user-scoped `sessionStorage`, resets `shedId` whenever `farmId` changes, and clears stale/unauthorized selections on account switch. `AppShell` renders grouped role-based navigation with `Overview` at the top and integrates debounced, keyboard-navigable `GlobalSearch`.

@@ -173,3 +173,16 @@ Farm-scoped endpoints require authenticated `FARM_OWNER` or `FARM_MANAGER` (cros
 - `POST /api/v1/farms/:farmId/alerts/urdu-summary/send-daily` — Trigger scheduled daily Urdu summary with duplicate prevention (`409`) (**Owner-only**)
 - `GET /api/v1/farms/:farmId/alerts/urdu-summary/history` — Daily Urdu summary delivery history (**Owner-only**)
 - `POST /api/v1/notifications/webhook` — Public delivery/read receipt callback verified via HMAC-SHA256 (`x-smartfarms-signature`)
+
+
+---
+
+## Overview Aggregation & Global Search API (`2026-12-20`)
+
+All routes use the `/api/v1` prefix, `JwtAuthGuard`, and `@AllowedChannels(AuthChannel.SMARTPHONE)`.
+
+| Method | Path | Access | Query Params | Behavior |
+| --- | --- | --- | --- | --- |
+| `GET` | `/api/v1/overview/summary` | Farm Owner, Farm Manager (`403` for Super Admin / Worker) | `farmId?`, `shedId?` | Returns resolved 4-scenario scope (`All+All`, `Farm+All`, `Farm+Shed`, `All+Shed`), enriched authorized `farms` and `sheds`, 6 DB-backed KPIs (`totalFarms`, `totalSheds`, `activeSheds`, `activeBatches`, distinct `teamMembers`, verified `connectedDevices`), top 5 unresolved `priorityAlerts`, and high-level `operationalSummary`. Returns `404` for unauthorized or mismatched farm/shed IDs. |
+| `GET` | `/api/v1/overview/team` | Farm Owner, Farm Manager | `farmId?`, `shedId?` | Returns authorized farm team memberships across the resolved farm scope (farm-level assignments with `farmName`, `role`, `isActive`, `accountStatus`). |
+| `GET` | `/api/v1/search` | Super Admin, Farm Owner, Farm Manager | `q`, `farmId?`, `shedId?` | Returns role-scoped search results (`farm`, `shed`, `batch`, `team`, `device`, `alert` for operational roles; `farm` and `owner` only for Super Admin; controller devices included only for owned farms). |

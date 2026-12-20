@@ -4,31 +4,41 @@ import {
   Activity,
   Bell,
   Building2,
+  Camera,
   ChevronDown,
+  ChevronRight,
   Cpu,
   DollarSign,
+  FileText,
   KeyRound,
+  Layers,
   LayoutDashboard,
   Lightbulb,
   LogOut,
   Menu,
+  Settings,
   Shield,
   SlidersHorizontal,
+  Thermometer,
   Users,
   X,
+  Zap,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { GlobalSearch } from "@/components/layout/global-search";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { listAlerts, type AlertItem } from "@/lib/alerts-api";
 import {
-  getNavigationForRole,
+  getNavGroupsForRole,
   getWorkspaceHeading,
   TILE_TONE_CLASSES,
   type NavIconKey,
+  type NavItem,
 } from "@/lib/navigation";
 import { formatRoleLabel, useAuth } from "@/providers/auth-provider";
+import { useScopeFilter } from "@/providers/scope-provider";
 
 function NavIcon({ icon }: { icon: NavIconKey }) {
   const props = { size: 15, strokeWidth: 2, "aria-hidden": true as const };
@@ -53,7 +63,32 @@ function NavIcon({ icon }: { icon: NavIconKey }) {
       return <Lightbulb {...props} />;
     case "shield":
       return <Shield {...props} />;
+    case "layers":
+      return <Layers {...props} />;
+    case "thermometer":
+      return <Thermometer {...props} />;
+    case "zap":
+      return <Zap {...props} />;
+    case "camera":
+      return <Camera {...props} />;
+    case "filetext":
+      return <FileText {...props} />;
+    case "settings":
+      return <Settings {...props} />;
   }
+}
+
+function isNavItemActive(item: NavItem, pathname: string): boolean {
+  if (item.disabled || item.href === "#") return false;
+  const baseHref = item.href.split("#")[0];
+  if (pathname === baseHref && !item.href.includes("#")) return true;
+  if (item.matchPrefixes?.some((prefix) => pathname.startsWith(prefix))) {
+    return true;
+  }
+  if (item.children?.some((child) => pathname === child.href)) {
+    return true;
+  }
+  return false;
 }
 
 interface AppShellProps {
@@ -62,6 +97,7 @@ interface AppShellProps {
   subtitle?: string;
   selectedFarmId?: string;
   onSelectFarmId?: (farmId: string) => void;
+  hideHeaderFarmSelector?: boolean;
   children: ReactNode;
 }
 
@@ -71,32 +107,38 @@ export function AppShell({
   subtitle,
   selectedFarmId,
   onSelectFarmId,
+  hideHeaderFarmSelector = false,
   children,
 }: AppShellProps) {
   const { user, primaryRole, logout, logoutAll } = useAuth();
+  const { farmId: scopeFarmId, buildHref } = useScopeFilter();
   const pathname = usePathname();
   const router = useRouter();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [alertsMenuOpen, setAlertsMenuOpen] = useState(false);
+  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>(
+    {},
+  );
   const [openAlertCount, setOpenAlertCount] = useState(0);
   const [priorityAlertCount, setPriorityAlertCount] = useState(0);
   const [recentAlerts, setRecentAlerts] = useState<AlertItem[]>([]);
 
-  const navItems = useMemo(
-    () => getNavigationForRole(primaryRole),
+  const navGroups = useMemo(
+    () => getNavGroupsForRole(primaryRole),
     [primaryRole],
   );
-  const primaryNav = navItems.filter((item) => item.section === "primary");
-  const systemNav = navItems.filter((item) => item.section === "system");
 
   const showFarmSelector =
-    Boolean(onSelectFarmId) && primaryRole !== "SUPER_ADMIN" &&
+    !hideHeaderFarmSelector &&
+    Boolean(onSelectFarmId) &&
+    primaryRole !== "SUPER_ADMIN" &&
     primaryRole !== "NONE" &&
     (user?.memberships.length ?? 0) > 0;
 
-  const activeFarmId = selectedFarmId ?? user?.memberships[0]?.farmId ?? "";
+  const activeFarmId =
+    selectedFarmId ?? scopeFarmId ?? user?.memberships[0]?.farmId ?? "";
   const canViewFarmAlerts =
     (primaryRole === "FARM_OWNER" || primaryRole === "FARM_MANAGER") &&
     Boolean(activeFarmId);
@@ -137,79 +179,135 @@ export function AppShell({
     router.replace("/login");
   };
 
+  const toggleItemExpanded = (key: string) => {
+    setExpandedItems((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const resolveLinkHref = (href: string) => {
+    if (
+      primaryRole === "SUPER_ADMIN" ||
+      primaryRole === "FARM_WORKER" ||
+      href === "/change-password" ||
+      href === "/system-status" ||
+      href.includes("#")
+    ) {
+      return href;
+    }
+    if (selectedFarmId) {
+      return buildHref(href, { farm: selectedFarmId });
+    }
+    return buildHref(href);
+  };
+
   const renderSidebarLinks = (onNavigate?: () => void) => (
     <>
-      <p className="mb-2.5 px-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#173d30]">
+      <p className="mb-3 px-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#173d30]">
         {getWorkspaceHeading(primaryRole)}
       </p>
-      <nav aria-label="Primary navigation" className="space-y-1">
-        {primaryNav.map((item) => {
-          const baseHref = item.href.split("#")[0];
-          const isActive =
-            baseHref === "/costing/overview"
-              ? pathname.startsWith("/costing/")
-              : baseHref === "/alerts/center"
-                ? pathname.startsWith("/alerts/")
-                : baseHref === "/heat-stress/overview"
-                  ? pathname.startsWith("/heat-stress/")
-                  : baseHref === "/power/overview"
-                    ? pathname.startsWith("/power/")
-                    : baseHref === "/environment/overview"
-                      ? pathname.startsWith("/environment/")
-                      : pathname === baseHref && !item.href.includes("#");
-          return (
-            <Link
-              key={item.href}
-              href={selectedFarmId ? item.href + "?farm=" + selectedFarmId : item.href}
-              onClick={onNavigate}
-              className={`flex min-h-[38px] items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-[13px] transition ${
-                isActive
-                  ? "bg-[#e5f2e8] font-bold text-[#173d30]"
-                  : "font-normal text-[#34483e] hover:bg-[#f3f6f3]"
-              }`}
-            >
-              <span
-                className={`grid h-7 w-7 shrink-0 place-items-center rounded-[7px] ${TILE_TONE_CLASSES[item.tone]}`}
-              >
-                <NavIcon icon={item.icon} />
-              </span>
-              <span className="truncate">{item.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
 
-      {systemNav.length > 0 && (
-        <>
-          <p className="mt-6 mb-2.5 px-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#657a70]">
-            SYSTEM
-          </p>
-          <nav aria-label="System navigation" className="space-y-1">
-            {systemNav.map((item) => {
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={onNavigate}
-                  className={`flex min-h-[38px] items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-[13px] transition ${
-                    isActive
-                      ? "bg-[#e5f2e8] font-bold text-[#173d30]"
-                      : "font-normal text-[#34483e] hover:bg-[#f3f6f3]"
-                  }`}
-                >
-                  <span
-                    className={`grid h-7 w-7 shrink-0 place-items-center rounded-[7px] ${TILE_TONE_CLASSES[item.tone]}`}
-                  >
-                    <NavIcon icon={item.icon} />
-                  </span>
-                  <span className="truncate">{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-        </>
-      )}
+      <nav aria-label="Primary navigation" className="space-y-4">
+        {navGroups.map((group) => (
+          <div key={group.id}>
+            <p className="mb-1.5 px-2 text-[10px] font-bold uppercase tracking-[0.11em] text-[#657a70]">
+              {group.title}
+            </p>
+            <div className="space-y-1">
+              {group.items.map((item) => {
+                const active = isNavItemActive(item, pathname);
+                const hasChildren = Boolean(item.children?.length);
+                const itemKey = `${group.id}:${item.label}`;
+                const isExpanded =
+                  expandedItems[itemKey] ??
+                  Boolean(
+                    item.children?.some((child) => pathname === child.href),
+                  );
+
+                if (item.disabled) {
+                  return (
+                    <div
+                      key={itemKey}
+                      aria-disabled="true"
+                      className="flex min-h-[38px] cursor-not-allowed items-center justify-between gap-2 rounded-[8px] px-2 py-1.5 text-[13px] text-[#657a70]/75"
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[7px] bg-[#f3f6f3] text-[#657a70]">
+                          <NavIcon icon={item.icon} />
+                        </span>
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.badge && (
+                        <span className="shrink-0 rounded-full bg-[#f3f6f3] px-2 py-0.5 text-[10px] font-semibold text-[#657a70]">
+                          {item.badge}
+                        </span>
+                      )}
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={itemKey}>
+                    <div className="flex items-center gap-1">
+                      <Link
+                        href={resolveLinkHref(item.href)}
+                        onClick={onNavigate}
+                        className={`flex min-h-[38px] min-w-0 flex-1 items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-[13px] transition ${
+                          active
+                            ? "bg-[#e5f2e8] font-bold text-[#173d30]"
+                            : "font-normal text-[#34483e] hover:bg-[#f3f6f3]"
+                        }`}
+                      >
+                        <span
+                          className={`grid h-7 w-7 shrink-0 place-items-center rounded-[7px] ${TILE_TONE_CLASSES[item.tone]}`}
+                        >
+                          <NavIcon icon={item.icon} />
+                        </span>
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                      {hasChildren && (
+                        <button
+                          type="button"
+                          aria-label={`Toggle ${item.label} submenu`}
+                          aria-expanded={isExpanded}
+                          onClick={() => toggleItemExpanded(itemKey)}
+                          className="grid h-8 w-7 shrink-0 place-items-center rounded-[7px] text-[#657a70] transition hover:bg-[#f3f6f3] hover:text-[#173d30]"
+                        >
+                          {isExpanded ? (
+                            <ChevronDown size={14} aria-hidden="true" />
+                          ) : (
+                            <ChevronRight size={14} aria-hidden="true" />
+                          )}
+                        </button>
+                      )}
+                    </div>
+
+                    {hasChildren && isExpanded && (
+                      <div className="mt-1 ml-9 space-y-0.5 border-l border-[#e2ebe3] pl-2.5">
+                        {item.children!.map((child) => {
+                          const childActive = pathname === child.href;
+                          return (
+                            <Link
+                              key={child.href}
+                              href={resolveLinkHref(child.href)}
+                              onClick={onNavigate}
+                              className={`block rounded-[7px] px-2.5 py-1.5 text-xs transition ${
+                                childActive
+                                  ? "bg-[#e5f2e8] font-semibold text-[#173d30]"
+                                  : "text-[#657a70] hover:bg-[#f3f6f3] hover:text-[#173d30]"
+                              }`}
+                            >
+                              {child.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
 
       <div className="mt-auto border-t border-[#e2ebe3] pt-4">
         <div className="rounded-xl bg-[#f3f6f3] p-3">
@@ -222,7 +320,7 @@ export function AppShell({
               <p className="truncate text-[11px] text-[#657a70]">
                 {user?.channel === "ON_SITE_CONTROLLER"
                   ? "On-site controller"
-                  : "Smartphone / Web"}
+                  : "Web workspace"}
               </p>
             </div>
           </div>
@@ -243,10 +341,10 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#f3f6f3] text-[#34483e] lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-4 lg:p-4">
+    <div className="min-h-screen bg-[#f3f6f3] text-[#34483e] lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-4 lg:p-4">
       {/* Desktop Floating White Sidebar (Figma V5) */}
       <aside className="sf-sidebar sticky top-4 hidden h-[calc(100vh-2rem)] flex-col overflow-y-auto p-4 lg:flex">
-        <div className="mb-6 px-1">
+        <div className="mb-5 px-1">
           <BrandMark />
         </div>
         {renderSidebarLinks()}
@@ -296,7 +394,9 @@ export function AppShell({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:gap-2.5">
+            <GlobalSearch />
+
             {showFarmSelector && (
               <div className="flex items-center gap-2">
                 <label className="sr-only" htmlFor="farm-selector">
@@ -306,7 +406,7 @@ export function AppShell({
                   id="farm-selector"
                   value={activeFarmId}
                   onChange={(e) => onSelectFarmId?.(e.target.value)}
-                  className="max-w-[155px] rounded-lg border border-[#d6e3d8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#173d30] outline-none focus:border-[#24684d] sm:max-w-[190px]"
+                  className="h-9 max-w-[155px] rounded-[8px] border border-[#d6e3d8] bg-white px-2.5 text-xs font-medium text-[#173d30] outline-none focus:border-[#24684d] sm:max-w-[190px]"
                 >
                   {user?.memberships.map((m, idx) => (
                     <option key={m.farmId} value={m.farmId}>
@@ -314,8 +414,6 @@ export function AppShell({
                     </option>
                   ))}
                 </select>
-
-
               </div>
             )}
 
@@ -348,7 +446,7 @@ export function AppShell({
                   <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl border border-[#e2ebe3] bg-white p-3 shadow-lg">
                     <div className="flex items-center justify-between border-b border-[#e2ebe3] pb-2">
                       <p className="text-xs font-bold text-[#173d30]">
-                        Open farm alerts ({openAlertCount})
+                        Open alerts ({openAlertCount})
                       </p>
                       <Link
                         href={`/alerts/priority?farm=${activeFarmId}`}
@@ -372,7 +470,7 @@ export function AppShell({
                             className="block rounded-lg bg-[#f3f6f3] p-2.5 text-xs hover:bg-[#e5f2e8]"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-bold text-[#173d30] truncate">
+                              <span className="truncate font-bold text-[#173d30]">
                                 {a.title}
                               </span>
                               <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#991b1b]">
@@ -392,7 +490,7 @@ export function AppShell({
                         onClick={() => setAlertsMenuOpen(false)}
                         className="font-semibold text-[#24684d] hover:underline"
                       >
-                        Open Alert Center
+                        View all alerts
                       </Link>
                       {primaryRole === "FARM_OWNER" && (
                         <Link
@@ -416,6 +514,7 @@ export function AppShell({
                 aria-expanded={profileMenuOpen}
                 onClick={() => {
                   setProfileMenuOpen((prev) => !prev);
+                  setAlertsMenuOpen(false);
                 }}
                 className="flex h-9 items-center gap-2 rounded-[8px] border border-[#d6e3d8] bg-white px-2.5 text-left hover:bg-[#e5f2e8]"
               >

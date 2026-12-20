@@ -1,14 +1,16 @@
 "use client";
+
+import { Building2, Shield, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { api } from "@/lib/api";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { AppShell } from "@/components/layout/app-shell";
+import { api } from "@/lib/api";
+import { TILE_TONE_CLASSES } from "@/lib/navigation";
 import {
   AccountFields,
   AccountValues,
   Field,
-  Records,
   SaveForm,
   StatusSelect,
   Summary,
@@ -41,6 +43,12 @@ function Platform({ view }: { view: View }) {
       (status === "all" || f.isActive === (status === "active")) &&
       (f.name + " " + f.code).toLowerCase().includes(search.toLowerCase()),
   );
+  const visibleOwners = allOwners.filter((o) =>
+    (o.name + " " + o.username + " " + o.farm)
+      .toLowerCase()
+      .includes(search.toLowerCase()),
+  );
+
   const farmFields = (farm?: Farm) => (
     <>
       <Field label="Farm name" name="name" value={farm?.name} />
@@ -53,6 +61,7 @@ function Platform({ view }: { view: View }) {
       />
     </>
   );
+
   const farmPicker = (
     <label>
       Farm
@@ -70,34 +79,41 @@ function Platform({ view }: { view: View }) {
       </select>
     </label>
   );
+
   return (
     <AppShell
       eyebrow="PLATFORM ADMINISTRATION"
       pageTitle={
         {
-          overview: "Farm overview",
-          farms: "Farm registrations",
-          owners: "Farm owners",
+          overview: "Platform Overview",
+          farms: "Farm Registrations",
+          owners: "Farm Owners",
         }[view]
       }
-      subtitle="Manage registered farms and the people responsible for them."
+      subtitle="Manage registered farms and the farm owners responsible for them."
     >
       {farms.isError || owners.isError ? (
-        <p role="alert">
+        <section role="alert" className="sf-panel text-sm text-[#991b1b]">
           Farm records could not be loaded.{" "}
           <button
+            type="button"
             onClick={() => {
               void farms.refetch();
               void owners.refetch();
             }}
+            className="underline"
           >
             Try again
           </button>
-        </p>
+        </section>
       ) : !farms.data || !owners.data ? (
-        <p>Loading farm records…</p>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="sf-card h-36 animate-pulse p-5" />
+          ))}
+        </div>
       ) : (
-        <>
+        <div className="space-y-5">
           {view === "overview" && (
             <>
               <Summary
@@ -107,15 +123,15 @@ function Platform({ view }: { view: View }) {
                   ["Farm owners", uniqueOwners.length],
                 ]}
               />
-              <div className="mb-5 flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-3">
                 <Link
-                  className="sf-btn-primary px-4 py-2 rounded-lg"
+                  className="sf-btn-primary rounded-lg px-4 py-2 text-xs"
                   href="/dashboard/admin/farms"
                 >
                   Register a farm
                 </Link>
                 <Link
-                  className="sf-card px-4 py-2"
+                  className="sf-card px-4 py-2 text-xs font-semibold text-[#173d30] hover:bg-[#e5f2e8]"
                   href="/dashboard/admin/owners"
                 >
                   Assign a farm owner
@@ -123,6 +139,7 @@ function Platform({ view }: { view: View }) {
               </div>
             </>
           )}
+
           {view === "farms" && (
             <section className="sf-panel">
               <h2>Register a farm</h2>
@@ -137,6 +154,7 @@ function Platform({ view }: { view: View }) {
               </SaveForm>
             </section>
           )}
+
           {view === "owners" && (
             <section className="sf-panel">
               <h2>Create an owner account</h2>
@@ -155,12 +173,15 @@ function Platform({ view }: { view: View }) {
                   <AccountFields />
                 </SaveForm>
               ) : (
-                <Link href="/dashboard/admin/farms">
+                <Link
+                  href="/dashboard/admin/farms"
+                  className="text-sm font-semibold text-[#24684d] underline"
+                >
                   Register an active farm first
                 </Link>
               )}
               {!!uniqueOwners.length && (
-                <details>
+                <details className="mt-4">
                   <summary>Assign an existing owner</summary>
                   <SaveForm
                     submit="Assign owner"
@@ -187,23 +208,30 @@ function Platform({ view }: { view: View }) {
               )}
             </section>
           )}
-          <section className="sf-panel">
-            <h2>{view === "owners" ? "Owner directory" : "Farm directory"}</h2>
+
+          <section className="sf-card p-4">
             <div className="sf-toolbar">
-              <label>
+              <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
                 Search
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  placeholder={
+                    view === "owners"
+                      ? "Owner name, username, or farm…"
+                      : "Farm name or code…"
+                  }
+                  className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-normal"
                 />
               </label>
               {view !== "owners" && (
-                <label>
+                <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
                   Status
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
+                    className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-medium"
                   >
                     <option value="all">All farms</option>
                     <option value="active">Active</option>
@@ -212,32 +240,70 @@ function Platform({ view }: { view: View }) {
                 </label>
               )}
             </div>
-            {view === "owners" ? (
-              <Records
-                headers={[
-                  "Owner",
-                  "Username",
-                  "Farm",
-                  "Assignment",
-                  "Account",
-                  "Actions",
-                ]}
-                rows={allOwners
-                  .filter((o) =>
-                    (o.name + " " + o.username + " " + o.farm)
-                      .toLowerCase()
-                      .includes(search.toLowerCase()),
-                  )
-                  .map((o) => ({
-                    id: o.id + o.farmId,
-                    cells: [
-                      o.name,
-                      o.username,
-                      o.farm,
-                      o.isActive ? "Active" : "Inactive",
-                      o.status.toLowerCase(),
-                      <details key={o.id}>
-                        <summary>Edit owner</summary>
+          </section>
+
+          {view === "owners" ? (
+            visibleOwners.length === 0 ? (
+              <section className="sf-card p-8 text-center text-sm text-[#657a70]">
+                No matching owner assignments.
+              </section>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {visibleOwners.map((o) => (
+                  <article
+                    key={o.id + o.farmId}
+                    className="sf-card flex flex-col justify-between p-5"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.sky}`}
+                          >
+                            <Users size={19} aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0">
+                            <h3 className="truncate text-base font-bold text-[#173d30]">
+                              {o.name}
+                            </h3>
+                            <p className="truncate text-xs text-[#657a70]">
+                              @{o.username}
+                            </p>
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            o.isActive
+                              ? "bg-[#e5f2e8] text-[#173d30]"
+                              : "bg-[#f3f6f3] text-[#657a70]"
+                          }`}
+                        >
+                          {o.isActive ? "Active" : "Inactive"}
+                        </span>
+                      </div>
+
+                      <div className="mt-4 space-y-2 rounded-xl bg-[#f3f6f3] p-3 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[#657a70]">Assigned Farm</span>
+                          <span className="truncate font-semibold text-[#173d30]">
+                            {o.farm}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[#657a70]">Account Status</span>
+                          <span className="inline-flex items-center gap-1 capitalize font-semibold text-[#173d30]">
+                            <Shield size={12} aria-hidden="true" />
+                            {o.status.toLowerCase()}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <details className="mt-4 border-t border-[#e2ebe3] pt-3 text-xs">
+                      <summary className="cursor-pointer font-semibold text-[#24684d]">
+                        Edit owner
+                      </summary>
+                      <div className="mt-2 space-y-3 rounded-lg bg-[#f3f6f3] p-3">
                         <SaveForm
                           submit="Save farm access"
                           refresh={owners.refetch}
@@ -272,62 +338,100 @@ function Platform({ view }: { view: View }) {
                             </select>
                           </label>
                         </SaveForm>
-                      </details>,
-                    ],
-                  }))}
-                empty="No matching owner assignments."
-              />
-            ) : (
-              <Records
-                headers={[
-                  "Farm",
-                  "Code",
-                  "Owner",
-                  "Status",
-                  ...(view === "farms" ? ["Actions"] : []),
-                ]}
-                rows={visibleFarms.map((f) => ({
-                  id: f.id,
-                  cells: [
-                    f.name,
-                    f.code,
-                    allOwners
-                      .filter((o) => o.farmId === f.id && o.isActive)
-                      .map((o) => o.name)
-                      .join(", ") || "Awaiting assignment",
-                    f.isActive ? "Active" : "Inactive",
-                    ...(view === "farms"
-                      ? [
-                          <details key={f.id}>
-                            <summary>Edit farm</summary>
-                            <SaveForm
-                              submit="Save farm"
-                              refresh={farms.refetch}
-                              action={(d) =>
-                                api.patch(base + "/" + f.id, {
-                                  name: d.get("name"),
-                                  code: d.get("code"),
-                                  isActive: d.get("status") === "active",
-                                })
-                              }
-                            >
-                              {farmFields(f)}
-                              <StatusSelect active={f.isActive} />
-                            </SaveForm>
-                          </details>,
-                        ]
-                      : []),
-                  ],
-                }))}
-                empty="No matching farms."
-              />
-            )}
-          </section>
-        </>
+                      </div>
+                    </details>
+                  </article>
+                ))}
+              </div>
+            )
+          ) : visibleFarms.length === 0 ? (
+            <section className="sf-card p-8 text-center text-sm text-[#657a70]">
+              No matching farms.
+            </section>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {visibleFarms.map((f) => {
+                const farmOwners = allOwners
+                  .filter((o) => o.farmId === f.id && o.isActive)
+                  .map((o) => o.name)
+                  .join(", ");
+                return (
+                  <article
+                    key={f.id}
+                    className="sf-card flex flex-col justify-between p-5"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.mint}`}
+                          >
+                            <Building2 size={19} aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0">
+                            <h3 className="truncate text-base font-bold text-[#173d30]">
+                              {f.name}
+                            </h3>
+                            <p className="text-xs text-[#657a70]">
+                              Code: {f.code}
+                            </p>
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            f.isActive
+                              ? "bg-[#e5f2e8] text-[#173d30]"
+                              : "bg-[#f3f6f3] text-[#657a70]"
+                          }`}
+                        >
+                          {f.isActive ? "Active" : "Inactive"}
+                        </span>
+                      </div>
+
+                      <div className="mt-4 rounded-xl bg-[#f3f6f3] p-3 text-xs">
+                        <p className="text-[11px] text-[#657a70]">
+                          Assigned Owner(s)
+                        </p>
+                        <p className="mt-0.5 font-semibold text-[#173d30]">
+                          {farmOwners || "Awaiting assignment"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {view === "farms" && (
+                      <details className="mt-4 border-t border-[#e2ebe3] pt-3 text-xs">
+                        <summary className="cursor-pointer font-semibold text-[#24684d]">
+                          Edit farm
+                        </summary>
+                        <div className="mt-2 rounded-lg bg-[#f3f6f3] p-3">
+                          <SaveForm
+                            submit="Save farm"
+                            refresh={farms.refetch}
+                            action={(d) =>
+                              api.patch(base + "/" + f.id, {
+                                name: d.get("name"),
+                                code: d.get("code"),
+                                isActive: d.get("status") === "active",
+                              })
+                            }
+                          >
+                            {farmFields(f)}
+                            <StatusSelect active={f.isActive} />
+                          </SaveForm>
+                        </div>
+                      </details>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
       )}
     </AppShell>
   );
 }
+
 export function PlatformPage({ view }: { view: View }) {
   return (
     <RequireAuth allowedRoles={["SUPER_ADMIN"]}>

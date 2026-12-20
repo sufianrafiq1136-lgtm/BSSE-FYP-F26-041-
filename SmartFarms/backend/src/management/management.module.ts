@@ -6,9 +6,16 @@ import {
   FarmManagementController,
   PlatformController,
 } from './management.controller';
+import { OverviewController } from './overview.controller';
+import { OverviewService } from './overview.service';
 
 @Module({
   imports: [AuthModule, TypeOrmModule.forFeature([ShedEntity])],
-  controllers: [FarmManagementController, PlatformController],
+  controllers: [
+    FarmManagementController,
+    PlatformController,
+    OverviewController,
+  ],
+  providers: [OverviewService],
 })
 export class ManagementModule {}

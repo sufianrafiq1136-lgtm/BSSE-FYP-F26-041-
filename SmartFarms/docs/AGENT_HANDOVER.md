@@ -65,3 +65,13 @@ Existing `SmartFarms_db` data and `superadmin` account preserved untouched.
 ## 6. Exact Next Development Task
 
 Implement **C5 (Fixed-Camera Bird Activity Heatmaps & Possible Dead-Bird Flags)** integrating with the `c5-camera-alert-v1` camera alert contract in `AlertsModule`.
+
+
+---
+
+## 7. Latest Milestone Update — Overview Redesign, Navigation & Filtering (`2026-12-20`)
+
+- **Backend**: Added `OverviewController` & `OverviewService` (`GET /api/v1/overview/summary`, `GET /api/v1/overview/team`, `GET /api/v1/search`) with strict RBAC, 4-scenario Farm/Shed scoping, distinct team counts, and verified device connectivity rules. No schema migrations required (`[X] 1`–`[X] 11` intact).
+- **Frontend**: Placed `Overview` at the top of the grouped role-based sidebar (`navigation.ts`, `app-shell.tsx`), added shared `ScopeProvider` Farm/Shed filters, built farmer-friendly `OverviewDashboardPage` with 6 clickable DB-backed summary cards + Priority Alerts + Current Farm Conditions, implemented authorized header `GlobalSearch`, and upgraded Farms (`/dashboard/{owner,manager}/farms`), Sheds, Team Management, Devices & Controllers, and Super Admin views to responsive card layouts.
+- **Verification**: Backend build & `oxlint` (`0` warnings/errors, `105` files), `13` unit suites (`55` tests), `5` PostgreSQL E2E suites (`35` tests on `SmartFarms_test_db`), frontend `eslint` & `next build` (`63` static routes), and desktop (`1280×800`) + mobile (`390×844`) browser verification (`0` console errors, `0` HTTP 4xx/5xx errors).
+- **Next Development Task**: Implement **C5 (Fixed-Camera Bird Activity Heatmaps & Possible Dead-Bird Flags)** integrating with `c5-camera-alert-v1` (currently marked `Planned` in the sidebar).

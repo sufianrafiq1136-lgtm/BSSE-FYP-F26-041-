@@ -1,5 +1,5 @@
-import { FarmPage } from "@/features/management/farm-workspace";
+import { OverviewDashboardPage } from "@/features/management/overview-dashboard";
 
 export default function Page() {
-  return <FarmPage view="overview" role="owner" />;
+  return <OverviewDashboardPage role="owner" />;
 }

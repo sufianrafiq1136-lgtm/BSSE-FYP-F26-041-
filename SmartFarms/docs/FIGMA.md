@@ -82,3 +82,8 @@ The production routes apply the cached active batch, batch history, daily feed, 
 ## Environmental monitoring screens
 
 The eight /environment routes apply cached V5 Device overview (8:2279), Sensors (8:2775), Device errors (8:3254), Equipment history (8:3407) and Sensor reliability (9:78) references to the shared responsive shell. They use the cached Inter, canvas, card, heading, primary action, summary banner and active navigation tokens. No new Figma API calls were needed. Monitoring pages display stored readings and label simulator sources.
+
+
+## Overview redesign & management card views (`2026-12-20`)
+
+The redesigned Owner and Manager Overview (`/dashboard/owner`, `/dashboard/manager`), grouped sidebar (`Overview`, `Farm Operations`, `Management`, `General`), header Global Search, and card-based Farms (`/dashboard/{owner,manager}/farms`), Sheds, Team Management, Devices & Controllers, and Super Admin directories preserve all cached Figma V5 tokens (`#F3F6F3`, `#FFFFFF`, `#173D30`, `#24684D`, `#DDEBDD`, `#E5F2E8`, pastel icon tiles, `Inter` typography) with zero new Figma API calls.

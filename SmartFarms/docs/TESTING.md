@@ -137,3 +137,16 @@ Browser verification (`node test/production-browser.mjs --heat-stress` with Play
 - **Backend PostgreSQL E2E (`SmartFarms_test_db`)**: `test/alerts-urdu.e2e-spec.ts` — automatic event scanning (`risk_events`, `shed_risk_assessments`, camera contract), repeated alert grouping preserving `alert_events`, acknowledge/resolve cancelling escalation, timed Manager-to-Owner escalation, stuck delivery restart recovery, retry backoff, HMAC-SHA256 webhook `401`/`200` receipts, Owner-only Daily Urdu Summary preview/test/daily duplicate prevention (`409`), audit logs, cross-farm `404`, Super Admin `404`, and Manager `403`.
 - **Python Evaluation Tests**: `SmartFarms/edge/test_evaluate_alerts.py` — P95 latency (`< 60s`), duplicate reduction, escalation success, delivery failure rate, and owner engagement with explicit `mock_provider` provenance.
 - **Playwright Browser Verification**: `node test/production-browser.mjs --alerts` — verified Alert Center, live header notification bell badge, grouped alert details & acknowledgement, WhatsApp summary settings, RTL Daily Urdu Summary preview + authorized test send, `390×844` mobile layout, and Delivery History (`docs/verification/alerts/`).
+
+
+---
+
+## Overview Redesign, Navigation & Filtering Verification (`2026-12-20`)
+
+| Check | Command / Target | Result |
+| --- | --- | --- |
+| Backend Build & Lint | `Set-Location SmartFarms\backend; npm run build; npm run lint` | Passed (`0` warnings, `0` errors across `105` files) |
+| Backend Unit Tests | `Set-Location SmartFarms\backend; npm test -- --runInBand` | Passed (`13` suites, `55` tests) |
+| Backend PostgreSQL E2E | `Set-Location SmartFarms\backend; npm run test:e2e -- --runInBand` | Passed (`5` suites, `35` tests on `SmartFarms_test_db`, including `test/overview-search.e2e-spec.ts` verifying all 4 filter scenarios, distinct team counts, device connectivity rules, RBAC isolation, and global search scoping) |
+| Frontend Lint & Build | `Set-Location SmartFarms\frontend; npm run lint; npm run build` | Passed (`0` errors, `0` warnings; `63` static routes including `/dashboard/owner/farms` and `/dashboard/manager/farms`) |
+| Live Browser Verification (Super Admin, Owner, Manager) | Desktop `1280×800` and Mobile `390×844` on `http://localhost:3000` | Passed (`0` console errors, `0` HTTP 4xx/5xx errors; verified Overview top sidebar placement, RBAC sidebar isolation, Farm/Shed filters & reset, 6 interactive summary cards, Global Search, Farms/Sheds/Team/Devices card layouts, and zero horizontal overflow at `390×844`) |

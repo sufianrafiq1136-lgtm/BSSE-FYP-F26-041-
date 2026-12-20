@@ -91,3 +91,13 @@ Machine ingestion uses the existing DeviceAuthGuard. It does not grant a human s
 - **Farm Manager**: View, scan, acknowledge, and resolve farm alerts; manage personal notification preferences; view delivery history and escalation policy (read-only). Denied (`403`) from modifying farm escalation policies, viewing audit logs, or accessing Owner-only Daily Urdu Summary routes.
 - **Farm Worker**: No smartphone alert or summary access (restricted to verified on-site controller lighting).
 - **Super Admin**: No unrestricted access to private farm alert content or summaries (`404`).
+
+
+---
+
+## Overview Aggregation & Global Search Authorization (`2026-12-20`)
+
+- **Farm Owner**: Full overview aggregation across owned farms and sheds, including verified `controller_devices` and `sensor_nodes` connectivity counts, Farms/Sheds/Team/Devices cards, Batch & Finance sidebar access, and authorized Global Search.
+- **Farm Manager**: Overview aggregation across assigned farms and sheds; `controller_devices` counts and management actions are excluded (`0` controllers counted; sensor nodes included); `Batch & Finance` and `Devices & Controllers` are omitted from the sidebar and blocked on backend endpoints.
+- **Super Admin**: Blocked (`403`) from `/api/v1/overview/summary`; Global Search returns only platform `farms` and `owners` (never sheds, batches, devices, or alerts).
+- **Farm Worker**: Denied smartphone access to overview and global search endpoints; restricted to verified on-site controller workspace.

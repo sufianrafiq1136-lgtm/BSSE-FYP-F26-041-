@@ -2,6 +2,7 @@ import { QueueSync } from "@/features/production/queue-sync";
 import type { Metadata } from "next";
 import { AuthProvider } from "@/providers/auth-provider";
 import { QueryProvider } from "@/providers/query-provider";
+import { ScopeProvider } from "@/providers/scope-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,8 +17,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="antialiased">
         <QueryProvider>
           <AuthProvider>
-            <QueueSync />
-            {children}
+            <ScopeProvider>
+              <QueueSync />
+              {children}
+            </ScopeProvider>
           </AuthProvider>
         </QueryProvider>
       </body>

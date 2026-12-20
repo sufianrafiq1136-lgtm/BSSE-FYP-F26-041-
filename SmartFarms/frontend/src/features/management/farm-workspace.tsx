@@ -1,352 +1,1138 @@
 "use client";
-import { useState } from "react";
-import { EnvironmentSummary } from "../environment/summary";
-import { HeatStressSummary } from "../heat-stress/summary";
-import { PowerSummary } from "../power/summary";
-import { OwnerCostSummary } from "../costing/summary";
-import type { Batch } from "../production/types";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowUpRight,
+  Building2,
+  Cpu,
+  Home,
+  Layers,
+  MapPin,
+  RefreshCw,
+  Shield,
+  Thermometer,
+  Users,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
 import Link from "next/link";
-import { api } from "@/lib/api";
-import { AppShell } from "@/components/layout/app-shell";
+import { useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
+import { AppShell } from "@/components/layout/app-shell";
+import { api } from "@/lib/api";
+import { TILE_TONE_CLASSES } from "@/lib/navigation";
+import {
+  fetchOverviewSummary,
+  fetchScopedTeam,
+} from "@/lib/overview-api";
 import { formatRoleLabel, useAuth } from "@/providers/auth-provider";
+import { useScopeFilter } from "@/providers/scope-provider";
 import type {
   AuthMembership,
   ControllerDeviceSummary,
-  FarmRole,
 } from "@/types/auth";
 import {
   AccountFields,
   AccountValues,
   Field,
-  Records,
   SaveForm,
   StatusSelect,
-  Summary,
   useRecords,
 } from "./controls";
 
-type View = "overview" | "sheds" | "team" | "devices";
-type Shed = { id: string; name: string; isActive: boolean };
-type Member = Shed & { username: string; role: FarmRole };
-const titles = {
-  overview: "Farm overview",
+type View = "overview" | "farms" | "sheds" | "team" | "devices";
+
+const titles: Record<View, string> = {
+  overview: "Overview",
+  farms: "Farms",
   sheds: "Sheds",
-  team: "Farm team",
-  devices: "Controller devices",
+  team: "Team Management",
+  devices: "Devices & Controllers",
 };
 
-function FarmRecords({
-  farm,
-  view,
-  home,
-}: {
-  farm: AuthMembership;
-  view: View;
-  home: string;
-}) {
-  const owner = farm.role === "FARM_OWNER";
-  const path = "farms/" + farm.farmId;
-  const base = "/api/v1/" + path;
-  const production = useRecords<Batch>(
-    path + "/batches",
-    view === "overview" && farm.role !== "FARM_WORKER",
-  );
-  const sheds = useRecords<Shed>(path + "/sheds", farm.role !== "FARM_WORKER");
-  const members = useRecords<Member>(
-    path + "/members",
-    farm.role !== "FARM_WORKER",
-  );
-  const devices = useRecords<ControllerDeviceSummary>(path + "/devices", owner);
+const subtitles: Record<View, string> = {
+  overview: "Farm summary and daily operations.",
+  farms: "Select a farm to inspect sheds, batches, and team members.",
+  sheds: "Monitor shed status, capacity, active batches, and conditions.",
+  team: "Manage farm managers and workers across your authorized farms.",
+  devices:
+    "Manage on-site controller devices and check live connectivity status.",
+};
+
+function readQueryParam(name: string, fallback = ""): string {
+  if (typeof window === "undefined") return fallback;
+  return new URLSearchParams(window.location.search).get(name) ?? fallback;
+}
+
+function isControllerConnected(device: ControllerDeviceSummary): boolean {
+  if (!device.isActive || device.revokedAt || !device.lastSeenAt) return false;
+  const ageMs = Date.now() - new Date(device.lastSeenAt).getTime();
+  return Number.isFinite(ageMs) && ageMs <= 15 * 60 * 1000;
+}
+
+function riskBadgeClasses(level: string | null) {
+  switch (level) {
+    case "High":
+      return "bg-[#fee2e2] text-[#991b1b]";
+    case "Medium":
+      return "bg-[#fef3c7] text-[#92400e]";
+    case "Low":
+      return "bg-[#e5f2e8] text-[#173d30]";
+    default:
+      return "bg-[#f3f6f3] text-[#657a70]";
+  }
+}
+
+function FarmsCardsView({ home }: { home: string }) {
+  const { farmId, setFarmId } = useScopeFilter();
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("all");
-  const [credential, setCredential] = useState<{
-    deviceIdentifier: string;
-    deviceKey: string;
-  } | null>(null);
-  const matches = (row: Shed, more = "") =>
-    (row.name + " " + more).toLowerCase().includes(search.toLowerCase()) &&
-    (status === "all" || row.isActive === (status === "active"));
-  const roles = (current = "FARM_WORKER") => (
-    <label>
-      Role
-      <select name="role" defaultValue={current}>
-        <option value="FARM_WORKER">Farm worker</option>
-        {owner && <option value="FARM_MANAGER">Farm manager</option>}
-      </select>
-    </label>
-  );
-  if (farm.role === "FARM_WORKER" || (view === "devices" && !owner))
+  const [status, setStatus] = useState(() => readQueryParam("status", "all"));
+
+  const overview = useQuery({
+    queryKey: ["overview-summary", "all", "all"],
+    queryFn: () => fetchOverviewSummary(),
+    staleTime: 15_000,
+  });
+
+  if (overview.isError) {
     return (
-      <p>
-        Select a farm where you manage{" "}
-        {view === "devices" ? "controllers" : "operations"}.
-      </p>
-    );
-  if (sheds.isError || members.isError || (owner && devices.isError))
-    return (
-      <p role="alert">
-        Could not load farm records.{" "}
+      <section role="alert" className="sf-panel text-sm text-[#991b1b]">
+        Could not load your farms.{" "}
         <button
-          onClick={() => {
-            void sheds.refetch();
-            void members.refetch();
-            if (owner) void devices.refetch();
-          }}
+          type="button"
+          onClick={() => void overview.refetch()}
+          className="underline"
         >
           Try again
         </button>
-      </p>
+      </section>
     );
-  if (!sheds.data || !members.data || (owner && !devices.data))
-    return <p>Loading farm records…</p>;
-  if (view === "overview")
+  }
+
+  if (!overview.data) {
     return (
-      <>
-        <Summary
-          items={[
-            ["Active sheds", sheds.data.filter((s) => s.isActive).length],
-            [
-              "Active team members",
-              members.data.filter((m) => m.isActive).length,
-            ],
-            ...(owner
-              ? [
-                  [
-                    "Active controllers",
-                    devices.data!.filter((d) => d.isActive).length,
-                  ] as [string, number],
-                ]
-              : []),
-          ]}
-        />
-        <section className="sf-panel">
-          <h2>Flock production</h2>
-          {production.data ? (
-            <p>
-              {production.data.filter((b) => b.status === "Active").length}{" "}
-              active batches ·{" "}
-              {production.data
-                .filter((b) => b.status === "Active")
-                .reduce((n, b) => n + (b.live ?? 0), 0)}{" "}
-              recorded live birds
-            </p>
-          ) : (
-            <p>
-              {production.isError
-                ? "Production records unavailable."
-                : "Loading batches…"}
-            </p>
-          )}
-          <Link
-            className="underline"
-            href={"/production/batches?farm=" + farm.farmId}
-          >
-            View batches and daily records
-          </Link>
-        </section>
-        <EnvironmentSummary farm={farm.farmId} />
-        <HeatStressSummary farm={farm.farmId} />
-        <PowerSummary farm={farm.farmId} owner={owner} />
-        {owner && <OwnerCostSummary farm={farm.farmId} />}
-        <section className="sf-panel">
-          <h2>Manage this farm</h2>
-          <div className="flex flex-wrap gap-4">
-            {(["sheds", "team", ...(owner ? ["devices"] : [])] as View[]).map(
-              (v) => (
-                <Link
-                  className="sf-btn-primary rounded-lg px-4 py-2"
-                  key={v}
-                  href={home + "/" + v + "?farm=" + farm.farmId}
-                >
-                  {titles[v]}
-                </Link>
-              ),
-            )}
-          </div>
-        </section>
-      </>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="sf-card h-44 animate-pulse p-5" />
+        ))}
+      </div>
     );
+  }
+
+  const farms = overview.data.farms.filter((f) => {
+    const matchesSearch = (
+      f.name +
+      " " +
+      f.code +
+      " " +
+      (f.locationName ?? "")
+    )
+      .toLowerCase()
+      .includes(search.toLowerCase());
+    const matchesStatus =
+      status === "all" || f.isActive === (status === "active");
+    const matchesScope = !farmId || f.id === farmId;
+    return matchesSearch && matchesStatus && matchesScope;
+  });
+
   return (
-    <>
-      {view === "sheds" && owner && (
+    <div className="space-y-5">
+      <section className="sf-card p-4">
+        <div className="sf-toolbar justify-between">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
+              Search farms
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Farm name, code, or location…"
+                className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-normal"
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
+              Status
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-medium"
+              >
+                <option value="all">All farms</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
+          </div>
+
+          {farmId && (
+            <button
+              type="button"
+              onClick={() => setFarmId("")}
+              className="rounded-[8px] border border-[#d6e3d8] bg-white px-3 py-2 text-xs font-semibold text-[#173d30] hover:bg-[#e5f2e8]"
+            >
+              Show all farms
+            </button>
+          )}
+        </div>
+      </section>
+
+      {farms.length === 0 ? (
+        <section className="sf-card p-8 text-center">
+          <p className="text-sm font-semibold text-[#173d30]">
+            No matching farms found
+          </p>
+          <p className="mt-1 text-xs text-[#657a70]">
+            Try clearing your search or status filter.
+          </p>
+        </section>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {farms.map((farm) => (
+            <article
+              key={farm.id}
+              className="sf-card flex flex-col justify-between p-5 transition hover:border-[#24684d]/50"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.mint}`}
+                    >
+                      <Building2 size={20} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <Link
+                        href={`${home}/sheds?farm=${farm.id}`}
+                        onClick={() => setFarmId(farm.id)}
+                        className="group inline-flex items-center gap-1 text-base font-bold text-[#173d30] hover:text-[#24684d]"
+                      >
+                        <span className="truncate">{farm.name}</span>
+                        <ArrowUpRight
+                          size={15}
+                          aria-hidden="true"
+                          className="shrink-0 opacity-70 group-hover:opacity-100"
+                        />
+                      </Link>
+                      <p className="text-xs text-[#657a70]">
+                        Code: {farm.code} · {formatRoleLabel(farm.role)}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      farm.isActive
+                        ? "bg-[#e5f2e8] text-[#173d30]"
+                        : "bg-[#f3f6f3] text-[#657a70]"
+                    }`}
+                  >
+                    {farm.isActive ? "Active" : "Inactive"}
+                  </span>
+                </div>
+
+                {farm.locationName && (
+                  <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#657a70]">
+                    <MapPin size={13} aria-hidden="true" />
+                    {farm.locationName}
+                  </p>
+                )}
+
+                <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-[#f3f6f3] p-3">
+                  <div>
+                    <p className="text-[11px] font-medium text-[#657a70]">
+                      Sheds
+                    </p>
+                    <p className="text-lg font-bold text-[#173d30]">
+                      {farm.activeShedCount}
+                      <span className="text-xs font-normal text-[#657a70]">
+                        {" "}
+                        / {farm.shedCount} active
+                      </span>
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-medium text-[#657a70]">
+                      Active Batches
+                    </p>
+                    <p className="text-lg font-bold text-[#173d30]">
+                      {farm.activeBatchCount}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-[#e2ebe3] pt-3.5">
+                <Link
+                  href={`${home}/sheds?farm=${farm.id}`}
+                  onClick={() => setFarmId(farm.id)}
+                  className="sf-btn-primary inline-flex items-center gap-1 rounded-[8px] px-3 py-1.5 text-xs"
+                >
+                  Open Sheds
+                </Link>
+                <Link
+                  href={`/production/batches?farm=${farm.id}`}
+                  onClick={() => setFarmId(farm.id)}
+                  className="inline-flex items-center gap-1 rounded-[8px] border border-[#d6e3d8] bg-white px-3 py-1.5 text-xs font-semibold text-[#173d30] hover:bg-[#e5f2e8]"
+                >
+                  Batches
+                </Link>
+                <Link
+                  href={`${home}/team?farm=${farm.id}`}
+                  onClick={() => setFarmId(farm.id)}
+                  className="inline-flex items-center gap-1 rounded-[8px] border border-[#d6e3d8] bg-white px-3 py-1.5 text-xs font-semibold text-[#173d30] hover:bg-[#e5f2e8]"
+                >
+                  Team
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ShedsCardsView({
+  primaryFarm,
+  isOwnerRole,
+}: {
+  primaryFarm?: AuthMembership;
+  isOwnerRole: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const { farmId, shedId, setFarmId, setShedId, resetScope } = useScopeFilter();
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState(() => readQueryParam("status", "all"));
+  const [createFarmId, setCreateFarmId] = useState(
+    () => farmId || primaryFarm?.farmId || "",
+  );
+
+  const overview = useQuery({
+    queryKey: ["overview-summary", farmId || "all", shedId || "all"],
+    queryFn: () =>
+      fetchOverviewSummary({
+        farmId: farmId || undefined,
+        shedId: shedId || undefined,
+      }),
+    staleTime: 15_000,
+  });
+
+  const invalidateAll = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["overview-summary"] });
+    await overview.refetch();
+  };
+
+  if (overview.isError) {
+    return (
+      <section role="alert" className="sf-panel text-sm text-[#991b1b]">
+        Could not load sheds.{" "}
+        <button
+          type="button"
+          onClick={() => void overview.refetch()}
+          className="underline"
+        >
+          Try again
+        </button>
+      </section>
+    );
+  }
+
+  if (!overview.data) {
+    return (
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="sf-card h-48 animate-pulse p-5" />
+        ))}
+      </div>
+    );
+  }
+
+  const ownerFarms = overview.data.farms.filter((f) => f.role === "FARM_OWNER");
+  const targetCreateFarmId =
+    farmId && ownerFarms.some((f) => f.id === farmId)
+      ? farmId
+      : createFarmId && ownerFarms.some((f) => f.id === createFarmId)
+        ? createFarmId
+        : ownerFarms[0]?.id ?? "";
+
+  const visibleSheds = overview.data.sheds.filter((s) => {
+    if (shedId && s.id !== shedId) return false;
+    const matchesSearch = (
+      s.name +
+      " " +
+      s.farmName +
+      " " +
+      (s.activeBatchCode ?? "")
+    )
+      .toLowerCase()
+      .includes(search.toLowerCase());
+    const matchesStatus =
+      status === "all" || s.isActive === (status === "active");
+    return matchesSearch && matchesStatus;
+  });
+
+  return (
+    <div className="space-y-5">
+      {isOwnerRole && ownerFarms.length > 0 && (
         <section className="sf-panel">
           <h2>Add a shed</h2>
           <SaveForm
             submit="Add shed"
-            refresh={sheds.refetch}
-            action={(d) => api.post(base + "/sheds", { name: d.get("name") })}
+            refresh={invalidateAll}
+            action={(d) => {
+              const chosenFarm = String(d.get("farmId") || targetCreateFarmId);
+              return api.post(`/api/v1/farms/${chosenFarm}/sheds`, {
+                name: d.get("name"),
+              });
+            }}
           >
+            {ownerFarms.length > 1 && (
+              <label>
+                Farm
+                <select
+                  name="farmId"
+                  value={targetCreateFarmId}
+                  onChange={(e) => setCreateFarmId(e.target.value)}
+                >
+                  {ownerFarms.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <Field name="name" label="Shed name" />
           </SaveForm>
         </section>
       )}
-      {view === "team" && (
+
+      <section className="sf-card p-4">
+        <div className="sf-toolbar justify-between">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
+              Farm
+              <select
+                value={farmId}
+                onChange={(e) => setFarmId(e.target.value)}
+                className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-medium"
+              >
+                <option value="">All Farms</option>
+                {overview.data.farms.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
+              Search sheds
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Shed name or batch…"
+                className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-normal"
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
+              Status
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-medium"
+              >
+                <option value="all">All sheds</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
+          </div>
+
+          {(farmId || shedId || status !== "all") && (
+            <button
+              type="button"
+              onClick={() => {
+                resetScope();
+                setStatus("all");
+                setSearch("");
+              }}
+              className="rounded-[8px] border border-[#d6e3d8] bg-white px-3 py-2 text-xs font-semibold text-[#173d30] hover:bg-[#e5f2e8]"
+            >
+              Reset filters
+            </button>
+          )}
+        </div>
+      </section>
+
+      {visibleSheds.length === 0 ? (
+        <section className="sf-card p-8 text-center">
+          <p className="text-sm font-semibold text-[#173d30]">
+            No matching sheds found
+          </p>
+          <p className="mt-1 text-xs text-[#657a70]">
+            Adjust your filters or add a new shed above.
+          </p>
+        </section>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {visibleSheds.map((shed) => {
+            const canEditShed = ownerFarms.some((f) => f.id === shed.farmId);
+            return (
+              <article
+                key={shed.id}
+                className="sf-card flex flex-col justify-between p-5 transition hover:border-[#24684d]/50"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.sage}`}
+                      >
+                        <Home size={20} aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <Link
+                          href={`/environment/conditions?farm=${shed.farmId}&shed=${shed.id}`}
+                          onClick={() => {
+                            setFarmId(shed.farmId);
+                            setShedId(shed.id);
+                          }}
+                          className="group inline-flex items-center gap-1 text-base font-bold text-[#173d30] hover:text-[#24684d]"
+                        >
+                          <span className="truncate">{shed.name}</span>
+                          <ArrowUpRight
+                            size={15}
+                            aria-hidden="true"
+                            className="shrink-0 opacity-70 group-hover:opacity-100"
+                          />
+                        </Link>
+                        <p className="truncate text-xs text-[#657a70]">
+                          {shed.farmName}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        shed.isActive
+                          ? "bg-[#e5f2e8] text-[#173d30]"
+                          : "bg-[#f3f6f3] text-[#657a70]"
+                      }`}
+                    >
+                      {shed.isActive ? "Active" : "Inactive"}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl bg-[#f3f6f3] p-3 text-xs">
+                    <div>
+                      <p className="text-[11px] text-[#657a70]">Capacity</p>
+                      <p className="font-bold text-[#173d30]">
+                        {shed.capacity !== null
+                          ? `${shed.capacity.toLocaleString()} birds`
+                          : "Not set"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-[#657a70]">Active Batch</p>
+                      <p className="truncate font-bold text-[#173d30]">
+                        {shed.activeBatchCode ?? "None"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-[#657a70]">Live Birds</p>
+                      <p className="font-bold text-[#173d30]">
+                        {shed.currentBirds !== null
+                          ? shed.currentBirds.toLocaleString()
+                          : "0"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-[#657a70]">
+                        Environment Risk
+                      </p>
+                      <span
+                        className={`mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${riskBadgeClasses(shed.latestRiskLevel)}`}
+                      >
+                        <Thermometer size={11} aria-hidden="true" />
+                        {shed.latestRiskLevel ?? "Not assessed"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 border-t border-[#e2ebe3] pt-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/environment/conditions?farm=${shed.farmId}&shed=${shed.id}`}
+                      className="sf-btn-primary inline-flex items-center gap-1 rounded-[8px] px-3 py-1.5 text-xs"
+                    >
+                      Shed Conditions
+                    </Link>
+                    {shed.activeBatchId && (
+                      <Link
+                        href={`/production/details?farm=${shed.farmId}&shed=${shed.id}&batch=${shed.activeBatchId}`}
+                        className="inline-flex items-center gap-1 rounded-[8px] border border-[#d6e3d8] bg-white px-3 py-1.5 text-xs font-semibold text-[#173d30] hover:bg-[#e5f2e8]"
+                      >
+                        <Layers size={12} aria-hidden="true" />
+                        Batch Details
+                      </Link>
+                    )}
+                  </div>
+
+                  {canEditShed && (
+                    <details className="mt-2.5 text-xs">
+                      <summary className="cursor-pointer font-semibold text-[#24684d]">
+                        Edit shed
+                      </summary>
+                      <div className="mt-2 rounded-lg bg-[#f3f6f3] p-3">
+                        <SaveForm
+                          submit="Save shed"
+                          refresh={invalidateAll}
+                          action={(d) =>
+                            api.patch(
+                              `/api/v1/farms/${shed.farmId}/sheds/${shed.id}`,
+                              {
+                                name: d.get("name"),
+                                isActive: d.get("status") === "active",
+                              },
+                            )
+                          }
+                        >
+                          <Field
+                            label="Shed name"
+                            name="name"
+                            value={shed.name}
+                          />
+                          <StatusSelect active={shed.isActive} />
+                        </SaveForm>
+                      </div>
+                    </details>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TeamCardsView({ isOwnerRole }: { isOwnerRole: boolean }) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const { farmId, shedId, setFarmId } = useScopeFilter();
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+
+  const operationalMemberships = (user?.memberships ?? []).filter(
+    (m) => m.role === "FARM_OWNER" || m.role === "FARM_MANAGER",
+  );
+  const [createFarmId, setCreateFarmId] = useState(
+    () => farmId || operationalMemberships[0]?.farmId || "",
+  );
+
+  const teamQuery = useQuery({
+    queryKey: ["overview-team", farmId || "all", shedId || "all"],
+    queryFn: () =>
+      fetchScopedTeam({
+        farmId: farmId || undefined,
+        shedId: shedId || undefined,
+      }),
+    staleTime: 15_000,
+  });
+
+  const invalidateAll = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["overview-summary"] });
+    await queryClient.invalidateQueries({ queryKey: ["overview-team"] });
+    await teamQuery.refetch();
+  };
+
+  const targetCreateFarmId =
+    farmId && operationalMemberships.some((m) => m.farmId === farmId)
+      ? farmId
+      : createFarmId || operationalMemberships[0]?.farmId || "";
+  const canAssignManagerOnCreateFarm =
+    operationalMemberships.find((m) => m.farmId === targetCreateFarmId)
+      ?.role === "FARM_OWNER";
+
+  const roleSelect = (canAssignManager: boolean, current = "FARM_WORKER") => (
+    <label>
+      Role
+      <select name="role" defaultValue={current}>
+        <option value="FARM_WORKER">Farm Worker</option>
+        {canAssignManager && (
+          <option value="FARM_MANAGER">Farm Manager</option>
+        )}
+      </select>
+    </label>
+  );
+
+  if (teamQuery.isError) {
+    return (
+      <section role="alert" className="sf-panel text-sm text-[#991b1b]">
+        Could not load team members.{" "}
+        <button
+          type="button"
+          onClick={() => void teamQuery.refetch()}
+          className="underline"
+        >
+          Try again
+        </button>
+      </section>
+    );
+  }
+
+  if (!teamQuery.data) {
+    return (
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="sf-card h-44 animate-pulse p-5" />
+        ))}
+      </div>
+    );
+  }
+
+  const members = teamQuery.data.filter((m) => {
+    const matchesSearch = (
+      m.name +
+      " " +
+      m.username +
+      " " +
+      m.farmName +
+      " " +
+      formatRoleLabel(m.role)
+    )
+      .toLowerCase()
+      .includes(search.toLowerCase());
+    const matchesStatus =
+      status === "all" || m.isActive === (status === "active");
+    return matchesSearch && matchesStatus;
+  });
+
+  return (
+    <div className="space-y-5">
+      {operationalMemberships.length > 0 && (
         <section className="sf-panel">
           <h2>Add a team member</h2>
           <SaveForm
             submit="Add team member"
-            refresh={members.refetch}
-            action={(d) =>
-              api.post(base + "/members", {
+            refresh={invalidateAll}
+            action={(d) => {
+              const chosenFarm = String(d.get("farmId") || targetCreateFarmId);
+              return api.post(`/api/v1/farms/${chosenFarm}/members`, {
                 ...AccountValues(d),
                 role: d.get("role"),
-              })
-            }
+              });
+            }}
           >
+            {operationalMemberships.length > 1 && (
+              <label>
+                Farm
+                <select
+                  name="farmId"
+                  value={targetCreateFarmId}
+                  onChange={(e) => setCreateFarmId(e.target.value)}
+                >
+                  {operationalMemberships.map((m) => (
+                    <option key={m.farmId} value={m.farmId}>
+                      {m.farmName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <AccountFields />
-            {roles()}
+            {roleSelect(canAssignManagerOnCreateFarm)}
           </SaveForm>
         </section>
       )}
-      {view === "devices" && (
-        <section className="sf-panel">
-          <h2>Register a controller</h2>
-          <SaveForm
-            submit="Register controller"
-            refresh={devices.refetch}
-            action={async (d) =>
-              setCredential(
-                (await api.post(base + "/devices", { name: d.get("name") }))
-                  .data,
-              )
-            }
-          >
-            <Field label="Controller name" name="name" />
-          </SaveForm>
-          {credential && (
-            <div role="status" className="sf-summary-banner mt-4 p-4">
-              <strong>Save these details to set up the controller</strong>
-              <p>Controller ID: {credential.deviceIdentifier}</p>
-              <p className="break-all">Setup key: {credential.deviceKey}</p>
-              <button onClick={() => setCredential(null)}>
-                Hide setup key
-              </button>
-            </div>
+
+      <section className="sf-card p-4">
+        <div className="sf-toolbar justify-between">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
+              Farm
+              <select
+                value={farmId}
+                onChange={(e) => setFarmId(e.target.value)}
+                className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-medium"
+              >
+                <option value="">All Farms</option>
+                {operationalMemberships.map((m) => (
+                  <option key={m.farmId} value={m.farmId}>
+                    {m.farmName}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
+              Search team
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Name, username, role…"
+                className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-normal"
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
+              Status
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-medium"
+              >
+                <option value="all">All members</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
+          </div>
+          {shedId && (
+            <p className="text-xs font-medium text-[#657a70]">
+              Team assignments apply at the farm level.
+            </p>
           )}
-        </section>
-      )}
-      <section className="sf-panel">
-        <h2>{titles[view]}</h2>
-        <div className="sf-toolbar">
-          <label>
-            Search
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </label>
-          <label>
-            Status
-            <select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="all">All records</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </label>
         </div>
-        {view === "sheds" && (
-          <Records
-            headers={["Shed", "Status", ...(owner ? ["Actions"] : [])]}
-            rows={sheds.data
-              .filter((s) => matches(s))
-              .map((s) => ({
-                id: s.id,
-                cells: [
-                  s.name,
-                  s.isActive ? "Active" : "Inactive",
-                  ...(owner
-                    ? [
-                        <details key={s.id}>
-                          <summary>Edit shed</summary>
-                          <SaveForm
-                            submit="Save shed"
-                            refresh={sheds.refetch}
-                            action={(d) =>
-                              api.patch(base + "/sheds/" + s.id, {
-                                name: d.get("name"),
-                                isActive: d.get("status") === "active",
-                              })
-                            }
-                          >
-                            <Field
-                              label="Shed name"
-                              name="name"
-                              value={s.name}
-                            />
-                            <StatusSelect active={s.isActive} />
-                          </SaveForm>
-                        </details>,
-                      ]
-                    : []),
-                ],
-              }))}
-            empty="No matching sheds."
-          />
-        )}
-        {view === "team" && (
-          <Records
-            headers={["Name", "Username", "Role", "Status", "Actions"]}
-            rows={members.data
-              .filter((m) =>
-                matches(m, m.username + " " + formatRoleLabel(m.role)),
-              )
-              .map((m) => ({
-                id: m.id,
-                cells: [
-                  m.name,
-                  m.username,
-                  formatRoleLabel(m.role),
-                  m.isActive ? "Active" : "Inactive",
-                  m.role === "FARM_OWNER" ||
-                  (!owner && m.role !== "FARM_WORKER") ? (
-                    "—"
-                  ) : (
-                    <details key={m.id}>
-                      <summary>Edit assignment</summary>
+      </section>
+
+      {members.length === 0 ? (
+        <section className="sf-card p-8 text-center">
+          <p className="text-sm font-semibold text-[#173d30]">
+            No matching team members found
+          </p>
+        </section>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {members.map((m) => {
+            const isFarmOwnerOnThisFarm =
+              isOwnerRole &&
+              operationalMemberships.some(
+                (fm) => fm.farmId === m.farmId && fm.role === "FARM_OWNER",
+              );
+            const canEdit =
+              m.role !== "FARM_OWNER" &&
+              (isFarmOwnerOnThisFarm || m.role === "FARM_WORKER");
+
+            return (
+              <article
+                key={m.id}
+                className="sf-card flex flex-col justify-between p-5"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.indigo}`}
+                      >
+                        <Users size={19} aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="truncate text-base font-bold text-[#173d30]">
+                          {m.name}
+                        </h3>
+                        <p className="truncate text-xs text-[#657a70]">
+                          @{m.username}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        m.isActive
+                          ? "bg-[#e5f2e8] text-[#173d30]"
+                          : "bg-[#f3f6f3] text-[#657a70]"
+                      }`}
+                    >
+                      {m.isActive ? "Active" : "Inactive"}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 space-y-2 rounded-xl bg-[#f3f6f3] p-3 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#657a70]">Role</span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#173d30]">
+                        <Shield size={12} aria-hidden="true" />
+                        {formatRoleLabel(m.role)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#657a70]">Assigned Farm</span>
+                      <span className="truncate font-semibold text-[#173d30]">
+                        {m.farmName}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#657a70]">Account</span>
+                      <span className="capitalize font-medium text-[#34483e]">
+                        {m.accountStatus.toLowerCase()}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {canEdit && (
+                  <details className="mt-4 border-t border-[#e2ebe3] pt-3 text-xs">
+                    <summary className="cursor-pointer font-semibold text-[#24684d]">
+                      Edit assignment
+                    </summary>
+                    <div className="mt-2 rounded-lg bg-[#f3f6f3] p-3">
                       <SaveForm
                         submit="Save assignment"
-                        refresh={members.refetch}
+                        refresh={invalidateAll}
                         action={(d) =>
-                          api.patch(base + "/members/" + m.id, {
-                            role: d.get("role"),
-                            isActive: d.get("status") === "active",
-                          })
+                          api.patch(
+                            `/api/v1/farms/${m.farmId}/members/${m.id}`,
+                            {
+                              role: d.get("role"),
+                              isActive: d.get("status") === "active",
+                            },
+                          )
                         }
                       >
-                        {roles(m.role)}
+                        {roleSelect(isFarmOwnerOnThisFarm, m.role)}
                         <StatusSelect active={m.isActive} />
                       </SaveForm>
-                    </details>
-                  ),
-                ],
-              }))}
-            empty="No matching team members."
-          />
+                    </div>
+                  </details>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DevicesCardsView({ farm }: { farm: AuthMembership }) {
+  const queryClient = useQueryClient();
+  const base = `/api/v1/farms/${farm.farmId}`;
+  const devices = useRecords<ControllerDeviceSummary>(
+    `farms/${farm.farmId}/devices`,
+    farm.role === "FARM_OWNER",
+  );
+  const [search, setSearch] = useState("");
+  const [connectivity, setConnectivity] = useState(() =>
+    readQueryParam("connectivity", "all"),
+  );
+  const [credential, setCredential] = useState<{
+    deviceIdentifier: string;
+    deviceKey: string;
+  } | null>(null);
+
+  const refreshDevices = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["overview-summary"] });
+    await devices.refetch();
+  };
+
+  if (farm.role !== "FARM_OWNER") {
+    return (
+      <section className="sf-panel text-sm">
+        Select a farm where you are the Farm Owner to manage controllers.
+      </section>
+    );
+  }
+
+  if (devices.isError) {
+    return (
+      <section role="alert" className="sf-panel text-sm text-[#991b1b]">
+        Could not load controller devices.{" "}
+        <button
+          type="button"
+          onClick={() => void devices.refetch()}
+          className="underline"
+        >
+          Try again
+        </button>
+      </section>
+    );
+  }
+
+  if (!devices.data) {
+    return (
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {Array.from({ length: 2 }).map((_, i) => (
+          <div key={i} className="sf-card h-44 animate-pulse p-5" />
+        ))}
+      </div>
+    );
+  }
+
+  const visible = devices.data.filter((d) => {
+    const connected = isControllerConnected(d);
+    const matchesSearch = (d.name + " " + d.deviceIdentifier)
+      .toLowerCase()
+      .includes(search.toLowerCase());
+    if (!matchesSearch) return false;
+    if (connectivity === "connected") return connected;
+    if (connectivity === "offline") return d.isActive && !d.revokedAt && !connected;
+    if (connectivity === "revoked") return !d.isActive || Boolean(d.revokedAt);
+    return true;
+  });
+
+  return (
+    <div className="space-y-5">
+      <section className="sf-panel">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2>Register a controller</h2>
+          <Link
+            href={`/environment/nodes?farm=${farm.farmId}`}
+            className="text-xs font-semibold text-[#24684d] hover:underline"
+          >
+            View Sensor Nodes →
+          </Link>
+        </div>
+        <SaveForm
+          submit="Register controller"
+          refresh={refreshDevices}
+          action={async (d) =>
+            setCredential(
+              (await api.post(`${base}/devices`, { name: d.get("name") })).data,
+            )
+          }
+        >
+          <Field label="Controller name" name="name" />
+        </SaveForm>
+
+        {credential && (
+          <div role="status" className="sf-summary-banner mt-4 p-4 text-sm">
+            <strong className="text-[#173d30]">
+              Save these details to set up the controller
+            </strong>
+            <p className="mt-1">Controller ID: {credential.deviceIdentifier}</p>
+            <p className="break-all">Setup key: {credential.deviceKey}</p>
+            <button
+              type="button"
+              onClick={() => setCredential(null)}
+              className="mt-2 rounded-[8px] bg-white px-3 py-1.5 text-xs font-semibold text-[#173d30]"
+            >
+              Hide setup key
+            </button>
+          </div>
         )}
-        {view === "devices" && (
-          <Records
-            headers={["Controller", "Device ID", "Status", "Actions"]}
-            rows={(devices.data ?? [])
-              .filter((d) => matches(d, d.deviceIdentifier))
-              .map((d) => ({
-                id: d.id,
-                cells: [
-                  d.name,
-                  d.deviceIdentifier,
-                  d.isActive ? "Active" : "Inactive",
-                  d.isActive ? (
-                    <details key={d.id}>
-                      <summary>Manage controller</summary>
+      </section>
+
+      <section className="sf-card p-4">
+        <div className="sf-toolbar justify-between">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
+              Search controllers
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Name or device ID…"
+                className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-normal"
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
+              Connectivity
+              <select
+                value={connectivity}
+                onChange={(e) => setConnectivity(e.target.value)}
+                className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-medium"
+              >
+                <option value="all">All controllers</option>
+                <option value="connected">Connected (last 15m)</option>
+                <option value="offline">Offline</option>
+                <option value="revoked">Revoked / Inactive</option>
+              </select>
+            </label>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void devices.refetch()}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-semibold text-[#173d30] hover:bg-[#e5f2e8]"
+          >
+            <RefreshCw size={13} aria-hidden="true" />
+            Refresh
+          </button>
+        </div>
+      </section>
+
+      {visible.length === 0 ? (
+        <section className="sf-card p-8 text-center">
+          <p className="text-sm font-semibold text-[#173d30]">
+            No matching controllers found
+          </p>
+          <p className="mt-1 text-xs text-[#657a70]">
+            {connectivity === "connected"
+              ? "No controllers have checked in within the last 15 minutes."
+              : "Register a controller above or adjust your filter."}
+          </p>
+        </section>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {visible.map((d) => {
+            const connected = isControllerConnected(d);
+            const revoked = !d.isActive || Boolean(d.revokedAt);
+            return (
+              <article
+                key={d.id}
+                className="sf-card flex flex-col justify-between p-5"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-[10px] ${TILE_TONE_CLASSES.purple}`}
+                      >
+                        <Cpu size={19} aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="truncate text-base font-bold text-[#173d30]">
+                          {d.name}
+                        </h3>
+                        <p className="truncate font-mono text-[11px] text-[#657a70]">
+                          {d.deviceIdentifier}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        connected
+                          ? "bg-[#e5f2e8] text-[#173d30]"
+                          : revoked
+                            ? "bg-[#fee2e2] text-[#991b1b]"
+                            : "bg-[#f3f6f3] text-[#657a70]"
+                      }`}
+                    >
+                      {connected ? (
+                        <Wifi size={11} aria-hidden="true" />
+                      ) : (
+                        <WifiOff size={11} aria-hidden="true" />
+                      )}
+                      {connected ? "Connected" : revoked ? "Revoked" : "Offline"}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 rounded-xl bg-[#f3f6f3] p-3 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#657a70]">Last Seen</span>
+                      <span className="font-semibold text-[#173d30]">
+                        {d.lastSeenAt
+                          ? new Date(d.lastSeenAt).toLocaleString()
+                          : "Never connected"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {!revoked && (
+                  <details className="mt-4 border-t border-[#e2ebe3] pt-3 text-xs">
+                    <summary className="cursor-pointer font-semibold text-[#24684d]">
+                      Manage controller
+                    </summary>
+                    <div className="mt-2 space-y-2 rounded-lg bg-[#f3f6f3] p-3">
                       <SaveForm
                         submit="Replace setup key"
-                        refresh={devices.refetch}
+                        refresh={refreshDevices}
                         action={async () =>
                           setCredential(
                             (
                               await api.post(
-                                base + "/devices/" + d.id + "/rotate-key",
+                                `${base}/devices/${d.id}/rotate-key`,
                               )
                             ).data,
                           )
@@ -354,59 +1140,69 @@ function FarmRecords({
                       />
                       <SaveForm
                         submit="Revoke controller access"
-                        refresh={devices.refetch}
+                        refresh={refreshDevices}
                         action={async () => {
-                          await api.patch(
-                            base + "/devices/" + d.id + "/revoke",
-                          );
+                          await api.patch(`${base}/devices/${d.id}/revoke`);
                           setCredential(null);
                         }}
                       />
-                    </details>
-                  ) : (
-                    "—"
-                  ),
-                ],
-              }))}
-            empty="No matching controllers."
-          />
-        )}
-      </section>
-    </>
+                    </div>
+                  </details>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
-function Workspace({ view, home }: { view: View; home: string }) {
+function Workspace({
+  view,
+  home,
+  role,
+}: {
+  view: View;
+  home: string;
+  role: "owner" | "manager";
+}) {
   const { user } = useAuth();
-  const [selected, setSelected] = useState(() =>
-    typeof window === "undefined"
-      ? ""
-      : (new URLSearchParams(window.location.search).get("farm") ?? ""),
-  );
-  const farm =
-    user?.memberships.find((m) => m.farmId === selected) ??
+  const { farmId, setFarmId } = useScopeFilter();
+  const isOwnerRole = role === "owner";
+
+  const activeFarm =
+    user?.memberships.find((m) => m.farmId === farmId) ??
     user?.memberships.find((m) => m.role !== "FARM_WORKER");
+
   return (
     <AppShell
-      eyebrow="FARM MANAGEMENT"
+      eyebrow={isOwnerRole ? "OWNER / MANAGEMENT" : "MANAGER / MANAGEMENT"}
       pageTitle={titles[view]}
-      subtitle={farm?.farmName}
-      selectedFarmId={farm?.farmId}
-      onSelectFarmId={(id) => {
-        setSelected(id);
-        const url = new URL(window.location.href);
-        url.searchParams.set("farm", id);
-        window.history.replaceState(null, "", url);
-      }}
+      subtitle={subtitles[view]}
+      selectedFarmId={activeFarm?.farmId}
+      onSelectFarmId={
+        view === "devices" ? (id) => setFarmId(id) : undefined
+      }
+      hideHeaderFarmSelector={view !== "devices"}
     >
-      {farm ? (
-        <FarmRecords key={farm.farmId} farm={farm} view={view} home={home} />
-      ) : (
-        <p>No assigned farms.</p>
+      {view === "farms" && <FarmsCardsView home={home} />}
+      {view === "sheds" && (
+        <ShedsCardsView primaryFarm={activeFarm} isOwnerRole={isOwnerRole} />
       )}
+      {view === "team" && <TeamCardsView isOwnerRole={isOwnerRole} />}
+      {view === "devices" &&
+        (activeFarm ? (
+          <DevicesCardsView farm={activeFarm} />
+        ) : (
+          <section className="sf-panel text-sm">
+            No farms are currently assigned to your account.
+          </section>
+        ))}
     </AppShell>
   );
 }
+
 export function FarmPage({
   view,
   role,
@@ -418,7 +1214,7 @@ export function FarmPage({
     <RequireAuth
       allowedRoles={[role === "owner" ? "FARM_OWNER" : "FARM_MANAGER"]}
     >
-      <Workspace home={"/dashboard/" + role} view={view} />
+      <Workspace view={view} home={"/dashboard/" + role} role={role} />
     </RequireAuth>
   );
 }

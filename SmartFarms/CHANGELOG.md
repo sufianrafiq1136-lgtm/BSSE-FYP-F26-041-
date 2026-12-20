@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Overview Redesign, Navigation & Filtering Improvements (`2026-12-20`)**:
+  - Added `OverviewController` and `OverviewService` (`GET /api/v1/overview/summary`, `GET /api/v1/overview/team`, `GET /api/v1/search`) enforcing RBAC, 4-scenario Farm/Shed scoping, distinct team member counting, and verified device connectivity rules (`controller_devices.last_seen_at` within 15m + `sensor_nodes.last_communication_at` within `interval_seconds * silentIntervals`).
+  - Added `ScopeProvider` (`src/providers/scope-provider.tsx`) synchronizing shared Farm/Shed filter state across URL parameters and user-scoped `sessionStorage`, automatically resetting Shed to `All Sheds` when Farm changes and clearing unauthorized/stale selections on account change.
+  - Added authorized header `GlobalSearch` (`src/components/layout/global-search.tsx`) searching pages and role-scoped records (farms, sheds, batches, team members, devices, alerts, or platform farms/owners for Super Admin).
+  - Added dedicated `/dashboard/owner/farms` and `/dashboard/manager/farms` routes.
+  - Added `backend/test/overview-search.e2e-spec.ts` covering all 4 Farm/Shed filter scenarios, distinct counts, device connectivity, RBAC isolation, and global search scoping.
+
+### Changed
+- **Sidebar Navigation (`src/lib/navigation.ts`, `src/components/layout/app-shell.tsx`)**: Placed **Overview** at the top of the sidebar for all roles, organized items into logical operational groups (`Overview`, `Farm Operations`, `Management`, `General`) with expandable submenus, preserved RBAC restrictions (no finance/controllers for Managers, no private farm ops for Super Admin, controller-only for Workers), and marked unfinished `Camera Monitoring` as disabled (`Planned`).
+- **Farmer-Friendly Overview (`src/features/management/overview-dashboard.tsx`)**: Replaced overcrowded dashboard panels with a clean hierarchy: Farm & Shed filter bar, 6 clickable DB-backed summary cards (`Total Farms`, `Total Sheds`, `Active Sheds`, `Active Batches`, `Team Members`, `Connected Devices`), concise `Priority Alerts`, and `Current Farm Conditions` summary.
+- **Management Card Views (`src/features/management/farm-workspace.tsx`, `platform.tsx`)**: Upgraded Farms, Sheds, Team Management, Devices & Controllers, and Super Admin directories to responsive card grids while preserving all existing create/edit/filter/search actions.
+
 - Added owner-only batch expense and sales entry, correction history, PKR totals, financial finalization and sale-aware bird population checks.
 
 - Added broiler placements, shed capacity, daily flock records and correction history, offline Urdu entry, weight references and production analytics.
