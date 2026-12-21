@@ -95,3 +95,19 @@ Implement **C5 (Fixed-Camera Bird Activity Heatmaps & Possible Dead-Bird Flags)*
 - **Backend**: Updated controller registration to bind to sheds with auto-generated display names and DB-enforced uniqueness, added controller details + equipment registration endpoints, added `GET /api/v1/overview/sheds/:shedId` and `GET /api/v1/overview/batches-summary?farmId=` with Owner-only PKR financial aggregation and zero double-counting.
 - **Frontend**: Added `/dashboard/{owner,manager}/sheds/details`, `/dashboard/owner/devices/details`, shed-dropdown controller registration, and shed-first Batch Management (`/production/batches`) with overall summary bar, clickable shed cards, and separated Current/Recent shed batch views.
 - **Verification**: Backend build & `oxlint` (`0` warnings/errors, `110` files), `7` PostgreSQL E2E suites (`39` tests), frontend `eslint` & `next build` (`66` static routes), and live browser verification (`0` console errors, `0` HTTP 4xx/5xx errors).
+
+
+---
+
+## 10. Latest Milestone Update — Team Modal & Controller Simulation (`2026-12-21`)
+
+- **Database**: Applied additive migration `ControllerModeAndSimulationState1765740014000` (`[X] 14`) on `SmartFarms_db` and `SmartFarms_test_db` (`controller_devices.controller_mode` `'physical'|'simulated'`, `simulation_running`, `simulation_started_at`, `simulation_last_reading_at`, plus partial unique index `uq_sensor_nodes_controller_type_sim` on `sensor_nodes(controller_id, type) WHERE source = 'simulator' AND identifier LIKE 'sim\_%'`).
+- **Backend**:
+  - Updated `DeviceAuthService` & `CreateControllerDeviceDto` to support `controllerMode: 'physical' | 'simulated'`, auto-provision 4 idempotent virtual sensors (`Temperature`, `Humidity`, `Ammonia (NH₃)`, `CO₂`, `source = 'simulator'`, 10s schedule) for simulated controllers, and return `equipmentDeviceCount`, `sensorNodeCount`, `connectedDeviceCount`, and enriched `sensorNodes` (latest reading, unit, source, timestamp).
+  - Added `SimulationService` & `SimulationController` (`GET/POST .../simulation/{status,start,stop}`, Owner-only `FARM_DEVICES_MANAGE` + `CsrfGuard` + `FarmScopeGuard` + `RbacGuard`) running a non-overlapping 10-second loop through `TelemetryService.ingest()` (`source = 'simulator'`), rejecting physical controllers (`400`), persisting status across refreshes, and clearing stale `simulation_running = true` flags on backend restart (`OnModuleInit`).
+- **Frontend**:
+  - Added `AddTeamMemberModal` (`add-team-member-modal.tsx`) replacing the permanently visible Add Team Member form with a `+ Add Team Member` header button, inline red validation, duplicate-submission prevention, and auto-refresh; redesigned the Farm Assignment & Status filter bar compactly in `farm-workspace.tsx`.
+  - Upgraded Controller Registration with Farm selection, Shed selection (filtered by farm), and Physical vs Simulated controller type selection; upgraded Controller Cards with `Physical`/`Simulated` badge, `Simulation Running` indicator, `Equipment Devices` count, and `Registered Sensors` count.
+  - Upgraded `controller-details.tsx` with the Virtual Sensor Simulation panel (`Start Simulation`, `Stop Simulation`, `Running`/`Stopped`, `Simulated Data` badge, 5s polling), Physical ESP32 hardware-pending notice, and separated `Environmental Sensors` vs `Controllable Equipment` sections.
+- **Verification**: Backend build & `oxlint` (`0` warnings/errors, `114` files), `8` PostgreSQL E2E suites (`40` tests including `test/controller-simulation.e2e-spec.ts`), Python Edge Simulator unit tests (`7/7`), frontend `eslint` & `next build` (`66` static routes), and live browser verification (`1280×800`, `0` console errors, `0` HTTP 4xx/5xx errors).
+- **Hardware Status**: Physical ESP32 Wi-Fi controller hardware integration has **not** been hardware-tested and remains pending physical hardware verification; physical controllers never generate artificial readings.

@@ -130,3 +130,6 @@ Applied cleanly on `SmartFarms_db` and `SmartFarms_test_db` (`[X] 11`):
 - **Migration `[X] 13 ShedControllerAndEquipmentDevices1765740013000`**:
   - Added `controller_devices.shed_id uuid REFERENCES sheds(id) ON DELETE SET NULL` and partial unique index `uq_controller_devices_active_shed` (`WHERE shed_id IS NOT NULL AND is_active = true AND revoked_at IS NULL`) enforcing at most one active controller per shed at the database level.
   - Added `controller_equipment_devices` table (`ventilation_fan`, `light`, `heater`, `cooling_pad`, `air_inlet`) linked to `farms`, `controller_devices`, and `sheds` with `is_on`, `activity_status`, `control_mode`, and `communication_status`.
+- **14 — `ControllerModeAndSimulationState1765740014000` (`2026-12-21`)**:
+  - Added `controller_mode` (`varchar(16) NOT NULL DEFAULT 'physical' CHECK (controller_mode IN ('physical', 'simulated'))`), `simulation_running` (`boolean NOT NULL DEFAULT false`), `simulation_started_at` (`timestamptz`), and `simulation_last_reading_at` (`timestamptz`) to `controller_devices`.
+  - Added partial unique index `uq_sensor_nodes_controller_type_sim` on `sensor_nodes(controller_id, type) WHERE source = 'simulator' AND identifier LIKE 'sim\_%'` to prevent duplicate auto-provisioned virtual sensors per simulated controller.

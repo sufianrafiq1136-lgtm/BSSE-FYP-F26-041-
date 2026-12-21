@@ -87,6 +87,10 @@ export class CreateControllerDeviceDto {
   @IsOptional()
   @IsEnum(ControllerDeviceType)
   deviceType?: ControllerDeviceType;
+
+  @IsOptional()
+  @IsIn(['physical', 'simulated'])
+  controllerMode?: 'physical' | 'simulated';
 }
 
 export const EQUIPMENT_DEVICE_TYPES = [

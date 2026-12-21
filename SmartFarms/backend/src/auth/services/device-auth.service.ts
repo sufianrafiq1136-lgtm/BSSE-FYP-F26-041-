@@ -20,6 +20,7 @@ import {
   hashSha256,
   timingSafeEqualStrings,
 } from '../crypto/token-hash.util';
+import { defaultPolicy, units } from '../../telemetry/reliability';
 import {
   CreateControllerDeviceDto,
   CreateEquipmentDeviceDto,
@@ -35,9 +36,15 @@ export interface SanitizedControllerDevice {
   deviceIdentifier: string;
   name: string;
   deviceType: ControllerDeviceType;
+  controllerMode: 'physical' | 'simulated';
+  simulationRunning: boolean;
+  simulationStartedAt: Date | null;
+  simulationLastReadingAt: Date | null;
   isActive: boolean;
   isConnected?: boolean;
   connectedDeviceCount?: number;
+  equipmentDeviceCount?: number;
+  sensorNodeCount?: number;
   revokedAt: Date | null;
   lastSeenAt: Date | null;
   createdAt: Date;
@@ -66,10 +73,14 @@ export interface ControllerDetailsResponse {
     name: string;
     identifier: string;
     type: string;
+    source: string;
+    unit: string;
     shedId: string;
     shedName: string;
     enabled: boolean;
     connected: boolean;
+    latestValue: number | null;
+    measuredAt: string | null;
     lastCommunicationAt: string | null;
   }>;
 }
@@ -148,12 +159,18 @@ export class DeviceAuthService {
               c.device_identifier AS "deviceIdentifier",
               c.name,
               c.device_type AS "deviceType",
+              c.controller_mode AS "controllerMode",
+              c.simulation_running AS "simulationRunning",
+              c.simulation_started_at AS "simulationStartedAt",
+              c.simulation_last_reading_at AS "simulationLastReadingAt",
               c.is_active AS "isActive",
               c.revoked_at AS "revokedAt",
               c.last_seen_at AS "lastSeenAt",
               c.created_at AS "createdAt",
               c.updated_at AS "updatedAt",
               (c.is_active = true AND c.revoked_at IS NULL AND c.last_seen_at IS NOT NULL AND c.last_seen_at >= now() - interval '15 minutes') AS "isConnected",
+              COALESCE((SELECT COUNT(*)::int FROM controller_equipment_devices e WHERE e.controller_id = c.id), 0)::int AS "equipmentDeviceCount",
+              COALESCE((SELECT COUNT(*)::int FROM sensor_nodes n WHERE n.controller_id = c.id), 0)::int AS "sensorNodeCount",
               (
                 COALESCE((SELECT COUNT(*)::int FROM controller_equipment_devices e WHERE e.controller_id = c.id), 0)
                 + COALESCE((SELECT COUNT(*)::int FROM sensor_nodes n WHERE n.controller_id = c.id), 0)
@@ -201,17 +218,29 @@ export class DeviceAuthService {
                 n.name,
                 n.identifier,
                 n.type,
+                n.source,
                 n.shed_id AS "shedId",
                 s.name AS "shedName",
                 n.enabled,
                 (n.enabled = true AND n.last_communication_at IS NOT NULL AND n.last_communication_at >= now() - interval '1 second' * n.interval_seconds * COALESCE((n.policy->>'silentIntervals')::int, 3)) AS connected,
+                lr.value AS "latestValue",
+                lr.measured_at AS "measuredAt",
                 n.last_communication_at AS "lastCommunicationAt"
          FROM sensor_nodes n
          JOIN sheds s ON s.id = n.shed_id
+         LEFT JOIN LATERAL (
+           SELECT value, measured_at
+           FROM sensor_readings
+           WHERE node_id = n.id
+           ORDER BY measured_at DESC
+           LIMIT 1
+         ) lr ON true
          WHERE n.farm_id = $1 AND n.controller_id = $2
-         ORDER BY n.name ASC`,
+         ORDER BY n.type ASC, n.name ASC`,
         [farmId, deviceId],
-      ) as Promise<ControllerDetailsResponse['sensorNodes']>,
+      ).then((rows: Array<Omit<ControllerDetailsResponse['sensorNodes'][number], 'unit'>>) =>
+        rows.map((r) => ({ ...r, unit: units[r.type] ?? '' })),
+      ),
     ]);
 
     return {
@@ -341,6 +370,13 @@ export class DeviceAuthService {
       throw new ConflictException('Controller device identifier already exists.');
     }
 
+    const controllerMode = dto.controllerMode ?? 'physical';
+    if (controllerMode === 'simulated' && !dto.shedId) {
+      throw new BadRequestException(
+        'Select an active shed to register a simulated controller.',
+      );
+    }
+
     const plaintextKey = generateOpaqueSecret(32);
     const secretHash = hashSha256(plaintextKey);
 
@@ -350,6 +386,10 @@ export class DeviceAuthService {
       deviceIdentifier,
       name: resolvedName,
       deviceType,
+      controllerMode,
+      simulationRunning: false,
+      simulationStartedAt: null,
+      simulationLastReadingAt: null,
       secretHash,
       isActive: true,
       revokedAt: null,
@@ -358,12 +398,64 @@ export class DeviceAuthService {
 
     try {
       const saved = await this.deviceRepository.save(created);
+      let sensorNodeCount = 0;
+
+      if (controllerMode === 'simulated' && resolvedShedId && resolvedShedName) {
+        const virtualSpecs: Array<{
+          type: 'temperature' | 'humidity' | 'ammonia' | 'co2';
+          label: string;
+          suffix: string;
+        }> = [
+          { type: 'temperature', label: 'Temperature', suffix: 'temp' },
+          { type: 'humidity', label: 'Humidity', suffix: 'hum' },
+          { type: 'ammonia', label: 'Ammonia (NH3)', suffix: 'nh3' },
+          { type: 'co2', label: 'CO2', suffix: 'co2' },
+        ];
+        const installedAt = new Date();
+        const shortId = saved.id.replace(/-/g, '').slice(0, 10);
+        for (const spec of virtualSpecs) {
+          const inserted = (await this.dataSource.query(
+            `INSERT INTO sensor_nodes(
+               identifier, name, farm_id, shed_id, controller_id,
+               type, source, installed_at, interval_seconds, enabled, policy
+             )
+             VALUES ($1, $2, $3, $4, $5, $6, 'simulator', $7, 10, true, $8)
+             ON CONFLICT DO NOTHING
+             RETURNING id`,
+            [
+              `sim_${shortId}_${spec.suffix}`,
+              `${resolvedShedName} ${spec.label}`,
+              farm.id,
+              resolvedShedId,
+              saved.id,
+              spec.type,
+              installedAt,
+              JSON.stringify(defaultPolicy(spec.type)),
+            ],
+          )) as Array<{ id: string }>;
+          if (inserted[0]) {
+            await this.dataSource.query(
+              `INSERT INTO sensor_schedules(node_id, starts_at, interval_seconds, enabled)
+               VALUES ($1, $2, 10, true)`,
+              [inserted[0].id, installedAt],
+            );
+          }
+        }
+        const countRows = (await this.dataSource.query(
+          `SELECT COUNT(*)::int AS cnt FROM sensor_nodes WHERE controller_id = $1`,
+          [saved.id],
+        )) as Array<{ cnt: number }>;
+        sensorNodeCount = countRows[0]?.cnt ?? 4;
+      }
+
       return {
         ...this.sanitize(saved),
         farmName: farm.name,
         shedName: resolvedShedName,
         isConnected: false,
-        connectedDeviceCount: 0,
+        equipmentDeviceCount: 0,
+        sensorNodeCount,
+        connectedDeviceCount: sensorNodeCount,
         deviceKey: plaintextKey,
       };
     } catch (error: unknown) {
@@ -465,6 +557,10 @@ export class DeviceAuthService {
       deviceIdentifier: device.deviceIdentifier,
       name: device.name,
       deviceType: device.deviceType,
+      controllerMode: device.controllerMode ?? 'physical',
+      simulationRunning: Boolean(device.simulationRunning),
+      simulationStartedAt: device.simulationStartedAt ?? null,
+      simulationLastReadingAt: device.simulationLastReadingAt ?? null,
       isActive: device.isActive,
       revokedAt: device.revokedAt,
       lastSeenAt: device.lastSeenAt,

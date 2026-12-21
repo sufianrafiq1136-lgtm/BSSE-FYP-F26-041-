@@ -56,6 +56,31 @@ export class ControllerDeviceEntity {
   @Column({ name: 'last_seen_at', type: 'timestamptz', nullable: true })
   lastSeenAt: Date | null;
 
+  @Column({
+    name: 'controller_mode',
+    type: 'varchar',
+    length: 16,
+    default: 'physical',
+  })
+  controllerMode: 'physical' | 'simulated';
+
+  @Column({ name: 'simulation_running', type: 'boolean', default: false })
+  simulationRunning: boolean;
+
+  @Column({
+    name: 'simulation_started_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  simulationStartedAt: Date | null;
+
+  @Column({
+    name: 'simulation_last_reading_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  simulationLastReadingAt: Date | null;
+
   @Column({ name: 'created_by_user_id', type: 'uuid', nullable: true })
   createdByUserId: string | null;
 

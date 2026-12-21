@@ -60,9 +60,15 @@ export interface ControllerDeviceSummary {
   deviceIdentifier: string;
   name: string;
   deviceType: "ON_SITE_CONTROLLER" | "BENCH_TESTBED_CONTROLLER";
+  controllerMode?: "physical" | "simulated";
+  simulationRunning?: boolean;
+  simulationStartedAt?: string | null;
+  simulationLastReadingAt?: string | null;
   isActive: boolean;
   isConnected?: boolean;
   connectedDeviceCount?: number;
+  equipmentDeviceCount?: number;
+  sensorNodeCount?: number;
   revokedAt: string | null;
   lastSeenAt: string | null;
   createdAt: string;

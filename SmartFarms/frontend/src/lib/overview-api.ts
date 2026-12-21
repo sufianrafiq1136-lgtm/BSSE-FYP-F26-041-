@@ -135,9 +135,15 @@ export interface ControllerDetailsData {
     deviceIdentifier: string;
     name: string;
     deviceType: string;
+    controllerMode?: "physical" | "simulated";
+    simulationRunning?: boolean;
+    simulationStartedAt?: string | null;
+    simulationLastReadingAt?: string | null;
     isActive: boolean;
     isConnected?: boolean;
     connectedDeviceCount?: number;
+    equipmentDeviceCount?: number;
+    sensorNodeCount?: number;
     revokedAt: string | null;
     lastSeenAt: string | null;
   };
@@ -159,11 +165,33 @@ export interface ControllerDetailsData {
     name: string;
     identifier: string;
     type: string;
+    source: string;
+    unit: string;
     shedId: string;
     shedName: string;
     enabled: boolean;
     connected: boolean;
+    latestValue: number | null;
+    measuredAt: string | null;
     lastCommunicationAt: string | null;
+  }>;
+}
+
+export interface SimulationStatusData {
+  controllerId: string;
+  controllerMode: "physical" | "simulated";
+  running: boolean;
+  startedAt: string | null;
+  lastReadingAt: string | null;
+  intervalSeconds: number;
+  latestReadings: Array<{
+    nodeId: string;
+    name: string;
+    type: string;
+    unit: string;
+    source: "simulator";
+    value: number | null;
+    measuredAt: string | null;
   }>;
 }
 
@@ -341,6 +369,36 @@ export async function addControllerEquipment(
   const { data } = await api.post(
     `/api/v1/farms/${farmId}/devices/${deviceId}/equipment`,
     payload,
+  );
+  return data;
+}
+
+export async function fetchSimulationStatus(
+  farmId: string,
+  deviceId: string,
+): Promise<SimulationStatusData> {
+  const { data } = await api.get<SimulationStatusData>(
+    `/api/v1/farms/${farmId}/devices/${deviceId}/simulation/status`,
+  );
+  return data;
+}
+
+export async function startControllerSimulation(
+  farmId: string,
+  deviceId: string,
+): Promise<SimulationStatusData> {
+  const { data } = await api.post<SimulationStatusData>(
+    `/api/v1/farms/${farmId}/devices/${deviceId}/simulation/start`,
+  );
+  return data;
+}
+
+export async function stopControllerSimulation(
+  farmId: string,
+  deviceId: string,
+): Promise<SimulationStatusData> {
+  const { data } = await api.post<SimulationStatusData>(
+    `/api/v1/farms/${farmId}/devices/${deviceId}/simulation/stop`,
   );
   return data;
 }

@@ -176,3 +176,17 @@ Browser verification (`node test/production-browser.mjs --heat-stress` with Play
 | Backend PostgreSQL E2E | `Set-Location SmartFarms\backend; npm run test:e2e -- --runInBand` | Passed (`7` suites, `39` tests including `test/shed-controller-batch.e2e-spec.ts` verifying Gujjar Farm multi-shed PKR aggregation, zero double-counting, shed-controller uniqueness, connected equipment, and Manager financial RBAC) |
 | Frontend Lint & Build | `Set-Location SmartFarms\frontend; npm run lint; npm run build` | Passed (`0` errors, `0` warnings; `66` static routes) |
 | Live Browser Verification (Farm Owner) | Desktop `1280×800` on `/dashboard/owner/sheds`, `/sheds/details`, `/devices`, `/devices/details`, `/production/batches` (`SmartFarms_test_db`) | Passed (`0` console errors, `0` HTTP 4xx/5xx errors; verified `No Controller Assigned`, shed-dropdown controller registration, duplicate shed disablement, connected equipment persistence across reload, and shed-first Batch Management with separated Current/Recent sections) |
+
+
+---
+
+## Team Management Modal & Controller Simulation Verification (`2026-12-21`)
+
+| Check | Command / Target | Result |
+| --- | --- | --- |
+| Migration (`[X] 14`) | `npm run migration:run` on `SmartFarms_db` and `SmartFarms_test_db` | Passed (`ControllerModeAndSimulationState1765740014000` applied cleanly with `uq_sensor_nodes_controller_type_sim`) |
+| Backend Build & Lint | `Set-Location SmartFarms\backend; npm run build; npm run lint` | Passed (`0` warnings, `0` errors across `114` files) |
+| Backend PostgreSQL E2E | `Set-Location SmartFarms\backend; npm run test:e2e -- --runInBand` | Passed (`8` suites, `40` tests including `test/controller-simulation.e2e-spec.ts` verifying 4-sensor virtual provisioning, 10s simulated telemetry ingestion, Start/Stop simulation, physical controller `400` rejection, duplicate prevention, and RBAC/cross-farm isolation) |
+| Python Edge Simulator Unit Tests | `Set-Location SmartFarms\edge; python -m unittest -v test_simulator.py` | Passed (`7/7` OK) |
+| Frontend Lint & Build | `Set-Location SmartFarms\frontend; npm run lint; npm run build` | Passed (`0` errors, `0` warnings; `66` static routes) |
+| Live Browser Verification (Farm Owner) | Desktop `1280×800` on `/dashboard/owner/team`, `/dashboard/owner/sheds`, `/dashboard/owner/devices`, `/dashboard/owner/devices/details`, `/dashboard/owner/sheds/details` (`SmartFarms_test_db`) | Passed (`0` console errors, `0` HTTP 4xx/5xx errors; verified `+ Add Team Member` modal inline red validation + creation + auto-refresh, Simulated 4-sensor controller registration, Start Simulation persisting live 4-sensor readings across reload and updating Shed Details dashboard, and Stop Simulation) |

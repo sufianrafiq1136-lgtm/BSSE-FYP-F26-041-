@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Layers,
   MapPin,
+  Plus,
   RefreshCw,
   Shield,
   Thermometer,
@@ -16,6 +17,7 @@ import { useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { AppShell } from "@/components/layout/app-shell";
 import { SmartIcon } from "@/components/shared/smart-icon";
+import { AddTeamMemberModal } from "./add-team-member-modal";
 import { ApiError, api } from "@/lib/api";
 import { TILE_TONE_CLASSES } from "@/lib/navigation";
 import {
@@ -29,8 +31,6 @@ import type {
   ControllerDeviceSummary,
 } from "@/types/auth";
 import {
-  AccountFields,
-  AccountValues,
   Field,
   SaveForm,
   StatusSelect,
@@ -639,12 +639,10 @@ function TeamCardsView({ isOwnerRole }: { isOwnerRole: boolean }) {
   const { farmId, shedId, setFarmId } = useScopeFilter();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [addModalOpen, setAddModalOpen] = useState(false);
 
   const operationalMemberships = (user?.memberships ?? []).filter(
     (m) => m.role === "FARM_OWNER" || m.role === "FARM_MANAGER",
-  );
-  const [createFarmId, setCreateFarmId] = useState(
-    () => farmId || operationalMemberships[0]?.farmId || "",
   );
 
   const teamQuery = useQuery({
@@ -662,14 +660,6 @@ function TeamCardsView({ isOwnerRole }: { isOwnerRole: boolean }) {
     await queryClient.invalidateQueries({ queryKey: ["overview-team"] });
     await teamQuery.refetch();
   };
-
-  const targetCreateFarmId =
-    farmId && operationalMemberships.some((m) => m.farmId === farmId)
-      ? farmId
-      : createFarmId || operationalMemberships[0]?.farmId || "";
-  const canAssignManagerOnCreateFarm =
-    operationalMemberships.find((m) => m.farmId === targetCreateFarmId)
-      ?.role === "FARM_OWNER";
 
   const roleSelect = (canAssignManager: boolean, current = "FARM_WORKER") => (
     <label>
@@ -727,51 +717,26 @@ function TeamCardsView({ isOwnerRole }: { isOwnerRole: boolean }) {
 
   return (
     <div className="space-y-5">
-      {operationalMemberships.length > 0 && (
-        <section className="sf-panel">
-          <h2>Add a team member</h2>
-          <SaveForm
-            submit="Add team member"
-            refresh={invalidateAll}
-            action={(d) => {
-              const chosenFarm = String(d.get("farmId") || targetCreateFarmId);
-              return api.post(`/api/v1/farms/${chosenFarm}/members`, {
-                ...AccountValues(d),
-                role: d.get("role"),
-              });
-            }}
-          >
-            {operationalMemberships.length > 1 && (
-              <label>
-                Farm
-                <select
-                  name="farmId"
-                  value={targetCreateFarmId}
-                  onChange={(e) => setCreateFarmId(e.target.value)}
-                >
-                  {operationalMemberships.map((m) => (
-                    <option key={m.farmId} value={m.farmId}>
-                      {m.farmName}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <AccountFields />
-            {roleSelect(canAssignManagerOnCreateFarm)}
-          </SaveForm>
-        </section>
-      )}
-
+      {/* Compact Header Action & Filter Bar */}
       <section className="sf-card p-4">
-        <div className="sf-toolbar justify-between">
-          <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3 lg:max-w-2xl">
             <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
-              Farm
+              Search team
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Name, username, role…"
+                className="h-9 w-full rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-normal text-[#173d30] outline-none focus:border-[#24684d]"
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
+              Farm Assignment
               <select
                 value={farmId}
                 onChange={(e) => setFarmId(e.target.value)}
-                className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-medium"
+                className="h-9 w-full rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-medium text-[#173d30] outline-none focus:border-[#24684d]"
               >
                 <option value="">All Farms</option>
                 {operationalMemberships.map((m) => (
@@ -782,35 +747,46 @@ function TeamCardsView({ isOwnerRole }: { isOwnerRole: boolean }) {
               </select>
             </label>
             <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
-              Search team
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Name, username, role…"
-                className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-normal"
-              />
-            </label>
-            <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
               Status
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-medium"
+                className="h-9 w-full rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-medium text-[#173d30] outline-none focus:border-[#24684d]"
               >
-                <option value="all">All members</option>
+                <option value="all">All Statuses</option>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
               </select>
             </label>
           </div>
-          {shedId && (
-            <p className="text-xs font-medium text-[#657a70]">
-              Team assignments apply at the farm level.
-            </p>
-          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
+            {shedId && (
+              <span className="text-xs font-medium text-[#657a70]">
+                Farm-level assignments
+              </span>
+            )}
+            {operationalMemberships.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setAddModalOpen(true)}
+                className="sf-btn-primary inline-flex h-9 items-center gap-1.5 rounded-[8px] px-4 text-xs"
+              >
+                <Plus size={14} aria-hidden="true" />
+                Add Team Member
+              </button>
+            )}
+          </div>
         </div>
       </section>
+
+      <AddTeamMemberModal
+        open={addModalOpen}
+        memberships={operationalMemberships}
+        defaultFarmId={farmId || operationalMemberships[0]?.farmId || ""}
+        onClose={() => setAddModalOpen(false)}
+        onCreated={invalidateAll}
+      />
 
       {members.length === 0 ? (
         <section className="sf-card p-8 text-center">
@@ -920,7 +896,15 @@ function TeamCardsView({ isOwnerRole }: { isOwnerRole: boolean }) {
   );
 }
 
-function DevicesCardsView({ farm }: { farm: AuthMembership }) {
+function DevicesCardsView({
+  farm,
+  ownerFarms,
+  onSelectFarm,
+}: {
+  farm: AuthMembership;
+  ownerFarms: AuthMembership[];
+  onSelectFarm: (farmId: string) => void;
+}) {
   const queryClient = useQueryClient();
   const base = `/api/v1/farms/${farm.farmId}`;
   const devices = useRecords<ControllerDeviceSummary>(
@@ -935,6 +919,9 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
   });
 
   const [selectedShedId, setSelectedShedId] = useState("");
+  const [controllerMode, setControllerMode] = useState<"physical" | "simulated">(
+    "physical",
+  );
   const [deviceIdentifier, setDeviceIdentifier] = useState("");
   const [regError, setRegError] = useState("");
   const [regPending, setRegPending] = useState(false);
@@ -945,6 +932,7 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
   );
   const [credential, setCredential] = useState<{
     name: string;
+    controllerMode?: string;
     deviceIdentifier: string;
     deviceKey: string;
   } | null>(null);
@@ -1007,8 +995,13 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
     setRegPending(true);
     setRegError("");
     try {
-      const payload: { shedId: string; deviceIdentifier?: string } = {
+      const payload: {
+        shedId: string;
+        controllerMode: "physical" | "simulated";
+        deviceIdentifier?: string;
+      } = {
         shedId: selectedShedId,
+        controllerMode,
       };
       if (deviceIdentifier.trim()) {
         payload.deviceIdentifier = deviceIdentifier.trim();
@@ -1036,7 +1029,9 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
       " " +
       d.deviceIdentifier +
       " " +
-      (d.shedName ?? "")
+      (d.shedName ?? "") +
+      " " +
+      (d.controllerMode ?? "physical")
     )
       .toLowerCase()
       .includes(search.toLowerCase());
@@ -1054,7 +1049,7 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
           <div>
             <h2 className="!mb-0">Register a Shed Controller</h2>
             <p className="text-xs text-[#657a70]">
-              Select a shed to assign its controller. Each shed can have one active controller.
+              Choose a farm, shed, and controller type. Simulated controllers automatically create 4 virtual environmental sensors.
             </p>
           </div>
           <Link
@@ -1068,88 +1063,148 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
         <form
           onSubmit={(e) => void handleRegisterController(e)}
           noValidate
-          className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end"
+          className="space-y-4"
         >
-          <div>
-            <label
-              htmlFor="controller-shed-select"
-              className="mb-1 block text-xs font-semibold text-[#173d30]"
-            >
-              Select Shed *
-            </label>
-            <select
-              id="controller-shed-select"
-              value={selectedShedId}
-              disabled={regPending}
-              onChange={(e) => {
-                setSelectedShedId(e.target.value);
-                setRegError("");
-              }}
-              className={`h-10 w-full rounded-[8px] border bg-white px-3 text-sm ${
-                regError ? "border-[#dc2626]" : "border-[#d6e3d8]"
-              }`}
-            >
-              <option value="">
-                {farmSheds.length > 0
-                  ? "Select a shed…"
-                  : "No active sheds registered in this farm"}
-              </option>
-              {farmSheds.map((s) => {
-                const taken = assignedShedIds.has(s.id);
-                return (
-                  <option key={s.id} value={s.id} disabled={taken}>
-                    {s.name} — {s.farmName}
-                    {taken ? " (Controller assigned)" : ""}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label
+                htmlFor="controller-farm-select"
+                className="mb-1 block text-xs font-semibold text-[#173d30]"
+              >
+                Farm *
+              </label>
+              <select
+                id="controller-farm-select"
+                value={farm.farmId}
+                disabled={regPending}
+                onChange={(e) => {
+                  onSelectFarm(e.target.value);
+                  setSelectedShedId("");
+                  setRegError("");
+                }}
+                className="h-10 w-full rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-sm"
+              >
+                {ownerFarms.map((f) => (
+                  <option key={f.farmId} value={f.farmId}>
+                    {f.farmName}
                   </option>
-                );
-              })}
-            </select>
-            {selectedShed && (
-              <p className="mt-1 text-[11px] font-medium text-[#24684d]">
-                Controller Display Name: <strong>{selectedShed.name} Controller</strong>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="controller-shed-select"
+                className="mb-1 block text-xs font-semibold text-[#173d30]"
+              >
+                Select Shed *
+              </label>
+              <select
+                id="controller-shed-select"
+                value={selectedShedId}
+                disabled={regPending}
+                onChange={(e) => {
+                  setSelectedShedId(e.target.value);
+                  setRegError("");
+                }}
+                className={`h-10 w-full rounded-[8px] border bg-white px-3 text-sm ${
+                  regError ? "border-[#dc2626]" : "border-[#d6e3d8]"
+                }`}
+              >
+                <option value="">
+                  {farmSheds.length > 0
+                    ? "Select a shed…"
+                    : "No active sheds in this farm"}
+                </option>
+                {farmSheds.map((s) => {
+                  const taken = assignedShedIds.has(s.id);
+                  return (
+                    <option key={s.id} value={s.id} disabled={taken}>
+                      {s.name}
+                      {taken ? " (Controller assigned)" : ""}
+                    </option>
+                  );
+                })}
+              </select>
+              {selectedShed && (
+                <p className="mt-1 text-[11px] font-medium text-[#24684d]">
+                  Display Name: <strong>{selectedShed.name} Controller</strong>
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="controller-mode-select"
+                className="mb-1 block text-xs font-semibold text-[#173d30]"
+              >
+                Controller Type *
+              </label>
+              <select
+                id="controller-mode-select"
+                value={controllerMode}
+                disabled={regPending}
+                onChange={(e) =>
+                  setControllerMode(
+                    e.target.value === "simulated" ? "simulated" : "physical",
+                  )
+                }
+                className="h-10 w-full rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-sm"
+              >
+                <option value="physical">Physical (ESP32 Wi-Fi)</option>
+                <option value="simulated">Simulated (Virtual 4-Sensor)</option>
+              </select>
+              <p className="mt-1 text-[11px] text-[#657a70]">
+                {controllerMode === "simulated"
+                  ? "Auto-creates Temp, Humidity, NH₃ & CO₂ sensors"
+                  : "Real ESP32 hardware; no artificial readings"}
               </p>
-            )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="controller-hw-id"
+                className="mb-1 block text-xs font-semibold text-[#173d30]"
+              >
+                Hardware ID (optional)
+              </label>
+              <input
+                id="controller-hw-id"
+                type="text"
+                value={deviceIdentifier}
+                disabled={regPending}
+                onChange={(e) => setDeviceIdentifier(e.target.value)}
+                placeholder="Auto-generated if blank"
+                className="h-10 w-full rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-sm"
+              />
+            </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="controller-hw-id"
-              className="mb-1 block text-xs font-semibold text-[#173d30]"
-            >
-              Hardware Identifier (optional)
-            </label>
-            <input
-              id="controller-hw-id"
-              type="text"
-              value={deviceIdentifier}
-              disabled={regPending}
-              onChange={(e) => setDeviceIdentifier(e.target.value)}
-              placeholder="Auto-generated if left blank"
-              className="h-10 w-full rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-sm"
-            />
-          </div>
+          {regError && (
+            <p role="alert" className="text-xs font-medium text-[#dc2626]">
+              {regError}
+            </p>
+          )}
 
           <div>
             <button
               type="submit"
               disabled={regPending || farmSheds.length === 0}
-              className="sf-btn-primary h-10 w-full rounded-[8px] px-4 text-xs"
+              className="sf-btn-primary h-10 rounded-[8px] px-5 text-xs"
             >
               {regPending ? "Registering…" : "Register Controller"}
             </button>
           </div>
-
-          {regError && (
-            <p role="alert" className="text-xs font-medium text-[#dc2626] sm:col-span-3">
-              {regError}
-            </p>
-          )}
         </form>
 
         {credential && (
           <div role="status" className="sf-summary-banner mt-4 p-4 text-sm">
             <strong className="text-[#173d30]">
-              {credential.name} registered — save these setup credentials
+              {credential.name} registered (
+              {credential.controllerMode === "simulated"
+                ? "Simulated — 4 virtual sensors created"
+                : "Physical ESP32"}
+              ) — save these setup credentials
             </strong>
             <p className="mt-1">Controller ID: {credential.deviceIdentifier}</p>
             <p className="break-all">Setup key: {credential.deviceKey}</p>
@@ -1170,10 +1225,10 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
             <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
               Search controllers
               <input
-                type="search"
+                type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Controller, shed, or ID…"
+                placeholder="Controller, shed, type, or ID…"
                 className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-normal"
               />
             </label>
@@ -1211,7 +1266,7 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
           <p className="mt-1 text-xs text-[#657a70]">
             {connectivity === "connected"
               ? "No controllers have checked in within the last 15 minutes."
-              : "Select a shed above to register its controller."}
+              : "Select a shed above to register a Physical or Simulated controller."}
           </p>
         </section>
       ) : (
@@ -1219,6 +1274,7 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
           {visible.map((d) => {
             const connected = d.isConnected ?? isControllerConnected(d);
             const revoked = !d.isActive || Boolean(d.revokedAt);
+            const isSim = d.controllerMode === "simulated";
             return (
               <article
                 key={d.id}
@@ -1228,7 +1284,9 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-3">
                       <span
-                        className={`grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${TILE_TONE_CLASSES.purple}`}
+                        className={`grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${
+                          isSim ? TILE_TONE_CLASSES.sky : TILE_TONE_CLASSES.purple
+                        }`}
                       >
                         <SmartIcon name="devices" size={32} animate="hover" />
                       </span>
@@ -1263,7 +1321,24 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
                     </span>
                   </div>
 
-                  <div className="mt-4 space-y-2 rounded-xl bg-[#f3f6f3] p-3 text-xs">
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        isSim
+                          ? "bg-[#e0f2fe] text-[#0369a1]"
+                          : "bg-[#f3e8ff] text-[#7e22ce]"
+                      }`}
+                    >
+                      {isSim ? "Simulated" : "Physical (ESP32)"}
+                    </span>
+                    {isSim && d.simulationRunning && (
+                      <span className="rounded-full bg-[#d1fae5] px-2.5 py-0.5 text-[11px] font-bold text-[#047857]">
+                        Simulation Running
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-3 space-y-2 rounded-xl bg-[#f3f6f3] p-3 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[#657a70]">Farm</span>
                       <span className="truncate font-semibold text-[#173d30]">
@@ -1277,9 +1352,15 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#657a70]">Connected Devices</span>
+                      <span className="text-[#657a70]">Equipment Devices</span>
                       <span className="font-bold text-[#173d30]">
-                        {d.connectedDeviceCount ?? 0}
+                        {d.equipmentDeviceCount ?? 0}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#657a70]">Registered Sensors</span>
+                      <span className="font-bold text-[#173d30]">
+                        {d.sensorNodeCount ?? 0}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
@@ -1298,7 +1379,7 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
                     href={`/dashboard/owner/devices/details?farm=${d.farmId}&id=${d.id}`}
                     className="sf-btn-primary inline-flex items-center gap-1 rounded-[8px] px-3 py-1.5 text-xs"
                   >
-                    Open Connected Devices
+                    {isSim ? "Open Simulation & Devices" : "Open Connected Devices"}
                     <ArrowUpRight size={13} aria-hidden="true" />
                   </Link>
 
@@ -1381,7 +1462,13 @@ function Workspace({
       {view === "team" && <TeamCardsView isOwnerRole={isOwnerRole} />}
       {view === "devices" &&
         (activeFarm ? (
-          <DevicesCardsView farm={activeFarm} />
+          <DevicesCardsView
+            farm={activeFarm}
+            ownerFarms={(user?.memberships ?? []).filter(
+              (m) => m.role === "FARM_OWNER",
+            )}
+            onSelectFarm={(id) => setFarmId(id)}
+          />
         ) : (
           <section className="sf-panel text-sm">
             No farms are currently assigned to your account.

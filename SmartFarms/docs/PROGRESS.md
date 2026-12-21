@@ -100,3 +100,13 @@ Recovered `AI & datasets/S1_Dataset.csv` (read-only), implemented poultry-specif
 - Applied additive migration `ShedControllerAndEquipmentDevices1765740013000` (`[X] 13`) to `SmartFarms_db` and `SmartFarms_test_db`.
 - Implemented shed-bound controller registration (shed dropdown, auto-generated display name, DB-enforced uniqueness), Controller Details with connected equipment devices, dedicated Shed Details pages (`/dashboard/{owner,manager}/sheds/details`), and shed-first Batch Management (`/production/batches`) with overall PKR financial summary bar and separated Current/Recent shed batch views.
 - Verified: backend build & `oxlint` (`0` warnings/errors across `110` files), `7` PostgreSQL E2E suites (`39` tests including `test/shed-controller-batch.e2e-spec.ts`), frontend `eslint` & `next build` (`66` static routes), and live Owner browser E2E (`0` console errors, `0` HTTP 4xx/5xx errors).
+
+
+---
+
+## Milestone 14 — Team Management Modal & Controller Simulation — Completed (`2026-12-21`)
+
+- Applied additive migration `ControllerModeAndSimulationState1765740014000` (`[X] 14`) to `SmartFarms_db` and `SmartFarms_test_db`.
+- Replaced the permanently visible Add Team Member form with `+ Add Team Member` modal (`AddTeamMemberModal`) and compact Farm/Status filter bar.
+- Added Physical vs Simulated controller registration with automatic 4-sensor virtual provisioning (`Temperature`, `Humidity`, `Ammonia`, `CO₂`), Start/Stop 10-second telemetry simulation (`SimulationController`/`SimulationService`) stored in PostgreSQL with `source = 'simulator'`, clear separation of Environmental Sensors vs Controllable Equipment, and strict separation preventing simulated commands on physical controllers.
+- Verified: backend build & `oxlint` (`0` warnings/errors across `114` files), `8` PostgreSQL E2E suites (`40` tests including `test/controller-simulation.e2e-spec.ts`), Python Edge Simulator unit tests (`7/7`), frontend `eslint` & `next build` (`66` static routes), and live Owner browser E2E (`0` console errors, `0` HTTP 4xx/5xx errors). Physical ESP32 hardware integration remains unverified until physical hardware testing is performed.
