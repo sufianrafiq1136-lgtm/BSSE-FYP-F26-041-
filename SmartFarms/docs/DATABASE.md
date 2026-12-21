@@ -133,3 +133,7 @@ Applied cleanly on `SmartFarms_db` and `SmartFarms_test_db` (`[X] 11`):
 - **14 — `ControllerModeAndSimulationState1765740014000` (`2026-12-21`)**:
   - Added `controller_mode` (`varchar(16) NOT NULL DEFAULT 'physical' CHECK (controller_mode IN ('physical', 'simulated'))`), `simulation_running` (`boolean NOT NULL DEFAULT false`), `simulation_started_at` (`timestamptz`), and `simulation_last_reading_at` (`timestamptz`) to `controller_devices`.
   - Added partial unique index `uq_sensor_nodes_controller_type_sim` on `sensor_nodes(controller_id, type) WHERE source = 'simulator' AND identifier LIKE 'sim\_%'` to prevent duplicate auto-provisioned virtual sensors per simulated controller.
+- **15 — `WorkerTaskManagement1765740015000` (`2026-12-21`)**:
+  - Added `worker_tasks` (farm/shed/worker-scoped task definitions with `frequency` `'daily'|'weekly'|'one_time'`, `priority` `'low'|'medium'|'high'`, `start_date`, `scheduled_time`, `due_date`, `timezone` `'Asia/Karachi'`, `is_active`).
+  - Added `worker_task_occurrences` with `UNIQUE (task_id, cycle_key)` (`uq_worker_task_occurrences_task_cycle`) to store independent recurring/one-time cycles with server-generated `completed_at`.
+  - Added `worker_task_activity_logs` for permanent audit/completion history (`created`, `updated`, `deactivated`, `reactivated`, `checked`, `unchecked`).

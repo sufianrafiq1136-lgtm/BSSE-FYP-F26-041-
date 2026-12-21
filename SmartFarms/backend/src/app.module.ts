@@ -1,4 +1,5 @@
 import { AlertsModule } from './alerts/alerts.module';
+import { TasksModule } from './tasks/tasks.module';
 import { HeatStressModule } from './heat-stress/heat-stress.module';
 import { PowerModule } from './power/power.module';
 import { TelemetryModule } from './telemetry/telemetry.module';
@@ -31,6 +32,7 @@ import { createTypeOrmModuleOptions } from './database/database.config';
     PowerModule,
     HeatStressModule,
     AlertsModule,
+    TasksModule,
   ],
   controllers: [AppController],
   providers: [

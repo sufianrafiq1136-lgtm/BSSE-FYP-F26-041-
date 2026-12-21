@@ -110,3 +110,13 @@ Recovered `AI & datasets/S1_Dataset.csv` (read-only), implemented poultry-specif
 - Replaced the permanently visible Add Team Member form with `+ Add Team Member` modal (`AddTeamMemberModal`) and compact Farm/Status filter bar.
 - Added Physical vs Simulated controller registration with automatic 4-sensor virtual provisioning (`Temperature`, `Humidity`, `Ammonia`, `CO₂`), Start/Stop 10-second telemetry simulation (`SimulationController`/`SimulationService`) stored in PostgreSQL with `source = 'simulator'`, clear separation of Environmental Sensors vs Controllable Equipment, and strict separation preventing simulated commands on physical controllers.
 - Verified: backend build & `oxlint` (`0` warnings/errors across `114` files), `8` PostgreSQL E2E suites (`40` tests including `test/controller-simulation.e2e-spec.ts`), Python Edge Simulator unit tests (`7/7`), frontend `eslint` & `next build` (`66` static routes), and live Owner browser E2E (`0` console errors, `0` HTTP 4xx/5xx errors). Physical ESP32 hardware integration remains unverified until physical hardware testing is performed.
+
+
+---
+
+## Milestone 15 — Team Management Role Filter & Worker Task Management — Completed (`2026-12-21`)
+
+- Applied additive migration `WorkerTaskManagement1765740015000` (`[X] 15`) to `SmartFarms_db` and `SmartFarms_test_db`.
+- Added Role dropdown filtering alongside Search, Farm Assignment, and Status in Team Management, plus a `Tasks` button on every worker card.
+- Built `TasksModule` (Daily/Weekly-Monday/One-Time recurring schedule engine in `Asia/Karachi`, restart-safe unique occurrences, permanent check/uncheck activity logs, worker edit prohibition, cross-farm isolation), Owner/Manager Worker Tasks pages (`/dashboard/{owner,manager}/team/tasks`) with `+ Add Task` / Edit modal, and worker-side `My Tasks` tab on `/dashboard/worker`.
+- Verified: backend build & `oxlint` (`0` warnings/errors across `123` files), `14` unit suites (`61` tests), `9` PostgreSQL E2E suites (`41` tests including `test/worker-tasks.e2e-spec.ts`), frontend `eslint` & `next build` (`68` static routes), and live Owner browser E2E (`0` console errors, `0` HTTP 4xx/5xx errors).

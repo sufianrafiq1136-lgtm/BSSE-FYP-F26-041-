@@ -213,3 +213,11 @@ All routes use the `/api/v1` prefix, `JwtAuthGuard`, and `@AllowedChannels(AuthC
 - `GET /api/v1/farms/:farmId/devices/:deviceId/simulation/status`: Returns `{ controllerId, controllerMode, simulationRunning, simulationStartedAt, simulationLastReadingAt, intervalSeconds, latestReadings }` (Owner-only `FARM_DEVICES_MANAGE`).
 - `POST /api/v1/farms/:farmId/devices/:deviceId/simulation/start`: Starts the 10-second virtual sensor ingestion loop (`TelemetryService.ingest()` with `source = 'simulator'`). Rejects physical controllers (`400`) and prevents concurrent loops for the same controller (Owner-only `FARM_DEVICES_MANAGE` + `CsrfGuard`).
 - `POST /api/v1/farms/:farmId/devices/:deviceId/simulation/stop`: Stops the active simulation loop and updates `simulation_running = false` (Owner-only `FARM_DEVICES_MANAGE` + `CsrfGuard`).
+
+### Worker Task Management (`2026-12-21`)
+- `GET /api/v1/farms/:farmId/workers/:workerId/tasks`: Owner & Manager (`FARM_MEMBERS_MANAGE_WORKERS`) workspace returning worker metadata, summary (`totalCurrent`, `completed`, `pending`, `overdue`, `completionPercentage`), filtered `currentTasks`, `inactiveTasks`, `historicalOccurrences`, `activityHistory`, and `sheds`. Supports `status`, `priority`, `frequency`, and `date` query filters.
+- `POST /api/v1/farms/:farmId/workers/:workerId/tasks`: Assigns a Daily, Weekly, or One-Time task (`Asia/Karachi`) to the worker and generates its current occurrence (`CsrfGuard`).
+- `PATCH /api/v1/farms/:farmId/tasks/:taskId`: Updates task details, schedule, priority, or `isActive` (`CsrfGuard`).
+- `DELETE /api/v1/farms/:farmId/tasks/:taskId`: Deactivates a task while preserving permanent historical records (`CsrfGuard`).
+- `GET /api/v1/farms/:farmId/my-tasks`: Worker-only (`WORKER_TASKS_SELF`, verified on-site controller channel) returning strictly the authenticated worker's own active tasks and summary.
+- `POST /api/v1/farms/:farmId/my-tasks/:occurrenceId/toggle`: Worker-only (`WORKER_TASKS_SELF` + `CsrfGuard`) toggling `{ completed: boolean }` on the worker's own current occurrence with server-generated timestamp and permanent `checked`/`unchecked` activity log.

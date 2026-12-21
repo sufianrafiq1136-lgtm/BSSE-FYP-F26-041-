@@ -190,3 +190,17 @@ Browser verification (`node test/production-browser.mjs --heat-stress` with Play
 | Python Edge Simulator Unit Tests | `Set-Location SmartFarms\edge; python -m unittest -v test_simulator.py` | Passed (`7/7` OK) |
 | Frontend Lint & Build | `Set-Location SmartFarms\frontend; npm run lint; npm run build` | Passed (`0` errors, `0` warnings; `66` static routes) |
 | Live Browser Verification (Farm Owner) | Desktop `1280×800` on `/dashboard/owner/team`, `/dashboard/owner/sheds`, `/dashboard/owner/devices`, `/dashboard/owner/devices/details`, `/dashboard/owner/sheds/details` (`SmartFarms_test_db`) | Passed (`0` console errors, `0` HTTP 4xx/5xx errors; verified `+ Add Team Member` modal inline red validation + creation + auto-refresh, Simulated 4-sensor controller registration, Start Simulation persisting live 4-sensor readings across reload and updating Shed Details dashboard, and Stop Simulation) |
+
+
+---
+
+## Team Management Role Filter & Worker Task Management Verification (`2026-12-21`)
+
+| Check | Command / Target | Result |
+| --- | --- | --- |
+| Migration (`[X] 15`) | `npm run migration:run` on `SmartFarms_db` and `SmartFarms_test_db` | Passed (`WorkerTaskManagement1765740015000` applied cleanly) |
+| Backend Build & Lint | `Set-Location SmartFarms\backend; npm run build; npm run lint` | Passed (`0` warnings, `0` errors across `123` files) |
+| Backend Unit Tests | `Set-Location SmartFarms\backend; npm test -- --runInBand` | Passed (`14` suites, `61` tests including `src/tasks/task-schedule.spec.ts`) |
+| Backend PostgreSQL E2E | `Set-Location SmartFarms\backend; npm run test:e2e -- --runInBand` | Passed (`9` suites, `41` tests including `test/worker-tasks.e2e-spec.ts` verifying Daily/Weekly/One-Time tasks, worker isolation, server-timestamped check/uncheck preserving history, recurring rollover, worker `403` edit denial, and cross-farm `404` isolation) |
+| Frontend Lint & Build | `Set-Location SmartFarms\frontend; npm run lint; npm run build` | Passed (`0` errors, `0` warnings; `68` static routes including `/dashboard/{owner,manager}/team/tasks`) |
+| Live Browser Verification (Farm Owner) | Desktop `1280×800` on `/dashboard/owner/team` and `/dashboard/owner/team/tasks` (`SmartFarms_test_db`) | Passed (`0` console errors, `0` HTTP 4xx/5xx errors; verified Role dropdown + Search combination, `Tasks` button on worker cards only, `+ Add Task` red inline validation, Daily/Weekly/One-Time creation, Priority filter & reset, Edit persistence across reload, and permanent Activity Log) |

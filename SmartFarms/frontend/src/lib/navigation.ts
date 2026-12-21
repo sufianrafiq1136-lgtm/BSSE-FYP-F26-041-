@@ -197,6 +197,7 @@ const ROLE_NAV_GROUPS: Record<EffectiveRole, NavGroup[]> = {
           href: "/dashboard/owner/team",
           icon: "users",
           tone: "sky",
+          matchPrefixes: ["/dashboard/owner/team"],
         },
         {
           label: "Devices & Controllers",
@@ -313,6 +314,7 @@ const ROLE_NAV_GROUPS: Record<EffectiveRole, NavGroup[]> = {
           href: "/dashboard/manager/team",
           icon: "users",
           tone: "sky",
+          matchPrefixes: ["/dashboard/manager/team"],
         },
         {
           label: "Reports",
@@ -347,14 +349,20 @@ const ROLE_NAV_GROUPS: Record<EffectiveRole, NavGroup[]> = {
       title: "Controller",
       items: [
         {
+          label: "My Tasks",
+          href: "/dashboard/worker?tab=tasks",
+          icon: "layers",
+          tone: "emerald",
+        },
+        {
           label: "Controller Overview",
-          href: "/dashboard/worker",
+          href: "/dashboard/worker?tab=overview",
           icon: "dashboard",
           tone: "sage",
         },
         {
           label: "Lighting Controls",
-          href: "/dashboard/worker#lighting",
+          href: "/dashboard/worker?tab=overview#lighting",
           icon: "lightbulb",
           tone: "amber",
         },

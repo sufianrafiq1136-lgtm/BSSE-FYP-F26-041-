@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUpRight,
+  ClipboardList,
   Layers,
   MapPin,
   Plus,
@@ -29,6 +30,7 @@ import { useScopeFilter } from "@/providers/scope-provider";
 import type {
   AuthMembership,
   ControllerDeviceSummary,
+  FarmRole,
 } from "@/types/auth";
 import {
   Field,
@@ -638,6 +640,7 @@ function TeamCardsView({ isOwnerRole }: { isOwnerRole: boolean }) {
   const queryClient = useQueryClient();
   const { farmId, shedId, setFarmId } = useScopeFilter();
   const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
   const [status, setStatus] = useState("all");
   const [addModalOpen, setAddModalOpen] = useState(false);
 
@@ -698,6 +701,14 @@ function TeamCardsView({ isOwnerRole }: { isOwnerRole: boolean }) {
     );
   }
 
+  const availableRoles: Array<FarmRole> = Array.from(
+    new Set<FarmRole>([
+      "FARM_MANAGER",
+      "FARM_WORKER",
+      ...teamQuery.data.map((m) => m.role),
+    ]),
+  );
+
   const members = teamQuery.data.filter((m) => {
     const matchesSearch = (
       m.name +
@@ -710,17 +721,22 @@ function TeamCardsView({ isOwnerRole }: { isOwnerRole: boolean }) {
     )
       .toLowerCase()
       .includes(search.toLowerCase());
+    const matchesRole = roleFilter === "all" || m.role === roleFilter;
     const matchesStatus =
       status === "all" || m.isActive === (status === "active");
-    return matchesSearch && matchesStatus;
+    return matchesSearch && matchesRole && matchesStatus;
   });
+
+  const teamBase = isOwnerRole
+    ? "/dashboard/owner/team"
+    : "/dashboard/manager/team";
 
   return (
     <div className="space-y-5">
       {/* Compact Header Action & Filter Bar */}
       <section className="sf-card p-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3 lg:max-w-2xl">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
               Search team
               <input
@@ -742,6 +758,21 @@ function TeamCardsView({ isOwnerRole }: { isOwnerRole: boolean }) {
                 {operationalMemberships.map((m) => (
                   <option key={m.farmId} value={m.farmId}>
                     {m.farmName}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-[#173d30]">
+              Role
+              <select
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+                className="h-9 w-full rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-medium text-[#173d30] outline-none focus:border-[#24684d]"
+              >
+                <option value="all">All Roles</option>
+                {availableRoles.map((r) => (
+                  <option key={r} value={r}>
+                    {formatRoleLabel(r)}
                   </option>
                 ))}
               </select>
@@ -862,31 +893,43 @@ function TeamCardsView({ isOwnerRole }: { isOwnerRole: boolean }) {
                   </div>
                 </div>
 
-                {canEdit && (
-                  <details className="mt-4 border-t border-[#e2ebe3] pt-3 text-xs">
-                    <summary className="cursor-pointer font-semibold text-[#24684d]">
-                      Edit assignment
-                    </summary>
-                    <div className="mt-2 rounded-lg bg-[#f3f6f3] p-3">
-                      <SaveForm
-                        submit="Save assignment"
-                        refresh={invalidateAll}
-                        action={(d) =>
-                          api.patch(
-                            `/api/v1/farms/${m.farmId}/members/${m.id}`,
-                            {
-                              role: d.get("role"),
-                              isActive: d.get("status") === "active",
-                            },
-                          )
-                        }
-                      >
-                        {roleSelect(isFarmOwnerOnThisFarm, m.role)}
-                        <StatusSelect active={m.isActive} />
-                      </SaveForm>
-                    </div>
-                  </details>
-                )}
+                <div className="mt-4 space-y-2.5 border-t border-[#e2ebe3] pt-3 text-xs">
+                  {m.role === "FARM_WORKER" && (
+                    <Link
+                      href={`${teamBase}/tasks?farm=${m.farmId}&worker=${m.userId}`}
+                      className="sf-btn-primary inline-flex w-full items-center justify-center gap-1.5 rounded-[8px] px-3 py-2 text-xs"
+                    >
+                      <ClipboardList size={14} aria-hidden="true" />
+                      Tasks
+                    </Link>
+                  )}
+
+                  {canEdit && (
+                    <details className="text-xs">
+                      <summary className="cursor-pointer font-semibold text-[#24684d]">
+                        Edit assignment
+                      </summary>
+                      <div className="mt-2 rounded-lg bg-[#f3f6f3] p-3">
+                        <SaveForm
+                          submit="Save assignment"
+                          refresh={invalidateAll}
+                          action={(d) =>
+                            api.patch(
+                              `/api/v1/farms/${m.farmId}/members/${m.id}`,
+                              {
+                                role: d.get("role"),
+                                isActive: d.get("status") === "active",
+                              },
+                            )
+                          }
+                        >
+                          {roleSelect(isFarmOwnerOnThisFarm, m.role)}
+                          <StatusSelect active={m.isActive} />
+                        </SaveForm>
+                      </div>
+                    </details>
+                  )}
+                </div>
               </article>
             );
           })}

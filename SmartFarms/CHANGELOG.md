@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Team Management Role Filter & Worker Task Management (`2026-12-21`)**:
+  - Added additive PostgreSQL migration `WorkerTaskManagement1765740015000` (`[X] 15`) creating `worker_tasks`, `worker_task_occurrences` (`UNIQUE (task_id, cycle_key)`), and immutable `worker_task_activity_logs`.
+  - Built `TasksModule` (`task-schedule.ts`, `tasks.service.ts`, `tasks.controller.ts`) supporting Daily (resets daily), Weekly (resets every Monday), and One-Time (no automatic reset) tasks in `Asia/Karachi`, server-generated completion timestamps, check/uncheck history preservation, `Permission.WORKER_TASKS_SELF` (on-site controller channel only), worker edit prohibition (`403`), and cross-farm isolation (`404`).
+  - Added **Role** dropdown filtering alongside Search, Farm Assignment, and Status in Team Management (`farm-workspace.tsx`) and a **`Tasks`** button on every worker card.
+  - Added dedicated Worker Task Management views (`/dashboard/{owner,manager}/team/tasks`, `worker-tasks-view.tsx`, `add-edit-task-modal.tsx`) with summary bar, multi-facet filters, modal-only task creation/editing, and separated Completion History & Past Cycles.
+  - Added worker-side **`My Tasks`** tab on `/dashboard/worker` for verified on-site workers to view and check/uncheck only their own current task occurrences.
+  - Added `src/tasks/task-schedule.spec.ts` (6 unit tests) and `test/worker-tasks.e2e-spec.ts` verifying full task lifecycle, worker isolation, check/uncheck history preservation, and recurring rollover.
 - **Team Management Modal, Physical/Simulated Controller Registration & 4-Sensor Virtual Simulation (`2026-12-21`)**:
   - Added additive PostgreSQL migration `ControllerModeAndSimulationState1765740014000` (`[X] 14`) adding `controller_mode` (`'physical' | 'simulated'`), `simulation_running`, `simulation_started_at`, and `simulation_last_reading_at` to `controller_devices`, plus partial unique index `uq_sensor_nodes_controller_type_sim` (`WHERE source = 'simulator' AND identifier LIKE 'sim\_%'`) preventing duplicate auto-provisioned virtual sensors.
   - Updated `DeviceAuthService` to auto-create four virtual sensors (`Temperature`, `Humidity`, `Ammonia (NH₃)`, `CO₂`) with 10-second `sensor_schedules` on `simulated` controller registration and return `equipmentDeviceCount`, `sensorNodeCount`, and enriched `sensorNodes` with latest telemetry readings.

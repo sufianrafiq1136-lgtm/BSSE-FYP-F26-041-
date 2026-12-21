@@ -111,3 +111,18 @@ Implement **C5 (Fixed-Camera Bird Activity Heatmaps & Possible Dead-Bird Flags)*
   - Upgraded `controller-details.tsx` with the Virtual Sensor Simulation panel (`Start Simulation`, `Stop Simulation`, `Running`/`Stopped`, `Simulated Data` badge, 5s polling), Physical ESP32 hardware-pending notice, and separated `Environmental Sensors` vs `Controllable Equipment` sections.
 - **Verification**: Backend build & `oxlint` (`0` warnings/errors, `114` files), `8` PostgreSQL E2E suites (`40` tests including `test/controller-simulation.e2e-spec.ts`), Python Edge Simulator unit tests (`7/7`), frontend `eslint` & `next build` (`66` static routes), and live browser verification (`1280×800`, `0` console errors, `0` HTTP 4xx/5xx errors).
 - **Hardware Status**: Physical ESP32 Wi-Fi controller hardware integration has **not** been hardware-tested and remains pending physical hardware verification; physical controllers never generate artificial readings.
+
+
+---
+
+## 11. Latest Milestone Update — Team Management Role Filter & Worker Task Management (`2026-12-21`)
+
+- **Database**: Applied additive migration `WorkerTaskManagement1765740015000` (`[X] 15`) on `SmartFarms_db` and `SmartFarms_test_db` creating `worker_tasks`, `worker_task_occurrences` (with `uq_worker_task_occurrences_task_cycle` on `(task_id, cycle_key)`), and permanent `worker_task_activity_logs`.
+- **Backend**:
+  - Added `Permission.WORKER_TASKS_SELF` granted to `FarmRole.FARM_WORKER` (still strictly restricted to `AuthChannel.ON_SITE_CONTROLLER`).
+  - Built `TasksModule` (`task-schedule.ts`, `tasks.entities.ts`, `tasks.dto.ts`, `tasks.service.ts`, `tasks.controller.ts`) with `Asia/Karachi` recurring schedule engine (Daily resets each day, Weekly resets each Monday, One-Time never auto-resets), restart-safe `ON CONFLICT DO NOTHING` occurrence generation, server-generated completion timestamps, check/uncheck activity logging preserving prior completions, strict worker edit/delete prohibition (`403`), and cross-farm isolation (`404`).
+- **Frontend**:
+  - Added the **Role** dropdown filter (`All Roles`, `Farm Manager`, `Farm Worker`, plus any backend roles) alongside Search, Farm Assignment, and Status in `farm-workspace.tsx`, plus a **`Tasks`** button on every worker profile card.
+  - Built `AddEditTaskModal` (`add-edit-task-modal.tsx`) and `WorkerTasksPage` (`worker-tasks-view.tsx`) at `/dashboard/{owner,manager}/team/tasks` with compact summary metrics, Status/Priority/Frequency/Date filters, Current Tasks cards, Inactive Tasks toggle, and separated Completion History & Past Cycles views.
+  - Added the dedicated **`My Tasks`** tab on `/dashboard/worker` (`dashboard/worker/page.tsx`) and `ROLE_NAV_GROUPS.FARM_WORKER` (`navigation.ts`) allowing verified on-site workers to check/uncheck only their own current task occurrences with zero admin/edit controls.
+- **Verification**: Backend `nest build` & `oxlint` (`0` warnings/errors across `123` files), `14` unit suites (`61` tests including `task-schedule.spec.ts`), `9` PostgreSQL E2E suites (`41` tests including `test/worker-tasks.e2e-spec.ts`), frontend `eslint` & `next build` (`68` static routes), and live browser verification (`1280×800`, `0` console errors, `0` HTTP 4xx/5xx errors).

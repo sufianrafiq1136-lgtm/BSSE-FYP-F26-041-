@@ -13,6 +13,7 @@ export enum Permission {
   ENVIRONMENT_SETTINGS_MANAGE = 'environment:settings:manage',
   ENVIRONMENT_CLOSED_LOOP_CONTROL = 'environment:closed_loop:control',
   LIGHTING_CONTROL = 'lighting:control',
+  WORKER_TASKS_SELF = 'worker:tasks:self',
 }
 
 export const PLATFORM_ROLE_PERMISSIONS: Readonly<
@@ -46,7 +47,10 @@ export const FARM_ROLE_PERMISSIONS: Readonly<
     Permission.ENVIRONMENT_CLOSED_LOOP_CONTROL,
     Permission.LIGHTING_CONTROL,
   ],
-  [FarmRole.FARM_WORKER]: [Permission.LIGHTING_CONTROL],
+  [FarmRole.FARM_WORKER]: [
+    Permission.LIGHTING_CONTROL,
+    Permission.WORKER_TASKS_SELF,
+  ],
 };
 
 export function getPermissionsForFarmRole(

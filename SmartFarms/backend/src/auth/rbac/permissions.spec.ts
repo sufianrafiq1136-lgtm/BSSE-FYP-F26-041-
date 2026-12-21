@@ -25,7 +25,10 @@ describe('RBAC permissions policy', () => {
       AuthChannel.SMARTPHONE,
     );
 
-    expect(controllerPerms).toEqual([Permission.LIGHTING_CONTROL]);
+    expect(controllerPerms).toEqual([
+      Permission.LIGHTING_CONTROL,
+      Permission.WORKER_TASKS_SELF,
+    ]);
     expect(controllerPerms).not.toContain(Permission.ENVIRONMENT_SETTINGS_MANAGE);
     expect(controllerPerms).not.toContain(
       Permission.ENVIRONMENT_CLOSED_LOOP_CONTROL,
