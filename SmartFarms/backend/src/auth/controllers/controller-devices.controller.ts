@@ -16,7 +16,10 @@ import {
   CurrentUser,
   RequirePermissions,
 } from '../decorators/auth.decorators';
-import { CreateControllerDeviceDto } from '../dto/auth.dto';
+import {
+  CreateControllerDeviceDto,
+  CreateEquipmentDeviceDto,
+} from '../dto/auth.dto';
 import { CsrfGuard } from '../guards/csrf.guard';
 import { FarmScopeGuard } from '../guards/farm-scope.guard';
 import { RbacGuard } from '../guards/rbac.guard';
@@ -45,6 +48,24 @@ export class ControllerDevicesController {
       throw new UnauthorizedException('Authentication required.');
     }
     return this.deviceAuthService.createDevice(farmId, user.id, dto);
+  }
+
+  @Get(':deviceId/details')
+  getDeviceDetails(
+    @Param('farmId', ParseUUIDPipe) farmId: string,
+    @Param('deviceId', ParseUUIDPipe) deviceId: string,
+  ) {
+    return this.deviceAuthService.getDeviceDetails(farmId, deviceId);
+  }
+
+  @Post(':deviceId/equipment')
+  @HttpCode(HttpStatus.CREATED)
+  addEquipment(
+    @Param('farmId', ParseUUIDPipe) farmId: string,
+    @Param('deviceId', ParseUUIDPipe) deviceId: string,
+    @Body() dto: CreateEquipmentDeviceDto,
+  ) {
+    return this.deviceAuthService.addEquipmentDevice(farmId, deviceId, dto);
   }
 
   @Post(':deviceId/rotate-key')

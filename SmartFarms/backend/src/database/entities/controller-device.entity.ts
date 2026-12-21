@@ -21,6 +21,9 @@ export class ControllerDeviceEntity {
   @Column({ name: 'farm_id', type: 'uuid' })
   farmId: string;
 
+  @Column({ name: 'shed_id', type: 'uuid', nullable: true })
+  shedId: string | null;
+
   @Column({
     name: 'device_identifier',
     type: 'varchar',

@@ -196,3 +196,14 @@ All routes use the `/api/v1` prefix, `JwtAuthGuard`, and `@AllowedChannels(AuthC
 - `POST /api/v1/platform/farms` accepts `{ name, code, maxOwners? (default 1, min 1), isActive? (default true) }`, preserves leading zeros in `code`, and returns `409 Conflict` with `Farm code "<code>" already exists. Please enter a unique farm code.` on duplicates.
 - `PATCH /api/v1/platform/farms/:id` updates `{ name, code, maxOwners?, isActive }` inside a `FOR UPDATE` transaction and rejects (`400`) reducing `maxOwners` below `assignedOwnersCount`.
 - `POST /api/v1/platform/farms/:id/owners`, `POST /api/v1/platform/farms/:id/assign-owner`, and `PATCH /api/v1/platform/farms/:id/owners/:userId` (supporting optional `targetFarmId` reassignment) enforce `max_owners` capacity with `FOR UPDATE` row locking to prevent concurrent over-assignment, block inactive farms (`400`) and duplicate assignments (`409`), and release slots on deactivation or reassignment.
+
+
+---
+
+## Shed Details, Controller Equipment & Shed-First Batch Summary API (`2026-12-21`)
+
+- `POST /api/v1/farms/:farmId/devices`: Accepts `shedId` (auto-generating `<Shed Name> Controller`), rejects duplicate active shed controllers (`409 Conflict`), and preserves optional `deviceIdentifier`.
+- `GET /api/v1/farms/:farmId/devices/:deviceId/details`: Returns controller metadata (`farmName`, `shedName`, `isConnected`), registered `equipmentDevices`, and attached `sensorNodes`.
+- `POST /api/v1/farms/:farmId/devices/:deviceId/equipment`: Registers connected equipment (`ventilation_fan`, `light`, `heater`, `cooling_pad`, `air_inlet`) under the controller and shed.
+- `GET /api/v1/overview/sheds/:shedId`: Returns independent shed environment (`temperatureC`, `humidityRh`, `ammoniaPpm`, `co2Ppm`, `riskLevel`), assigned controller (or `null`), connected devices, `currentBatches`, and `recentBatches` (financial fields Owner-only).
+- `GET /api/v1/overview/batches-summary?farmId=`: Returns `All Farms` or farm-scoped overall batch & PKR financial summary (`totalSheds`, `activeBatches`, `completedBatches`, `totalHistoricalBatches`, `totalCurrentChicks`, `totalChickPurchaseCostPkr`, `totalAdditionalExpensesPkr`, `totalInvestmentPkr`) plus per-shed summary cards (financial fields strictly Owner-only; `null` for Farm Managers).

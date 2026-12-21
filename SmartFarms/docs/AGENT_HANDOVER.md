@@ -85,3 +85,13 @@ Implement **C5 (Fixed-Camera Bird Activity Heatmaps & Possible Dead-Bird Flags)*
 - **Backend**: Implemented `FOR UPDATE` transaction-safe owner capacity enforcement, leading-zero-preserving unique farm code conflict messages, minimum-capacity reduction validation, and owner farm reassignment slot release in `PlatformController`.
 - **Frontend**: Added `CreateFarmModal` (`+ Create New Farm` popup in Create Owner preserving entered owner fields and auto-selecting new farm), Maximum Owners in Create/Edit Farm, capacity-filtered Select Farm dropdowns (`Farm Name (X/Y assigned)`), Edit Owner retaining full current farm, and unified red inline validation.
 - **Verification**: Backend build & `oxlint` (`0` warnings/errors, `108` files), `6` PostgreSQL E2E suites (`37` tests), frontend `eslint` & `next build` (`63` routes), and live Super Admin browser E2E (`0` console errors, `0` HTTP 4xx/5xx errors).
+
+
+---
+
+## 9. Latest Milestone Update — Shed, Controller, Devices & Shed-First Batch Management (`2026-12-21`)
+
+- **Database**: Applied additive migration `ShedControllerAndEquipmentDevices1765740013000` (`[X] 13`) on `SmartFarms_db` and `SmartFarms_test_db` (`controller_devices.shed_id` + `uq_controller_devices_active_shed` + `controller_equipment_devices`).
+- **Backend**: Updated controller registration to bind to sheds with auto-generated display names and DB-enforced uniqueness, added controller details + equipment registration endpoints, added `GET /api/v1/overview/sheds/:shedId` and `GET /api/v1/overview/batches-summary?farmId=` with Owner-only PKR financial aggregation and zero double-counting.
+- **Frontend**: Added `/dashboard/{owner,manager}/sheds/details`, `/dashboard/owner/devices/details`, shed-dropdown controller registration, and shed-first Batch Management (`/production/batches`) with overall summary bar, clickable shed cards, and separated Current/Recent shed batch views.
+- **Verification**: Backend build & `oxlint` (`0` warnings/errors, `110` files), `7` PostgreSQL E2E suites (`39` tests), frontend `eslint` & `next build` (`66` static routes), and live browser verification (`0` console errors, `0` HTTP 4xx/5xx errors).

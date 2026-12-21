@@ -54,10 +54,15 @@ export interface LoginResponse {
 export interface ControllerDeviceSummary {
   id: string;
   farmId: string;
+  farmName?: string;
+  shedId?: string | null;
+  shedName?: string | null;
   deviceIdentifier: string;
   name: string;
   deviceType: "ON_SITE_CONTROLLER" | "BENCH_TESTBED_CONTROLLER";
   isActive: boolean;
+  isConnected?: boolean;
+  connectedDeviceCount?: number;
   revokedAt: string | null;
   lastSeenAt: string | null;
   createdAt: string;

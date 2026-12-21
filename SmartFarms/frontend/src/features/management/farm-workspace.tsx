@@ -16,7 +16,7 @@ import { useState } from "react";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { AppShell } from "@/components/layout/app-shell";
 import { SmartIcon } from "@/components/shared/smart-icon";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { TILE_TONE_CLASSES } from "@/lib/navigation";
 import {
   fetchOverviewSummary,
@@ -291,9 +291,11 @@ function FarmsCardsView({ home }: { home: string }) {
 function ShedsCardsView({
   primaryFarm,
   isOwnerRole,
+  home,
 }: {
   primaryFarm?: AuthMembership;
   isOwnerRole: boolean;
+  home: string;
 }) {
   const queryClient = useQueryClient();
   const { farmId, shedId, setFarmId, setShedId, resetScope } = useScopeFilter();
@@ -493,7 +495,7 @@ function ShedsCardsView({
                       </span>
                       <div className="min-w-0">
                         <Link
-                          href={`/environment/conditions?farm=${shed.farmId}&shed=${shed.id}`}
+                          href={`${home}/sheds/details?shed=${shed.id}`}
                           onClick={() => {
                             setFarmId(shed.farmId);
                             setShedId(shed.id);
@@ -525,15 +527,24 @@ function ShedsCardsView({
 
                   <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl bg-[#f3f6f3] p-3 text-xs">
                     <div>
-                      <p className="text-[11px] text-[#657a70]">Capacity</p>
-                      <p className="font-bold text-[#173d30]">
-                        {shed.capacity !== null
-                          ? `${shed.capacity.toLocaleString()} birds`
-                          : "Not set"}
+                      <p className="text-[11px] text-[#657a70]">Controller</p>
+                      <p className="truncate font-bold text-[#173d30]">
+                        {shed.controllerName ? (
+                          <span className="inline-flex items-center gap-1">
+                            <span
+                              className={`h-2 w-2 rounded-full ${shed.controllerOnline ? "bg-[#24684d]" : "bg-[#94a3b8]"}`}
+                            />
+                            {shed.controllerName}
+                          </span>
+                        ) : (
+                          <span className="font-medium text-[#657a70]">
+                            No Controller Assigned
+                          </span>
+                        )}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-[#657a70]">Active Batch</p>
+                      <p className="text-[11px] text-[#657a70]">Current Batch</p>
                       <p className="truncate font-bold text-[#173d30]">
                         {shed.activeBatchCode ?? "None"}
                       </p>
@@ -548,13 +559,15 @@ function ShedsCardsView({
                     </div>
                     <div>
                       <p className="text-[11px] text-[#657a70]">
-                        Environment Risk
+                        Environment
                       </p>
                       <span
                         className={`mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${riskBadgeClasses(shed.latestRiskLevel)}`}
                       >
                         <Thermometer size={11} aria-hidden="true" />
-                        {shed.latestRiskLevel ?? "Not assessed"}
+                        {shed.latestTempC !== null
+                          ? `${shed.latestTempC.toFixed(1)}°C`
+                          : shed.latestRiskLevel ?? "No data"}
                       </span>
                     </div>
                   </div>
@@ -563,20 +576,22 @@ function ShedsCardsView({
                 <div className="mt-4 border-t border-[#e2ebe3] pt-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
-                      href={`/environment/conditions?farm=${shed.farmId}&shed=${shed.id}`}
+                      href={`${home}/sheds/details?shed=${shed.id}`}
+                      onClick={() => {
+                        setFarmId(shed.farmId);
+                        setShedId(shed.id);
+                      }}
                       className="sf-btn-primary inline-flex items-center gap-1 rounded-[8px] px-3 py-1.5 text-xs"
                     >
-                      Shed Conditions
+                      Open Shed
                     </Link>
-                    {shed.activeBatchId && (
-                      <Link
-                        href={`/production/details?farm=${shed.farmId}&shed=${shed.id}&batch=${shed.activeBatchId}`}
-                        className="inline-flex items-center gap-1 rounded-[8px] border border-[#d6e3d8] bg-white px-3 py-1.5 text-xs font-semibold text-[#173d30] hover:bg-[#e5f2e8]"
-                      >
-                        <Layers size={12} aria-hidden="true" />
-                        Batch Details
-                      </Link>
-                    )}
+                    <Link
+                      href={`/production/batches?farm=${shed.farmId}&shed=${shed.id}`}
+                      className="inline-flex items-center gap-1 rounded-[8px] border border-[#d6e3d8] bg-white px-3 py-1.5 text-xs font-semibold text-[#173d30] hover:bg-[#e5f2e8]"
+                    >
+                      <Layers size={12} aria-hidden="true" />
+                      Batches
+                    </Link>
                   </div>
 
                   {canEditShed && (
@@ -912,18 +927,31 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
     `farms/${farm.farmId}/devices`,
     farm.role === "FARM_OWNER",
   );
+  const overview = useQuery({
+    queryKey: ["overview-summary", farm.farmId, "all"],
+    enabled: farm.role === "FARM_OWNER",
+    queryFn: () => fetchOverviewSummary({ farmId: farm.farmId }),
+    staleTime: 15_000,
+  });
+
+  const [selectedShedId, setSelectedShedId] = useState("");
+  const [deviceIdentifier, setDeviceIdentifier] = useState("");
+  const [regError, setRegError] = useState("");
+  const [regPending, setRegPending] = useState(false);
+
   const [search, setSearch] = useState("");
   const [connectivity, setConnectivity] = useState(() =>
     readQueryParam("connectivity", "all"),
   );
   const [credential, setCredential] = useState<{
+    name: string;
     deviceIdentifier: string;
     deviceKey: string;
   } | null>(null);
 
   const refreshDevices = async () => {
     await queryClient.invalidateQueries({ queryKey: ["overview-summary"] });
-    await devices.refetch();
+    await Promise.all([devices.refetch(), overview.refetch()]);
   };
 
   if (farm.role !== "FARM_OWNER") {
@@ -959,9 +987,57 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
     );
   }
 
+  const farmSheds = (overview.data?.sheds ?? []).filter(
+    (s) => s.farmId === farm.farmId && s.isActive,
+  );
+  const assignedShedIds = new Set(
+    devices.data
+      .filter((d) => d.isActive && !d.revokedAt && d.shedId)
+      .map((d) => d.shedId as string),
+  );
+  const selectedShed = farmSheds.find((s) => s.id === selectedShedId) ?? null;
+
+  const handleRegisterController = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (regPending) return;
+    if (!selectedShedId) {
+      setRegError("Select an active shed without an assigned controller.");
+      return;
+    }
+    setRegPending(true);
+    setRegError("");
+    try {
+      const payload: { shedId: string; deviceIdentifier?: string } = {
+        shedId: selectedShedId,
+      };
+      if (deviceIdentifier.trim()) {
+        payload.deviceIdentifier = deviceIdentifier.trim();
+      }
+      const res = await api.post(`${base}/devices`, payload);
+      setCredential(res.data);
+      setSelectedShedId("");
+      setDeviceIdentifier("");
+      await refreshDevices();
+    } catch (err) {
+      setRegError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not register controller. Please check the shed selection.",
+      );
+    } finally {
+      setRegPending(false);
+    }
+  };
+
   const visible = devices.data.filter((d) => {
-    const connected = isControllerConnected(d);
-    const matchesSearch = (d.name + " " + d.deviceIdentifier)
+    const connected = d.isConnected ?? isControllerConnected(d);
+    const matchesSearch = (
+      d.name +
+      " " +
+      d.deviceIdentifier +
+      " " +
+      (d.shedName ?? "")
+    )
       .toLowerCase()
       .includes(search.toLowerCase());
     if (!matchesSearch) return false;
@@ -974,8 +1050,13 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
   return (
     <div className="space-y-5">
       <section className="sf-panel">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2>Register a controller</h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="!mb-0">Register a Shed Controller</h2>
+            <p className="text-xs text-[#657a70]">
+              Select a shed to assign its controller. Each shed can have one active controller.
+            </p>
+          </div>
           <Link
             href={`/environment/nodes?farm=${farm.farmId}`}
             className="text-xs font-semibold text-[#24684d] hover:underline"
@@ -983,22 +1064,92 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
             View Sensor Nodes →
           </Link>
         </div>
-        <SaveForm
-          submit="Register controller"
-          refresh={refreshDevices}
-          action={async (d) =>
-            setCredential(
-              (await api.post(`${base}/devices`, { name: d.get("name") })).data,
-            )
-          }
+
+        <form
+          onSubmit={(e) => void handleRegisterController(e)}
+          noValidate
+          className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end"
         >
-          <Field label="Controller name" name="name" />
-        </SaveForm>
+          <div>
+            <label
+              htmlFor="controller-shed-select"
+              className="mb-1 block text-xs font-semibold text-[#173d30]"
+            >
+              Select Shed *
+            </label>
+            <select
+              id="controller-shed-select"
+              value={selectedShedId}
+              disabled={regPending}
+              onChange={(e) => {
+                setSelectedShedId(e.target.value);
+                setRegError("");
+              }}
+              className={`h-10 w-full rounded-[8px] border bg-white px-3 text-sm ${
+                regError ? "border-[#dc2626]" : "border-[#d6e3d8]"
+              }`}
+            >
+              <option value="">
+                {farmSheds.length > 0
+                  ? "Select a shed…"
+                  : "No active sheds registered in this farm"}
+              </option>
+              {farmSheds.map((s) => {
+                const taken = assignedShedIds.has(s.id);
+                return (
+                  <option key={s.id} value={s.id} disabled={taken}>
+                    {s.name} — {s.farmName}
+                    {taken ? " (Controller assigned)" : ""}
+                  </option>
+                );
+              })}
+            </select>
+            {selectedShed && (
+              <p className="mt-1 text-[11px] font-medium text-[#24684d]">
+                Controller Display Name: <strong>{selectedShed.name} Controller</strong>
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label
+              htmlFor="controller-hw-id"
+              className="mb-1 block text-xs font-semibold text-[#173d30]"
+            >
+              Hardware Identifier (optional)
+            </label>
+            <input
+              id="controller-hw-id"
+              type="text"
+              value={deviceIdentifier}
+              disabled={regPending}
+              onChange={(e) => setDeviceIdentifier(e.target.value)}
+              placeholder="Auto-generated if left blank"
+              className="h-10 w-full rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-sm"
+            />
+          </div>
+
+          <div>
+            <button
+              type="submit"
+              disabled={regPending || farmSheds.length === 0}
+              className="sf-btn-primary h-10 w-full rounded-[8px] px-4 text-xs"
+            >
+              {regPending ? "Registering…" : "Register Controller"}
+            </button>
+          </div>
+
+          {regError && (
+            <p role="alert" className="text-xs font-medium text-[#dc2626] sm:col-span-3">
+              {regError}
+            </p>
+          )}
+        </form>
 
         {credential && (
           <div role="status" className="sf-summary-banner mt-4 p-4 text-sm">
             <strong className="text-[#173d30]">
-              Save these details to set up the controller
+              {credential.name} registered — save these setup credentials
             </strong>
             <p className="mt-1">Controller ID: {credential.deviceIdentifier}</p>
             <p className="break-all">Setup key: {credential.deviceKey}</p>
@@ -1022,7 +1173,7 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Name or device ID…"
+                placeholder="Controller, shed, or ID…"
                 className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-normal"
               />
             </label>
@@ -1034,7 +1185,7 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
                 className="h-9 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-medium"
               >
                 <option value="all">All controllers</option>
-                <option value="connected">Connected (last 15m)</option>
+                <option value="connected">Online (last 15m)</option>
                 <option value="offline">Offline</option>
                 <option value="revoked">Revoked / Inactive</option>
               </select>
@@ -1043,7 +1194,7 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
 
           <button
             type="button"
-            onClick={() => void devices.refetch()}
+            onClick={() => void refreshDevices()}
             className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#d6e3d8] bg-white px-3 text-xs font-semibold text-[#173d30] hover:bg-[#e5f2e8]"
           >
             <RefreshCw size={13} aria-hidden="true" />
@@ -1055,23 +1206,23 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
       {visible.length === 0 ? (
         <section className="sf-card p-8 text-center">
           <p className="text-sm font-semibold text-[#173d30]">
-            No matching controllers found
+            No registered controllers found
           </p>
           <p className="mt-1 text-xs text-[#657a70]">
             {connectivity === "connected"
               ? "No controllers have checked in within the last 15 minutes."
-              : "Register a controller above or adjust your filter."}
+              : "Select a shed above to register its controller."}
           </p>
         </section>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {visible.map((d) => {
-            const connected = isControllerConnected(d);
+            const connected = d.isConnected ?? isControllerConnected(d);
             const revoked = !d.isActive || Boolean(d.revokedAt);
             return (
               <article
                 key={d.id}
-                className="sf-card group flex flex-col justify-between p-5"
+                className="sf-card group flex flex-col justify-between p-5 transition hover:border-[#24684d]/50"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
@@ -1082,9 +1233,13 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
                         <SmartIcon name="devices" size={32} animate="hover" />
                       </span>
                       <div className="min-w-0">
-                        <h3 className="truncate text-base font-bold text-[#173d30]">
-                          {d.name}
-                        </h3>
+                        <Link
+                          href={`/dashboard/owner/devices/details?farm=${d.farmId}&id=${d.id}`}
+                          className="inline-flex items-center gap-1 text-base font-bold text-[#173d30] hover:text-[#24684d]"
+                        >
+                          <span className="truncate">{d.name}</span>
+                          <ArrowUpRight size={14} aria-hidden="true" />
+                        </Link>
                         <p className="truncate font-mono text-[11px] text-[#657a70]">
                           {d.deviceIdentifier}
                         </p>
@@ -1104,11 +1259,29 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
                       ) : (
                         <WifiOff size={11} aria-hidden="true" />
                       )}
-                      {connected ? "Connected" : revoked ? "Revoked" : "Offline"}
+                      {connected ? "Online" : revoked ? "Revoked" : "Offline"}
                     </span>
                   </div>
 
-                  <div className="mt-4 rounded-xl bg-[#f3f6f3] p-3 text-xs">
+                  <div className="mt-4 space-y-2 rounded-xl bg-[#f3f6f3] p-3 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#657a70]">Farm</span>
+                      <span className="truncate font-semibold text-[#173d30]">
+                        {d.farmName ?? farm.farmName}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#657a70]">Assigned Shed</span>
+                      <span className="truncate font-semibold text-[#173d30]">
+                        {d.shedName ?? "Unassigned"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#657a70]">Connected Devices</span>
+                      <span className="font-bold text-[#173d30]">
+                        {d.connectedDeviceCount ?? 0}
+                      </span>
+                    </div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[#657a70]">Last Seen</span>
                       <span className="font-semibold text-[#173d30]">
@@ -1120,36 +1293,46 @@ function DevicesCardsView({ farm }: { farm: AuthMembership }) {
                   </div>
                 </div>
 
-                {!revoked && (
-                  <details className="mt-4 border-t border-[#e2ebe3] pt-3 text-xs">
-                    <summary className="cursor-pointer font-semibold text-[#24684d]">
-                      Manage controller
-                    </summary>
-                    <div className="mt-2 space-y-2 rounded-lg bg-[#f3f6f3] p-3">
-                      <SaveForm
-                        submit="Replace setup key"
-                        refresh={refreshDevices}
-                        action={async () =>
-                          setCredential(
-                            (
-                              await api.post(
-                                `${base}/devices/${d.id}/rotate-key`,
-                              )
-                            ).data,
-                          )
-                        }
-                      />
-                      <SaveForm
-                        submit="Revoke controller access"
-                        refresh={refreshDevices}
-                        action={async () => {
-                          await api.patch(`${base}/devices/${d.id}/revoke`);
-                          setCredential(null);
-                        }}
-                      />
-                    </div>
-                  </details>
-                )}
+                <div className="mt-4 border-t border-[#e2ebe3] pt-3">
+                  <Link
+                    href={`/dashboard/owner/devices/details?farm=${d.farmId}&id=${d.id}`}
+                    className="sf-btn-primary inline-flex items-center gap-1 rounded-[8px] px-3 py-1.5 text-xs"
+                  >
+                    Open Connected Devices
+                    <ArrowUpRight size={13} aria-hidden="true" />
+                  </Link>
+
+                  {!revoked && (
+                    <details className="mt-2.5 text-xs">
+                      <summary className="cursor-pointer font-semibold text-[#24684d]">
+                        Manage controller credentials
+                      </summary>
+                      <div className="mt-2 space-y-2 rounded-lg bg-[#f3f6f3] p-3">
+                        <SaveForm
+                          submit="Replace setup key"
+                          refresh={refreshDevices}
+                          action={async () =>
+                            setCredential(
+                              (
+                                await api.post(
+                                  `${base}/devices/${d.id}/rotate-key`,
+                                )
+                              ).data,
+                            )
+                          }
+                        />
+                        <SaveForm
+                          submit="Revoke controller access"
+                          refresh={refreshDevices}
+                          action={async () => {
+                            await api.patch(`${base}/devices/${d.id}/revoke`);
+                            setCredential(null);
+                          }}
+                        />
+                      </div>
+                    </details>
+                  )}
+                </div>
               </article>
             );
           })}
@@ -1189,7 +1372,11 @@ function Workspace({
     >
       {view === "farms" && <FarmsCardsView home={home} />}
       {view === "sheds" && (
-        <ShedsCardsView primaryFarm={activeFarm} isOwnerRole={isOwnerRole} />
+        <ShedsCardsView
+          primaryFarm={activeFarm}
+          isOwnerRole={isOwnerRole}
+          home={home}
+        />
       )}
       {view === "team" && <TeamCardsView isOwnerRole={isOwnerRole} />}
       {view === "devices" &&

@@ -35,6 +35,104 @@ export interface AuthorizedShedRow {
   currentBirds: number | null;
   latestRiskLevel: string | null;
   latestTempC: number | null;
+  latestHumidityRh: number | null;
+  latestAmmoniaPpm: number | null;
+  latestCo2Ppm: number | null;
+  controllerId: string | null;
+  controllerName: string | null;
+  controllerOnline: boolean;
+}
+
+export interface ShedBatchCardRow {
+  id: string;
+  farmId: string;
+  shedId: string;
+  code: string;
+  breed: string;
+  status: string;
+  placement: string;
+  expected: string;
+  ended: string | null;
+  chicks: number;
+  currentBirds: number;
+  chickPurchaseCostPkr: number | null;
+  additionalExpensesPkr: number | null;
+  totalInvestmentPkr: number | null;
+}
+
+export interface ShedDetailsResponse {
+  shed: AuthorizedShedRow;
+  canViewFinancials: boolean;
+  environment: {
+    temperatureC: number | null;
+    humidityRh: number | null;
+    ammoniaPpm: number | null;
+    co2Ppm: number | null;
+    riskLevel: string | null;
+    measuredAt: string | null;
+  };
+  controller: {
+    id: string;
+    name: string;
+    deviceIdentifier: string;
+    isOnline: boolean;
+    lastSeenAt: string | null;
+  } | null;
+  equipmentDevices: Array<{
+    id: string;
+    name: string;
+    deviceType: string;
+    isOn: boolean;
+    activityStatus: string;
+    controlMode: string;
+    communicationStatus: string;
+    lastCommunicationAt: string | null;
+  }>;
+  sensorNodes: Array<{
+    id: string;
+    name: string;
+    identifier: string;
+    type: string;
+    enabled: boolean;
+    connected: boolean;
+    latestValue: number | null;
+    lastCommunicationAt: string | null;
+  }>;
+  currentBatches: ShedBatchCardRow[];
+  recentBatches: ShedBatchCardRow[];
+}
+
+export interface ShedFirstBatchesSummaryResponse {
+  farms: Array<{ id: string; name: string; code: string; role: FarmRole }>;
+  selectedFarmId: string | null;
+  canViewFinancials: boolean;
+  summary: {
+    totalSheds: number;
+    activeBatches: number;
+    completedBatches: number;
+    totalHistoricalBatches: number;
+    totalCurrentChicks: number;
+    totalChickPurchaseCostPkr: number | null;
+    totalAdditionalExpensesPkr: number | null;
+    totalInvestmentPkr: number | null;
+  };
+  sheds: Array<{
+    shedId: string;
+    shedName: string;
+    farmId: string;
+    farmName: string;
+    isActive: boolean;
+    capacity: number | null;
+    currentBatchCount: number;
+    recentBatchCount: number;
+    currentChicks: number;
+    chickPurchaseCostPkr: number | null;
+    additionalExpensesPkr: number | null;
+    totalInvestmentPkr: number | null;
+    controllerId: string | null;
+    controllerName: string | null;
+    controllerOnline: boolean;
+  }>;
 }
 
 export interface PriorityAlertRow {
@@ -332,7 +430,13 @@ export class OverviewService {
                 ab.code AS "activeBatchCode",
                 ab.current_birds AS "currentBirds",
                 lr.risk_level AS "latestRiskLevel",
-                lr.temperature_c AS "latestTempC"
+                COALESCE(st.temp_c, lr.temperature_c) AS "latestTempC",
+                COALESCE(st.humidity_rh, lr.humidity_rh) AS "latestHumidityRh",
+                COALESCE(st.ammonia_ppm, lr.ammonia_ppm) AS "latestAmmoniaPpm",
+                COALESCE(st.co2_ppm, lr.co2_ppm) AS "latestCo2Ppm",
+                ctrl.id AS "controllerId",
+                ctrl.name AS "controllerName",
+                COALESCE(ctrl.is_online, false) AS "controllerOnline"
          FROM sheds s
          JOIN farms f ON f.id = s.farm_id
          LEFT JOIN LATERAL (
@@ -349,12 +453,28 @@ export class OverviewService {
            LIMIT 1
          ) ab ON true
          LEFT JOIN LATERAL (
-           SELECT ra.risk_level, ra.temperature_c
+           SELECT ra.risk_level, ra.temperature_c, ra.humidity_rh, ra.ammonia_ppm, ra.co2_ppm
            FROM shed_risk_assessments ra
            WHERE ra.shed_id = s.id
            ORDER BY ra.assessed_at DESC
            LIMIT 1
          ) lr ON true
+         LEFT JOIN LATERAL (
+           SELECT
+             (SELECT sr.value FROM sensor_readings sr JOIN sensor_nodes sn ON sn.id = sr.node_id WHERE sn.shed_id = s.id AND sn.type = 'temperature' ORDER BY sr.measured_at DESC LIMIT 1) AS temp_c,
+             (SELECT sr.value FROM sensor_readings sr JOIN sensor_nodes sn ON sn.id = sr.node_id WHERE sn.shed_id = s.id AND sn.type = 'humidity' ORDER BY sr.measured_at DESC LIMIT 1) AS humidity_rh,
+             (SELECT sr.value FROM sensor_readings sr JOIN sensor_nodes sn ON sn.id = sr.node_id WHERE sn.shed_id = s.id AND sn.type = 'ammonia' ORDER BY sr.measured_at DESC LIMIT 1) AS ammonia_ppm,
+             (SELECT sr.value FROM sensor_readings sr JOIN sensor_nodes sn ON sn.id = sr.node_id WHERE sn.shed_id = s.id AND sn.type = 'co2' ORDER BY sr.measured_at DESC LIMIT 1) AS co2_ppm
+         ) st ON true
+         LEFT JOIN LATERAL (
+           SELECT c.id,
+                  c.name,
+                  (c.is_active = true AND c.revoked_at IS NULL AND c.last_seen_at IS NOT NULL AND c.last_seen_at >= now() - interval '15 minutes') AS is_online
+           FROM controller_devices c
+           WHERE c.shed_id = s.id AND c.is_active = true AND c.revoked_at IS NULL
+           ORDER BY c.created_at DESC
+           LIMIT 1
+         ) ctrl ON true
          WHERE s.farm_id = ANY($1::uuid[])
          ORDER BY f.name ASC, s.name ASC`,
         [shedsListFarmIds],
@@ -626,6 +746,378 @@ export class OverviewService {
     )) as ScopedTeamMemberRow[];
 
     return rows;
+  }
+
+  async getShedDetails(
+    user: AuthenticatedUser,
+    shedIdParam: string,
+  ): Promise<ShedDetailsResponse> {
+    const shedId = this.assertUuid(shedIdParam, 'shed');
+    if (!shedId) {
+      throw new BadRequestException('Shed identifier is required.');
+    }
+
+    const allFarms = await this.getAuthorizedOperationalFarms(user);
+    const farmById = new Map(allFarms.map((f) => [f.id, f]));
+
+    const shedRows = (await this.db.query(
+      `SELECT s.id,
+              s.farm_id AS "farmId",
+              f.name AS "farmName",
+              s.name,
+              s.is_active AS "isActive",
+              s.capacity,
+              ab.id AS "activeBatchId",
+              ab.code AS "activeBatchCode",
+              ab.current_birds AS "currentBirds",
+              lr.risk_level AS "latestRiskLevel",
+              COALESCE(st.temp_c, lr.temperature_c) AS "latestTempC",
+              COALESCE(st.humidity_rh, lr.humidity_rh) AS "latestHumidityRh",
+              COALESCE(st.ammonia_ppm, lr.ammonia_ppm) AS "latestAmmoniaPpm",
+              COALESCE(st.co2_ppm, lr.co2_ppm) AS "latestCo2Ppm",
+              st.measured_at AS "measuredAt",
+              ctrl.id AS "controllerId",
+              ctrl.name AS "controllerName",
+              ctrl.device_identifier AS "controllerIdentifier",
+              ctrl.last_seen_at AS "controllerLastSeenAt",
+              COALESCE(ctrl.is_online, false) AS "controllerOnline"
+       FROM sheds s
+       JOIN farms f ON f.id = s.farm_id
+       LEFT JOIN LATERAL (
+         SELECT b.id, b.code,
+                GREATEST(
+                  0,
+                  b.chicks
+                  - COALESCE((SELECT SUM(r.mortality + r.culls) FROM flock_records r WHERE r.batch_id = b.id), 0)
+                  - COALESCE((SELECT SUM(fe.birds) FROM batch_finance_entries fe WHERE fe.batch_id = b.id AND fe.kind = 'sale'), 0)
+                )::int AS current_birds
+         FROM flock_batches b
+         WHERE b.shed_id = s.id AND b.status = 'Active'
+         ORDER BY b.placement DESC
+         LIMIT 1
+       ) ab ON true
+       LEFT JOIN LATERAL (
+         SELECT ra.risk_level, ra.temperature_c, ra.humidity_rh, ra.ammonia_ppm, ra.co2_ppm
+         FROM shed_risk_assessments ra
+         WHERE ra.shed_id = s.id
+         ORDER BY ra.assessed_at DESC
+         LIMIT 1
+       ) lr ON true
+       LEFT JOIN LATERAL (
+         SELECT
+           (SELECT sr.value FROM sensor_readings sr JOIN sensor_nodes sn ON sn.id = sr.node_id WHERE sn.shed_id = s.id AND sn.type = 'temperature' ORDER BY sr.measured_at DESC LIMIT 1) AS temp_c,
+           (SELECT sr.value FROM sensor_readings sr JOIN sensor_nodes sn ON sn.id = sr.node_id WHERE sn.shed_id = s.id AND sn.type = 'humidity' ORDER BY sr.measured_at DESC LIMIT 1) AS humidity_rh,
+           (SELECT sr.value FROM sensor_readings sr JOIN sensor_nodes sn ON sn.id = sr.node_id WHERE sn.shed_id = s.id AND sn.type = 'ammonia' ORDER BY sr.measured_at DESC LIMIT 1) AS ammonia_ppm,
+           (SELECT sr.value FROM sensor_readings sr JOIN sensor_nodes sn ON sn.id = sr.node_id WHERE sn.shed_id = s.id AND sn.type = 'co2' ORDER BY sr.measured_at DESC LIMIT 1) AS co2_ppm,
+           (SELECT MAX(sr.measured_at) FROM sensor_readings sr JOIN sensor_nodes sn ON sn.id = sr.node_id WHERE sn.shed_id = s.id) AS measured_at
+       ) st ON true
+       LEFT JOIN LATERAL (
+         SELECT c.id,
+                c.name,
+                c.device_identifier,
+                c.last_seen_at,
+                (c.is_active = true AND c.revoked_at IS NULL AND c.last_seen_at IS NOT NULL AND c.last_seen_at >= now() - interval '15 minutes') AS is_online
+         FROM controller_devices c
+         WHERE c.shed_id = s.id AND c.is_active = true AND c.revoked_at IS NULL
+         ORDER BY c.created_at DESC
+         LIMIT 1
+       ) ctrl ON true
+       WHERE s.id = $1`,
+      [shedId],
+    )) as Array<
+      AuthorizedShedRow & {
+        measuredAt: Date | string | null;
+        controllerIdentifier: string | null;
+        controllerLastSeenAt: Date | string | null;
+      }
+    >;
+
+    const shedRow = shedRows[0];
+    if (!shedRow || !farmById.has(shedRow.farmId)) {
+      throw new NotFoundException('Shed not found.');
+    }
+
+    const parentFarm = farmById.get(shedRow.farmId)!;
+    const canViewFinancials = parentFarm.role === FarmRole.FARM_OWNER;
+
+    const [equipmentDevices, sensorNodes, batchRows] = await Promise.all([
+      shedRow.controllerId
+        ? (this.db.query(
+            `SELECT id,
+                    name,
+                    device_type AS "deviceType",
+                    is_on AS "isOn",
+                    activity_status AS "activityStatus",
+                    control_mode AS "controlMode",
+                    communication_status AS "communicationStatus",
+                    last_communication_at AS "lastCommunicationAt"
+             FROM controller_equipment_devices
+             WHERE controller_id = $1
+             ORDER BY device_type ASC, name ASC`,
+            [shedRow.controllerId],
+          ) as Promise<ShedDetailsResponse['equipmentDevices']>)
+        : Promise.resolve([]),
+
+      this.db.query(
+        `SELECT n.id,
+                n.name,
+                n.identifier,
+                n.type,
+                n.enabled,
+                (n.enabled = true AND n.last_communication_at IS NOT NULL AND n.last_communication_at >= now() - interval '1 second' * n.interval_seconds * COALESCE((n.policy->>'silentIntervals')::int, 3)) AS connected,
+                lr.value AS "latestValue",
+                n.last_communication_at AS "lastCommunicationAt"
+         FROM sensor_nodes n
+         LEFT JOIN LATERAL (
+           SELECT value FROM sensor_readings WHERE node_id = n.id ORDER BY measured_at DESC LIMIT 1
+         ) lr ON true
+         WHERE n.shed_id = $1
+         ORDER BY n.type ASC, n.name ASC`,
+        [shedId],
+      ) as Promise<ShedDetailsResponse['sensorNodes']>,
+
+      this.db.query(
+        `SELECT b.id,
+                b.farm_id AS "farmId",
+                b.shed_id AS "shedId",
+                b.code,
+                b.breed,
+                b.status,
+                b.placement::text AS placement,
+                b.expected::text AS expected,
+                b.ended::text AS ended,
+                b.chicks,
+                GREATEST(
+                  0,
+                  b.chicks
+                  - COALESCE((SELECT SUM(r.mortality + r.culls) FROM flock_records r WHERE r.batch_id = b.id), 0)
+                  - COALESCE((SELECT SUM(fe.birds) FROM batch_finance_entries fe WHERE fe.batch_id = b.id AND fe.kind = 'sale'), 0)
+                )::int AS "currentBirds",
+                COALESCE((SELECT SUM(fe.amount)::float FROM batch_finance_entries fe WHERE fe.batch_id = b.id AND fe.kind = 'expense' AND fe.category = 'Chicks'), 0) AS "chickCost",
+                COALESCE((SELECT SUM(fe.amount)::float FROM batch_finance_entries fe WHERE fe.batch_id = b.id AND fe.kind = 'expense' AND fe.category <> 'Chicks'), 0) AS "otherCost"
+         FROM flock_batches b
+         WHERE b.shed_id = $1
+         ORDER BY b.placement DESC, b.code ASC`,
+        [shedId],
+      ) as Promise<
+        Array<{
+          id: string;
+          farmId: string;
+          shedId: string;
+          code: string;
+          breed: string;
+          status: string;
+          placement: string;
+          expected: string;
+          ended: string | null;
+          chicks: number;
+          currentBirds: number;
+          chickCost: number;
+          otherCost: number;
+        }>
+      >,
+    ]);
+
+    const mappedBatches: ShedBatchCardRow[] = batchRows.map((b) => ({
+      id: b.id,
+      farmId: b.farmId,
+      shedId: b.shedId,
+      code: b.code,
+      breed: b.breed,
+      status: b.status,
+      placement: b.placement,
+      expected: b.expected,
+      ended: b.ended,
+      chicks: b.chicks,
+      currentBirds: b.currentBirds,
+      chickPurchaseCostPkr: canViewFinancials ? b.chickCost : null,
+      additionalExpensesPkr: canViewFinancials ? b.otherCost : null,
+      totalInvestmentPkr: canViewFinancials ? b.chickCost + b.otherCost : null,
+    }));
+
+    return {
+      shed: {
+        id: shedRow.id,
+        farmId: shedRow.farmId,
+        farmName: shedRow.farmName,
+        name: shedRow.name,
+        isActive: shedRow.isActive,
+        capacity: shedRow.capacity,
+        activeBatchId: shedRow.activeBatchId,
+        activeBatchCode: shedRow.activeBatchCode,
+        currentBirds: shedRow.currentBirds,
+        latestRiskLevel: shedRow.latestRiskLevel,
+        latestTempC: shedRow.latestTempC,
+        latestHumidityRh: shedRow.latestHumidityRh,
+        latestAmmoniaPpm: shedRow.latestAmmoniaPpm,
+        latestCo2Ppm: shedRow.latestCo2Ppm,
+        controllerId: shedRow.controllerId,
+        controllerName: shedRow.controllerName,
+        controllerOnline: shedRow.controllerOnline,
+      },
+      canViewFinancials,
+      environment: {
+        temperatureC: shedRow.latestTempC,
+        humidityRh: shedRow.latestHumidityRh,
+        ammoniaPpm: shedRow.latestAmmoniaPpm,
+        co2Ppm: shedRow.latestCo2Ppm,
+        riskLevel: shedRow.latestRiskLevel,
+        measuredAt: shedRow.measuredAt
+          ? new Date(shedRow.measuredAt).toISOString()
+          : null,
+      },
+      controller: shedRow.controllerId
+        ? {
+            id: shedRow.controllerId,
+            name: shedRow.controllerName ?? 'Assigned Controller',
+            deviceIdentifier: shedRow.controllerIdentifier ?? '',
+            isOnline: shedRow.controllerOnline,
+            lastSeenAt: shedRow.controllerLastSeenAt
+              ? new Date(shedRow.controllerLastSeenAt).toISOString()
+              : null,
+          }
+        : null,
+      equipmentDevices,
+      sensorNodes,
+      currentBatches: mappedBatches.filter((b) => b.status === 'Active'),
+      recentBatches: mappedBatches.filter((b) => b.status !== 'Active'),
+    };
+  }
+
+  async getShedFirstBatchesSummary(
+    user: AuthenticatedUser,
+    farmIdParam?: string,
+  ): Promise<ShedFirstBatchesSummaryResponse> {
+    const scope = await this.resolveScope(user, farmIdParam, undefined);
+    const effectiveFarmIds = scope.effectiveFarmIds;
+    const ownerFarmIdSet = new Set(
+      scope.allFarms
+        .filter((f) => f.role === FarmRole.FARM_OWNER)
+        .map((f) => f.id),
+    );
+    const canViewFinancials = effectiveFarmIds.every((id) =>
+      ownerFarmIdSet.has(id),
+    );
+
+    const rows = (await this.db.query(
+      `WITH batch_stats AS (
+         SELECT b.id,
+                b.farm_id,
+                b.shed_id,
+                b.status,
+                GREATEST(
+                  0,
+                  b.chicks
+                  - COALESCE((SELECT SUM(r.mortality + r.culls) FROM flock_records r WHERE r.batch_id = b.id), 0)
+                  - COALESCE((SELECT SUM(fe.birds) FROM batch_finance_entries fe WHERE fe.batch_id = b.id AND fe.kind = 'sale'), 0)
+                )::int AS current_birds,
+                COALESCE((SELECT SUM(fe.amount)::float FROM batch_finance_entries fe WHERE fe.batch_id = b.id AND fe.kind = 'expense' AND fe.category = 'Chicks'), 0) AS chick_cost,
+                COALESCE((SELECT SUM(fe.amount)::float FROM batch_finance_entries fe WHERE fe.batch_id = b.id AND fe.kind = 'expense' AND fe.category <> 'Chicks'), 0) AS other_cost
+         FROM flock_batches b
+         WHERE b.farm_id = ANY($1::uuid[])
+       )
+       SELECT s.id AS "shedId",
+              s.name AS "shedName",
+              s.farm_id AS "farmId",
+              f.name AS "farmName",
+              s.is_active AS "isActive",
+              s.capacity,
+              COUNT(bs.id) FILTER (WHERE bs.status = 'Active')::int AS "currentBatchCount",
+              COUNT(bs.id) FILTER (WHERE bs.status <> 'Active')::int AS "recentBatchCount",
+              COALESCE(SUM(bs.current_birds) FILTER (WHERE bs.status = 'Active'), 0)::int AS "currentChicks",
+              COALESCE(SUM(bs.chick_cost) FILTER (WHERE bs.status = 'Active'), 0)::float AS "chickCost",
+              COALESCE(SUM(bs.other_cost) FILTER (WHERE bs.status = 'Active'), 0)::float AS "otherCost",
+              ctrl.id AS "controllerId",
+              ctrl.name AS "controllerName",
+              COALESCE(ctrl.is_online, false) AS "controllerOnline"
+       FROM sheds s
+       JOIN farms f ON f.id = s.farm_id
+       LEFT JOIN batch_stats bs ON bs.shed_id = s.id
+       LEFT JOIN LATERAL (
+         SELECT c.id,
+                c.name,
+                (c.is_active = true AND c.revoked_at IS NULL AND c.last_seen_at IS NOT NULL AND c.last_seen_at >= now() - interval '15 minutes') AS is_online
+         FROM controller_devices c
+         WHERE c.shed_id = s.id AND c.is_active = true AND c.revoked_at IS NULL
+         ORDER BY c.created_at DESC
+         LIMIT 1
+       ) ctrl ON true
+       WHERE s.farm_id = ANY($1::uuid[])
+       GROUP BY s.id, s.name, s.farm_id, f.name, s.is_active, s.capacity, ctrl.id, ctrl.name, ctrl.is_online
+       ORDER BY f.name ASC, s.name ASC`,
+      [effectiveFarmIds],
+    )) as Array<{
+      shedId: string;
+      shedName: string;
+      farmId: string;
+      farmName: string;
+      isActive: boolean;
+      capacity: number | null;
+      currentBatchCount: number;
+      recentBatchCount: number;
+      currentChicks: number;
+      chickCost: number;
+      otherCost: number;
+      controllerId: string | null;
+      controllerName: string | null;
+      controllerOnline: boolean;
+    }>;
+
+    const sheds = rows.map((r) => {
+      const farmIsOwner = ownerFarmIdSet.has(r.farmId);
+      return {
+        shedId: r.shedId,
+        shedName: r.shedName,
+        farmId: r.farmId,
+        farmName: r.farmName,
+        isActive: r.isActive,
+        capacity: r.capacity,
+        currentBatchCount: r.currentBatchCount,
+        recentBatchCount: r.recentBatchCount,
+        currentChicks: r.currentChicks,
+        chickPurchaseCostPkr: farmIsOwner ? r.chickCost : null,
+        additionalExpensesPkr: farmIsOwner ? r.otherCost : null,
+        totalInvestmentPkr: farmIsOwner ? r.chickCost + r.otherCost : null,
+        controllerId: r.controllerId,
+        controllerName: r.controllerName,
+        controllerOnline: r.controllerOnline,
+      };
+    });
+
+    const activeBatches = sheds.reduce((s, x) => s + x.currentBatchCount, 0);
+    const completedBatches = sheds.reduce((s, x) => s + x.recentBatchCount, 0);
+    const totalCurrentChicks = sheds.reduce((s, x) => s + x.currentChicks, 0);
+    const totalChickCost = canViewFinancials
+      ? sheds.reduce((s, x) => s + (x.chickPurchaseCostPkr ?? 0), 0)
+      : null;
+    const totalOtherCost = canViewFinancials
+      ? sheds.reduce((s, x) => s + (x.additionalExpensesPkr ?? 0), 0)
+      : null;
+
+    return {
+      farms: scope.allFarms.map((f) => ({
+        id: f.id,
+        name: f.name,
+        code: f.code,
+        role: f.role,
+      })),
+      selectedFarmId: scope.selectedFarm?.id ?? null,
+      canViewFinancials,
+      summary: {
+        totalSheds: sheds.length,
+        activeBatches,
+        completedBatches,
+        totalHistoricalBatches: activeBatches + completedBatches,
+        totalCurrentChicks,
+        totalChickPurchaseCostPkr: totalChickCost,
+        totalAdditionalExpensesPkr: totalOtherCost,
+        totalInvestmentPkr:
+          totalChickCost !== null && totalOtherCost !== null
+            ? totalChickCost + totalOtherCost
+            : null,
+      },
+      sheds,
+    };
   }
 
   async globalSearch(

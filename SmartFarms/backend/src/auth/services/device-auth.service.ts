@@ -20,19 +20,58 @@ import {
   hashSha256,
   timingSafeEqualStrings,
 } from '../crypto/token-hash.util';
-import { CreateControllerDeviceDto } from '../dto/auth.dto';
+import {
+  CreateControllerDeviceDto,
+  CreateEquipmentDeviceDto,
+  EquipmentDeviceType,
+} from '../dto/auth.dto';
 
 export interface SanitizedControllerDevice {
   id: string;
   farmId: string;
+  farmName?: string;
+  shedId: string | null;
+  shedName?: string | null;
   deviceIdentifier: string;
   name: string;
   deviceType: ControllerDeviceType;
   isActive: boolean;
+  isConnected?: boolean;
+  connectedDeviceCount?: number;
   revokedAt: Date | null;
   lastSeenAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface ControllerEquipmentRecord {
+  id: string;
+  farmId: string;
+  controllerId: string;
+  shedId: string | null;
+  name: string;
+  deviceType: EquipmentDeviceType;
+  isOn: boolean;
+  activityStatus: string;
+  controlMode: 'manual' | 'automatic';
+  communicationStatus: 'online' | 'offline' | 'fault';
+  lastCommunicationAt: string | null;
+}
+
+export interface ControllerDetailsResponse {
+  controller: SanitizedControllerDevice;
+  equipmentDevices: ControllerEquipmentRecord[];
+  sensorNodes: Array<{
+    id: string;
+    name: string;
+    identifier: string;
+    type: string;
+    shedId: string;
+    shedName: string;
+    enabled: boolean;
+    connected: boolean;
+    lastCommunicationAt: string | null;
+  }>;
 }
 
 export interface ProvisionedControllerDevice extends SanitizedControllerDevice {
@@ -100,11 +139,131 @@ export class DeviceAuthService {
   }
 
   async listFarmDevices(farmId: string): Promise<SanitizedControllerDevice[]> {
-    const devices = await this.deviceRepository.find({
-      where: { farmId },
-      order: { createdAt: 'DESC' },
+    const rows = (await this.dataSource.query(
+      `SELECT c.id,
+              c.farm_id AS "farmId",
+              f.name AS "farmName",
+              c.shed_id AS "shedId",
+              s.name AS "shedName",
+              c.device_identifier AS "deviceIdentifier",
+              c.name,
+              c.device_type AS "deviceType",
+              c.is_active AS "isActive",
+              c.revoked_at AS "revokedAt",
+              c.last_seen_at AS "lastSeenAt",
+              c.created_at AS "createdAt",
+              c.updated_at AS "updatedAt",
+              (c.is_active = true AND c.revoked_at IS NULL AND c.last_seen_at IS NOT NULL AND c.last_seen_at >= now() - interval '15 minutes') AS "isConnected",
+              (
+                COALESCE((SELECT COUNT(*)::int FROM controller_equipment_devices e WHERE e.controller_id = c.id), 0)
+                + COALESCE((SELECT COUNT(*)::int FROM sensor_nodes n WHERE n.controller_id = c.id), 0)
+              )::int AS "connectedDeviceCount"
+       FROM controller_devices c
+       JOIN farms f ON f.id = c.farm_id
+       LEFT JOIN sheds s ON s.id = c.shed_id
+       WHERE c.farm_id = $1
+       ORDER BY c.created_at DESC`,
+      [farmId],
+    )) as SanitizedControllerDevice[];
+    return rows;
+  }
+
+  async getDeviceDetails(
+    farmId: string,
+    deviceId: string,
+  ): Promise<ControllerDetailsResponse> {
+    const controllers = await this.listFarmDevices(farmId);
+    const controller = controllers.find((c) => c.id === deviceId);
+    if (!controller) {
+      throw new NotFoundException('Controller device not found.');
+    }
+
+    const [equipmentDevices, sensorNodes] = await Promise.all([
+      this.dataSource.query(
+        `SELECT id,
+                farm_id AS "farmId",
+                controller_id AS "controllerId",
+                shed_id AS "shedId",
+                name,
+                device_type AS "deviceType",
+                is_on AS "isOn",
+                activity_status AS "activityStatus",
+                control_mode AS "controlMode",
+                communication_status AS "communicationStatus",
+                last_communication_at AS "lastCommunicationAt"
+         FROM controller_equipment_devices
+         WHERE farm_id = $1 AND controller_id = $2
+         ORDER BY device_type ASC, name ASC`,
+        [farmId, deviceId],
+      ) as Promise<ControllerEquipmentRecord[]>,
+      this.dataSource.query(
+        `SELECT n.id,
+                n.name,
+                n.identifier,
+                n.type,
+                n.shed_id AS "shedId",
+                s.name AS "shedName",
+                n.enabled,
+                (n.enabled = true AND n.last_communication_at IS NOT NULL AND n.last_communication_at >= now() - interval '1 second' * n.interval_seconds * COALESCE((n.policy->>'silentIntervals')::int, 3)) AS connected,
+                n.last_communication_at AS "lastCommunicationAt"
+         FROM sensor_nodes n
+         JOIN sheds s ON s.id = n.shed_id
+         WHERE n.farm_id = $1 AND n.controller_id = $2
+         ORDER BY n.name ASC`,
+        [farmId, deviceId],
+      ) as Promise<ControllerDetailsResponse['sensorNodes']>,
+    ]);
+
+    return {
+      controller,
+      equipmentDevices,
+      sensorNodes,
+    };
+  }
+
+  async addEquipmentDevice(
+    farmId: string,
+    deviceId: string,
+    dto: CreateEquipmentDeviceDto,
+  ): Promise<ControllerEquipmentRecord> {
+    const controller = await this.deviceRepository.findOne({
+      where: { id: deviceId, farmId },
     });
-    return devices.map((device) => this.sanitize(device));
+    if (!controller) {
+      throw new NotFoundException('Controller device not found.');
+    }
+    if (!controller.isActive || controller.revokedAt !== null) {
+      throw new BadRequestException(
+        'Cannot attach equipment to a revoked or inactive controller.',
+      );
+    }
+
+    const rows = (await this.dataSource.query(
+      `INSERT INTO controller_equipment_devices (
+         farm_id, controller_id, shed_id, name, device_type, control_mode, activity_status, communication_status
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, 'Standby', 'offline')
+       RETURNING id,
+                 farm_id AS "farmId",
+                 controller_id AS "controllerId",
+                 shed_id AS "shedId",
+                 name,
+                 device_type AS "deviceType",
+                 is_on AS "isOn",
+                 activity_status AS "activityStatus",
+                 control_mode AS "controlMode",
+                 communication_status AS "communicationStatus",
+                 last_communication_at AS "lastCommunicationAt"`,
+      [
+        farmId,
+        controller.id,
+        controller.shedId,
+        dto.name.trim(),
+        dto.deviceType,
+        dto.controlMode ?? 'manual',
+      ],
+    )) as ControllerEquipmentRecord[];
+    return rows[0];
   }
 
   async createDevice(
@@ -130,6 +289,49 @@ export class DeviceAuthService {
       );
     }
 
+    let resolvedShedId: string | null = null;
+    let resolvedShedName: string | null = null;
+
+    if (dto.shedId) {
+      const shedRows = (await this.dataSource.query(
+        `SELECT id, name, is_active AS "isActive"
+         FROM sheds
+         WHERE id = $1 AND farm_id = $2`,
+        [dto.shedId, farm.id],
+      )) as Array<{ id: string; name: string; isActive: boolean }>;
+      const shed = shedRows[0];
+      if (!shed) {
+        throw new NotFoundException('Selected shed was not found in this farm.');
+      }
+      if (!shed.isActive) {
+        throw new BadRequestException(
+          'Cannot assign a controller to an inactive shed.',
+        );
+      }
+      const existingForShed = (await this.dataSource.query(
+        `SELECT id FROM controller_devices
+         WHERE shed_id = $1 AND is_active = true AND revoked_at IS NULL
+         LIMIT 1`,
+        [shed.id],
+      )) as Array<{ id: string }>;
+      if (existingForShed.length > 0) {
+        throw new ConflictException(
+          `${shed.name} already has an active controller assigned.`,
+        );
+      }
+      resolvedShedId = shed.id;
+      resolvedShedName = shed.name;
+    }
+
+    const resolvedName =
+      dto.name?.trim() ||
+      (resolvedShedName ? `${resolvedShedName} Controller` : '');
+    if (resolvedName.length < 2) {
+      throw new BadRequestException(
+        'Select a shed or provide a controller name.',
+      );
+    }
+
     const deviceIdentifier =
       dto.deviceIdentifier ?? `ctrl_${generateOpaqueSecret(12)}`;
     const existing = await this.deviceRepository.findOne({
@@ -144,8 +346,9 @@ export class DeviceAuthService {
 
     const created = this.deviceRepository.create({
       farmId: farm.id,
+      shedId: resolvedShedId,
       deviceIdentifier,
-      name: dto.name,
+      name: resolvedName,
       deviceType,
       secretHash,
       isActive: true,
@@ -153,11 +356,30 @@ export class DeviceAuthService {
       createdByUserId: actorUserId,
     });
 
-    const saved = await this.deviceRepository.save(created);
-    return {
-      ...this.sanitize(saved),
-      deviceKey: plaintextKey,
-    };
+    try {
+      const saved = await this.deviceRepository.save(created);
+      return {
+        ...this.sanitize(saved),
+        farmName: farm.name,
+        shedName: resolvedShedName,
+        isConnected: false,
+        connectedDeviceCount: 0,
+        deviceKey: plaintextKey,
+      };
+    } catch (error: unknown) {
+      const pgCode =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      if (pgCode === '23505') {
+        throw new ConflictException(
+          resolvedShedName
+            ? `${resolvedShedName} already has an active controller assigned.`
+            : 'Controller device identifier already exists.',
+        );
+      }
+      throw error;
+    }
   }
 
   async rotateDeviceKey(
@@ -239,6 +461,7 @@ export class DeviceAuthService {
     return {
       id: device.id,
       farmId: device.farmId,
+      shedId: device.shedId ?? null,
       deviceIdentifier: device.deviceIdentifier,
       name: device.name,
       deviceType: device.deviceType,

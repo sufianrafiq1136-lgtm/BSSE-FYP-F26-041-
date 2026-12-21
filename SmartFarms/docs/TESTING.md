@@ -163,3 +163,16 @@ Browser verification (`node test/production-browser.mjs --heat-stress` with Play
 | Backend PostgreSQL E2E | `Set-Location SmartFarms\backend; npm run test:e2e -- --runInBand` | Passed (`6` suites, `37` tests including `test/farm-owner-capacity.e2e-spec.ts` covering capacity limits, leading-zero codes, duplicate code errors, shed preservation, reassignment slot release, inactive farm rejection, and concurrent assignment race safety) |
 | Frontend Lint & Build | `Set-Location SmartFarms\frontend; npm run lint; npm run build` | Passed (`0` errors, `0` warnings; `63` static routes) |
 | Live Browser Verification (Super Admin) | Desktop `1280×800` on `/dashboard/admin/farms` and `/dashboard/admin/owners` (`SmartFarms_test_db`) | Passed (`0` console errors, `0` HTTP 4xx/5xx errors; verified `0088` leading-zero creation, red inline duplicate code validation, `+ Create New Farm` modal preserving owner form values & auto-selecting new farm, full farm removal from Create Owner dropdown, Edit Owner retaining current full farm, and Edit Farm capacity update) |
+
+
+---
+
+## Shed, Controller, Devices & Shed-First Batch Management Verification (`2026-12-21`)
+
+| Check | Command / Target | Result |
+| --- | --- | --- |
+| Migration (`[X] 13`) | `npm run migration:run` on `SmartFarms_db` and `SmartFarms_test_db` | Passed (`ShedControllerAndEquipmentDevices1765740013000` applied cleanly) |
+| Backend Build & Lint | `Set-Location SmartFarms\backend; npm run build; npm run lint` | Passed (`0` warnings, `0` errors across `110` files) |
+| Backend PostgreSQL E2E | `Set-Location SmartFarms\backend; npm run test:e2e -- --runInBand` | Passed (`7` suites, `39` tests including `test/shed-controller-batch.e2e-spec.ts` verifying Gujjar Farm multi-shed PKR aggregation, zero double-counting, shed-controller uniqueness, connected equipment, and Manager financial RBAC) |
+| Frontend Lint & Build | `Set-Location SmartFarms\frontend; npm run lint; npm run build` | Passed (`0` errors, `0` warnings; `66` static routes) |
+| Live Browser Verification (Farm Owner) | Desktop `1280×800` on `/dashboard/owner/sheds`, `/sheds/details`, `/devices`, `/devices/details`, `/production/batches` (`SmartFarms_test_db`) | Passed (`0` console errors, `0` HTTP 4xx/5xx errors; verified `No Controller Assigned`, shed-dropdown controller registration, duplicate shed disablement, connected equipment persistence across reload, and shed-first Batch Management with separated Current/Recent sections) |

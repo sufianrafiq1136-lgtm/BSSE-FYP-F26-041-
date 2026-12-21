@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Shed, Controller, Connected Devices & Shed-First Batch Management (`2026-12-21`)**:
+  - Added additive PostgreSQL migration `ShedControllerAndEquipmentDevices1765740013000` (`[X] 13`) adding `controller_devices.shed_id` with partial unique index `uq_controller_devices_active_shed` (enforcing at most one active controller per shed) and `controller_equipment_devices` (`ventilation_fan`, `light`, `heater`, `cooling_pad`, `air_inlet`).
+  - Updated `DeviceAuthService` and `ControllerDevicesController` to register controllers by `shedId` (auto-generating `<Shed Name> Controller`, preventing duplicates with `409`), expose `GET /api/v1/farms/:farmId/devices/:deviceId/details`, and register connected equipment via `POST /api/v1/farms/:farmId/devices/:deviceId/equipment`.
+  - Added `GET /api/v1/overview/sheds/:shedId` (independent shed environment, assigned controller or `null`, connected devices, current & recent batches) and `GET /api/v1/overview/batches-summary?farmId=` (shed-first batch and PKR financial aggregation with zero double-counting and owner-only financial RBAC).
+  - Added dedicated Shed Details pages (`/dashboard/{owner,manager}/sheds/details`), Controller Details & Connected Devices page (`/dashboard/owner/devices/details`), shed-dropdown controller registration, and shed-first Batch Management (`/production/batches`) with overall summary bar, clickable shed cards, and separated Current/Recent shed batch views.
+  - Added `backend/test/shed-controller-batch.e2e-spec.ts` verifying the Gujjar Farm multi-shed financial scenario, controller-shed uniqueness, connected equipment persistence, and Manager financial RBAC isolation.
 - **Super Admin Farm Owner Capacity, Intelligent Assignment & Quick Create Farm Modal (`2026-12-20`)**:
   - Added additive PostgreSQL migration `AddFarmMaxOwners1765740012000` (`[X] 12`) adding `farms.max_owners integer NOT NULL DEFAULT 1 CHECK (max_owners >= 1)` with safe backfill to `GREATEST(1, active_owner_count)`.
   - Extended `PlatformController` (`GET/POST/PATCH /api/v1/platform/farms`, `POST /api/v1/platform/farms/:id/owners`, `POST /api/v1/platform/farms/:id/assign-owner`, `PATCH /api/v1/platform/farms/:id/owners/:userId`) with `FOR UPDATE` transaction-safe owner capacity enforcement, duplicate farm code conflict messages preserving leading zeros, minimum-capacity reduction guard, duplicate assignment prevention, and owner farm reassignment releasing the previous slot.

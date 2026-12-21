@@ -91,3 +91,12 @@ Recovered `AI & datasets/S1_Dataset.csv` (read-only), implemented poultry-specif
 - Applied additive migration `AddFarmMaxOwners1765740012000` (`[X] 12`) to `SmartFarms_db` and `SmartFarms_test_db`.
 - Implemented `FOR UPDATE` transaction-safe owner capacity enforcement, leading-zero-preserving unique farm codes, owner farm reassignment with slot release, and red inline validation across Create Farm, Edit Farm, and `+ Create New Farm` popup modal.
 - Verified: backend build & `oxlint` (`0` warnings, `0` errors across `108` files), `6` PostgreSQL E2E suites (`37` tests including `test/farm-owner-capacity.e2e-spec.ts`), frontend `eslint` & `next build` (`63` routes), and live Super Admin browser verification (`0` console errors, `0` HTTP 4xx/5xx errors).
+
+
+---
+
+## Milestone 13 — Shed, Controller, Connected Devices & Shed-First Batch Management — Completed (`2026-12-21`)
+
+- Applied additive migration `ShedControllerAndEquipmentDevices1765740013000` (`[X] 13`) to `SmartFarms_db` and `SmartFarms_test_db`.
+- Implemented shed-bound controller registration (shed dropdown, auto-generated display name, DB-enforced uniqueness), Controller Details with connected equipment devices, dedicated Shed Details pages (`/dashboard/{owner,manager}/sheds/details`), and shed-first Batch Management (`/production/batches`) with overall PKR financial summary bar and separated Current/Recent shed batch views.
+- Verified: backend build & `oxlint` (`0` warnings/errors across `110` files), `7` PostgreSQL E2E suites (`39` tests including `test/shed-controller-batch.e2e-spec.ts`), frontend `eslint` & `next build` (`66` static routes), and live Owner browser E2E (`0` console errors, `0` HTTP 4xx/5xx errors).

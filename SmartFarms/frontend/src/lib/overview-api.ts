@@ -25,6 +25,146 @@ export interface AuthorizedShedSummary {
   currentBirds: number | null;
   latestRiskLevel: string | null;
   latestTempC: number | null;
+  latestHumidityRh: number | null;
+  latestAmmoniaPpm: number | null;
+  latestCo2Ppm: number | null;
+  controllerId: string | null;
+  controllerName: string | null;
+  controllerOnline: boolean;
+}
+
+export interface ShedBatchCardItem {
+  id: string;
+  farmId: string;
+  shedId: string;
+  code: string;
+  breed: string;
+  status: string;
+  placement: string;
+  expected: string;
+  ended: string | null;
+  chicks: number;
+  currentBirds: number;
+  chickPurchaseCostPkr: number | null;
+  additionalExpensesPkr: number | null;
+  totalInvestmentPkr: number | null;
+}
+
+export interface ShedDetailsData {
+  shed: AuthorizedShedSummary;
+  canViewFinancials: boolean;
+  environment: {
+    temperatureC: number | null;
+    humidityRh: number | null;
+    ammoniaPpm: number | null;
+    co2Ppm: number | null;
+    riskLevel: string | null;
+    measuredAt: string | null;
+  };
+  controller: {
+    id: string;
+    name: string;
+    deviceIdentifier: string;
+    isOnline: boolean;
+    lastSeenAt: string | null;
+  } | null;
+  equipmentDevices: Array<{
+    id: string;
+    name: string;
+    deviceType: string;
+    isOn: boolean;
+    activityStatus: string;
+    controlMode: string;
+    communicationStatus: string;
+    lastCommunicationAt: string | null;
+  }>;
+  sensorNodes: Array<{
+    id: string;
+    name: string;
+    identifier: string;
+    type: string;
+    enabled: boolean;
+    connected: boolean;
+    latestValue: number | null;
+    lastCommunicationAt: string | null;
+  }>;
+  currentBatches: ShedBatchCardItem[];
+  recentBatches: ShedBatchCardItem[];
+}
+
+export interface ShedFirstBatchesSummaryData {
+  farms: Array<{ id: string; name: string; code: string; role: FarmRole }>;
+  selectedFarmId: string | null;
+  canViewFinancials: boolean;
+  summary: {
+    totalSheds: number;
+    activeBatches: number;
+    completedBatches: number;
+    totalHistoricalBatches: number;
+    totalCurrentChicks: number;
+    totalChickPurchaseCostPkr: number | null;
+    totalAdditionalExpensesPkr: number | null;
+    totalInvestmentPkr: number | null;
+  };
+  sheds: Array<{
+    shedId: string;
+    shedName: string;
+    farmId: string;
+    farmName: string;
+    isActive: boolean;
+    capacity: number | null;
+    currentBatchCount: number;
+    recentBatchCount: number;
+    currentChicks: number;
+    chickPurchaseCostPkr: number | null;
+    additionalExpensesPkr: number | null;
+    totalInvestmentPkr: number | null;
+    controllerId: string | null;
+    controllerName: string | null;
+    controllerOnline: boolean;
+  }>;
+}
+
+export interface ControllerDetailsData {
+  controller: {
+    id: string;
+    farmId: string;
+    farmName?: string;
+    shedId: string | null;
+    shedName?: string | null;
+    deviceIdentifier: string;
+    name: string;
+    deviceType: string;
+    isActive: boolean;
+    isConnected?: boolean;
+    connectedDeviceCount?: number;
+    revokedAt: string | null;
+    lastSeenAt: string | null;
+  };
+  equipmentDevices: Array<{
+    id: string;
+    farmId: string;
+    controllerId: string;
+    shedId: string | null;
+    name: string;
+    deviceType: string;
+    isOn: boolean;
+    activityStatus: string;
+    controlMode: string;
+    communicationStatus: string;
+    lastCommunicationAt: string | null;
+  }>;
+  sensorNodes: Array<{
+    id: string;
+    name: string;
+    identifier: string;
+    type: string;
+    shedId: string;
+    shedName: string;
+    enabled: boolean;
+    connected: boolean;
+    lastCommunicationAt: string | null;
+  }>;
 }
 
 export interface OverviewPriorityAlert {
@@ -158,6 +298,49 @@ export async function fetchGlobalSearch(params: {
   if (params.shedId) query.set("shedId", params.shedId);
   const { data } = await api.get<GlobalSearchResponse>(
     `/api/v1/search?${query.toString()}`,
+  );
+  return data;
+}
+
+export async function fetchShedDetails(shedId: string): Promise<ShedDetailsData> {
+  const { data } = await api.get<ShedDetailsData>(
+    `/api/v1/overview/sheds/${shedId}`,
+  );
+  return data;
+}
+
+export async function fetchShedFirstBatchesSummary(
+  farmId?: string,
+): Promise<ShedFirstBatchesSummaryData> {
+  const qs = farmId ? `?farmId=${encodeURIComponent(farmId)}` : "";
+  const { data } = await api.get<ShedFirstBatchesSummaryData>(
+    `/api/v1/overview/batches-summary${qs}`,
+  );
+  return data;
+}
+
+export async function fetchControllerDetails(
+  farmId: string,
+  deviceId: string,
+): Promise<ControllerDetailsData> {
+  const { data } = await api.get<ControllerDetailsData>(
+    `/api/v1/farms/${farmId}/devices/${deviceId}/details`,
+  );
+  return data;
+}
+
+export async function addControllerEquipment(
+  farmId: string,
+  deviceId: string,
+  payload: {
+    name: string;
+    deviceType: string;
+    controlMode?: "manual" | "automatic";
+  },
+) {
+  const { data } = await api.post(
+    `/api/v1/farms/${farmId}/devices/${deviceId}/equipment`,
+    payload,
   );
   return data;
 }

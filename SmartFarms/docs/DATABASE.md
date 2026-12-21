@@ -121,3 +121,12 @@ Applied cleanly on `SmartFarms_db` and `SmartFarms_test_db` (`[X] 11`):
 ## Farm Owner Capacity Column (`2026-12-20`)
 
 - **Migration `[X] 12 AddFarmMaxOwners1765740012000`**: Added `farms.max_owners integer NOT NULL DEFAULT 1 CHECK (max_owners >= 1)` and safely backfilled existing farms to `GREATEST(1, active_owner_count)`. `farms.code` remains `varchar(64) UNIQUE` to preserve leading zeros (e.g., `"001"`). Existing `Farm -> Multiple Sheds` relationships are untouched.
+
+
+---
+
+## Shed-Controller Binding & Connected Equipment Devices (`2026-12-21`)
+
+- **Migration `[X] 13 ShedControllerAndEquipmentDevices1765740013000`**:
+  - Added `controller_devices.shed_id uuid REFERENCES sheds(id) ON DELETE SET NULL` and partial unique index `uq_controller_devices_active_shed` (`WHERE shed_id IS NOT NULL AND is_active = true AND revoked_at IS NULL`) enforcing at most one active controller per shed at the database level.
+  - Added `controller_equipment_devices` table (`ventilation_fan`, `light`, `heater`, `cooling_pad`, `air_inlet`) linked to `farms`, `controller_devices`, and `sheds` with `is_on`, `activity_status`, `control_mode`, and `communication_status`.

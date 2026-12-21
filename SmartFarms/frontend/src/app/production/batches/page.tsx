@@ -1,4 +1,5 @@
-import { ProductionPage } from "@/features/production/workspace";
+import { ShedFirstBatchesPage } from "@/features/production/shed-batches";
+
 export default function Page() {
-  return <ProductionPage view="batches" />;
+  return <ShedFirstBatchesPage />;
 }

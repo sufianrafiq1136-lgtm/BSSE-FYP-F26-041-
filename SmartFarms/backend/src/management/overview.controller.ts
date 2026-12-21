@@ -1,4 +1,11 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   AllowedChannels,
   CurrentUser,
@@ -30,6 +37,22 @@ export class OverviewController {
     @Query('shedId') shedId?: string,
   ) {
     return this.overviewService.getScopedTeamMembers(user, farmId, shedId);
+  }
+
+  @Get('overview/sheds/:shedId')
+  shedDetails(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('shedId', ParseUUIDPipe) shedId: string,
+  ) {
+    return this.overviewService.getShedDetails(user, shedId);
+  }
+
+  @Get('overview/batches-summary')
+  batchesSummary(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('farmId') farmId?: string,
+  ) {
+    return this.overviewService.getShedFirstBatchesSummary(user, farmId);
   }
 
   @Get('search')
